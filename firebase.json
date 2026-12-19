@@ -1,0 +1,15 @@
+{
+  "auth": {
+    "providers": {
+      "emailPassword": true,
+      "googleSignIn": {
+        "oAuthBrandDisplayName": "VOXNARO",
+        "supportEmail": "voxnaro80@gmail.com",
+        "authorizedRedirectUris": [
+          "https://voxnara-ecac7.firebaseapp.com/__/auth/handler",
+          "http://localhost:5173"
+        ]
+      }
+    }
+  }
+}
