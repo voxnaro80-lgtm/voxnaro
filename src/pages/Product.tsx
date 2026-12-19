@@ -28,16 +28,7 @@ export default function Product() {
       setSizeError(true)
       return
     }
-    add(
-      {
-        id: `c03-kinetic-hoodie-${color.id}-${size}`,
-        name: 'C-03 Kinetic Hoodie',
-        variant: `${color.name} / ${size}`,
-        price: PRICE,
-        image: THUMB,
-      },
-      qty,
-    )
+    add({ productId: 'c03-kinetic-hoodie', variant: `${color.name} / ${size}`, image: THUMB }, qty)
     setAdded(true)
     window.setTimeout(() => setAdded(false), 1800)
     open()

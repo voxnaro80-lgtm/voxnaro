@@ -214,7 +214,7 @@ function NewArrivals() {
                 type="button"
                 aria-label={`Quick add ${p.name}`}
                 onClick={() => {
-                  cart.add({ id: p.id, name: p.name, variant: `${p.color.toUpperCase()} / ${p.sizes[1] ?? p.sizes[0]}`, price: p.price, image: p.img })
+                  cart.add({ productId: p.id, variant: `${p.color.toUpperCase()} / ${p.sizes[1] ?? p.sizes[0]}`, image: p.img })
                   setAdded(p.id)
                   cart.open()
                 }}
@@ -431,7 +431,7 @@ function TrendingEssentials() {
             <button
               type="button"
               onClick={() => {
-                cart.add({ id: r.id, name: r.name, variant: 'ONE SIZE', price: r.price, image: r.img })
+                cart.add({ productId: r.id, variant: 'ONE SIZE', image: r.img })
                 cart.open()
               }}
               className={`${mono9} font-bold mt-[8px] w-full h-[22px] bg-[#0a0d0b] text-white flex items-center justify-center gap-[6px] active:scale-[0.99] transition`}

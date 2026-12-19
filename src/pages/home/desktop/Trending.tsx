@@ -187,7 +187,7 @@ export default function Trending() {
                     <button
                       type="button"
                       onClick={() => {
-                        cart.add({ id: p.id, name: p.name, variant: p.category, price: p.price, image: p.image })
+                        cart.add({ productId: p.id, variant: p.category, image: p.image })
                         cart.open()
                       }}
                       className="h-[24px] px-[16px] bg-[#0a0d0b] text-[#fcfaec] font-mono font-bold text-[9px] leading-[12px] tracking-[1.35px] uppercase hover:bg-[#202321] active:scale-95 transition"

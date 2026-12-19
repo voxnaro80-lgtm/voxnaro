@@ -6,6 +6,7 @@ import Home from './pages/Home'
 import Shop from './pages/Shop'
 import Product from './pages/Product'
 import Bag from './pages/Bag'
+import CheckoutSuccess from './pages/CheckoutSuccess'
 import About from './pages/About'
 import Auth from './pages/Auth'
 import Profile from './pages/Profile'
@@ -22,6 +23,7 @@ export default function App() {
           <Route path="shop" element={<Shop />} />
           <Route path="product/:slug" element={<Product />} />
           <Route path="bag" element={<Bag />} />
+          <Route path="checkout/success" element={<CheckoutSuccess />} />
           <Route path="about" element={<About />} />
           <Route path="auth" element={<Auth />} />
           <Route path="login" element={<Auth initialMode="login" />} />

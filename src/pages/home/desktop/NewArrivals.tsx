@@ -179,7 +179,7 @@ export default function NewArrivals() {
                       type="button"
                       aria-label={`Add ${p.name} to bag`}
                       onClick={() => {
-                        cart.add({ id: p.id, name: p.name, variant: p.sub.toUpperCase(), price: p.price, image: p.image })
+                        cart.add({ productId: p.id, variant: p.sub.toUpperCase(), image: p.image })
                         cart.open()
                       }}
                       className="h-[42px] w-[36px] shrink-0 hover:opacity-80 active:scale-95 transition"

@@ -26,10 +26,8 @@ export default function FeaturedCollection() {
   const [fitOpen, setFitOpen] = useState(false)
 
   const buyAll = () => {
-    const ratio = BUNDLE_PRICE / REGULAR
-    BUNDLE.forEach((b) =>
-      cart.add({ id: `${b.id}-suite`, name: b.name.toUpperCase(), variant: 'HYDRO-ASPHALT SUITE', price: Math.round(b.price * ratio * 100) / 100, image: b.image }),
-    )
+    // Added at regular prices; the $40 full-look saving is applied in the bag (functions/src/catalog.ts BUNDLES).
+    BUNDLE.forEach((b) => cart.add({ productId: b.id, variant: 'HYDRO-ASPHALT SUITE', image: b.image }))
     cart.open()
   }
 

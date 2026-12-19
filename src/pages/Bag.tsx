@@ -1,6 +1,8 @@
-import { useEffect, useState, type ReactNode } from 'react'
-import { Link } from 'react-router-dom'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { Link, useSearchParams } from 'react-router-dom'
+import { CartError, FREE_SHIPPING_THRESHOLD, SHIPPING, priceCart, type PricedCart, type ShippingId } from '../../functions/src/catalog'
 import { money, useCart, type CartItem } from '../lib/cart'
+import { startCheckout } from '../lib/checkout'
 import { ROUTES } from '../lib/routes'
 import { IconArrowRight, IconLock } from './home/mobile/icons'
 
@@ -8,35 +10,38 @@ import { IconArrowRight, IconLock } from './home/mobile/icons'
 const mono9 = 'font-mono text-[9px] leading-[12px] tracking-[0.72px] uppercase'
 const mono8 = 'font-mono text-[8px] leading-[12px] tracking-[0.64px] uppercase'
 const imgTrash = '/assets/55574707435c0fa3.svg'
-const FREE_FREIGHT = 150
-const BUNDLE_DISCOUNT = 30
+const FREE_FREIGHT = FREE_SHIPPING_THRESHOLD / 100
 
-// Per-garment details shown on this screen for the pieces in the design.
-const DETAILS: Record<string, { sku: string; tag: string; tagTone: string; image: string; stock: string; low?: boolean; chips: string[] }> = {
-  'c-03-kinetic-hoodie': { sku: 'C-03-HOOD', tag: 'C-03', tagTone: 'bg-[#0a0d0b]', image: '/assets/product/bag-hoodie.jpg', stock: 'READY FOR DISPATCH (STOCK: 4)', chips: ['ASPHALT BLACK', 'SIZE L'] },
-  'river-contour-relaxed-tee': { sku: 'RIV-TEE-01', tag: 'RIV-01', tagTone: 'bg-[#0a0d0b]', image: '/assets/product/bag-tee.jpg', stock: 'READY FOR DISPATCH (STOCK: 12)', chips: ['STONE SAND', 'SIZE M'] },
-  'current-ballistic-cargo': { sku: 'BLS-CRG-20', tag: 'LOW', tagTone: 'bg-[#411400]', image: '/assets/product/bag-cargo.jpg', stock: 'ONLY 2 PIECES REMAIN IN ARCHIVE', low: true, chips: ['CONCRETE GREY', 'SIZE 32'] },
+// Per-garment details shown on this screen (keyed by catalog product id).
+const DETAILS: Record<string, { sku: string; tag: string; tagTone: string; image: string }> = {
+  'c03-kinetic-hoodie': { sku: 'C-03-HOOD', tag: 'C-03', tagTone: 'bg-[#0a0d0b]', image: '/assets/product/bag-hoodie.jpg' },
+  'river-contour-relaxed-tee': { sku: 'RIV-TEE-01', tag: 'RIV-01', tagTone: 'bg-[#0a0d0b]', image: '/assets/product/bag-tee.jpg' },
+  'ballistic-cargo-pant': { sku: 'BLS-CRG-20', tag: 'CRG-20', tagTone: 'bg-[#0a0d0b]', image: '/assets/product/bag-cargo.jpg' },
 }
 
-const details = (i: CartItem) =>
-  DETAILS[i.id] ?? {
-    sku: i.id.toUpperCase().slice(0, 14),
-    tag: 'NEW',
-    tagTone: 'bg-[#0a0d0b]',
-    image: i.image,
+const details = (i: CartItem) => {
+  const known = DETAILS[i.productId]
+  return {
+    sku: known?.sku ?? i.productId.toUpperCase().slice(0, 14),
+    tag: known?.tag ?? 'NEW',
+    tagTone: known?.tagTone ?? 'bg-[#0a0d0b]',
+    image: known?.image ?? i.image,
     stock: 'READY FOR DISPATCH',
+    low: false,
     chips: i.variant
       .replace(/COLOR:\s*/i, '')
       .split(/[•/]/)
       .map((s) => s.trim())
       .filter(Boolean),
   }
+}
 
-const ROUTES_OPTS = [
-  { id: 'standard', name: 'STANDARD COURIER', price: 0, body: 'Tracked global delivery via international freight corridor. 3-5 business days.', est: 'EST: NOV 18 - NOV 20' },
-  { id: 'express', name: 'URBAN EXPRESS', price: 15, body: 'Carbon-neutral priority dispatch. Guaranteed next business day manifest handling.', est: 'EST: GUARANTEED TOMORROW' },
-  { id: 'vault', name: 'COURIER VAULT', price: 0, body: 'Direct biometric pickup at designated hubs: Tokyo, Berlin, or Portland stores.', est: 'READY IN 2 HOURS' },
-] as const
+// Delivery prices come from the shared catalog, the same numbers the payment server charges.
+const ROUTES_OPTS: { id: ShippingId; name: string; price: number; body: string; est: string }[] = [
+  { id: 'standard', name: 'STANDARD COURIER', price: SHIPPING.standard.amount / 100, body: 'Tracked global delivery via international freight corridor. 3-5 business days.', est: 'EST: 3-5 BUSINESS DAYS' },
+  { id: 'express', name: 'URBAN EXPRESS', price: SHIPPING.express.amount / 100, body: 'Carbon-neutral priority dispatch. Guaranteed next business day manifest handling.', est: 'EST: GUARANTEED TOMORROW' },
+  { id: 'vault', name: 'COURIER VAULT', price: SHIPPING.vault.amount / 100, body: 'Direct biometric pickup at designated hubs: Tokyo, Berlin, or Portland stores.', est: 'READY IN 2 HOURS' },
+]
 
 const STEPS = ['01 DISPATCH BAG', '02 EXPEDITION DETAILS', '03 SECURE PAYMENT', '04 CONFIRMATION']
 
@@ -57,26 +62,68 @@ const svg = (d: ReactNode, size = 16) => (
 
 export default function Bag() {
   const cart = useCart()
-  const [route, setRoute] = useState<(typeof ROUTES_OPTS)[number]['id']>('standard')
+  const [route, setRoute] = useState<ShippingId>('standard')
   const [promo, setPromo] = useState('')
   const [promoMsg, setPromoMsg] = useState<string | null>(null)
   const [notes, setNotes] = useState('')
-  const [notice, setNotice] = useState<string | null>(null)
+  const [params, setParams] = useSearchParams()
+  const [notice, setNotice] = useState<{ text: string; tone: 'ok' | 'error' } | null>(() =>
+    params.get('checkout') === 'cancelled' ? { text: 'PAYMENT CANCELLED — YOUR BAG IS SAVED. NOTHING WAS CHARGED.', tone: 'ok' } : null,
+  )
+  const [paying, setPaying] = useState(false)
   const timer = useCountdown(14 * 60 + 59)
 
-  const subtotal = cart.subtotal
-  const discount = cart.items.length >= 3 ? BUNDLE_DISCOUNT : 0
-  const freight = ROUTES_OPTS.find((r) => r.id === route)!.price
-  const total = Math.max(0, subtotal - discount + freight)
+  // Drop ?checkout=cancelled from the address bar once the notice is showing.
+  useEffect(() => {
+    if (params.has('checkout')) setParams({}, { replace: true })
+  }, [params, setParams])
+
+  // Leaving for Stripe and coming back with the browser's Back button restores this page from cache.
+  useEffect(() => {
+    const onShow = (e: PageTransitionEvent) => {
+      if (e.persisted) setPaying(false)
+    }
+    window.addEventListener('pageshow', onShow)
+    return () => window.removeEventListener('pageshow', onShow)
+  }, [])
+
+  const priced = useMemo<PricedCart | null>(() => {
+    if (cart.items.length === 0) return null
+    try {
+      return priceCart(cart.items, route)
+    } catch (e) {
+      if (e instanceof CartError) return null
+      throw e
+    }
+  }, [cart.items, route])
+
+  const subtotal = priced ? priced.subtotal / 100 : cart.subtotal
+  const discounts = priced?.discounts ?? []
+  const freight = (priced?.shipping.amount ?? SHIPPING[route].amount) / 100
+  const total = priced ? priced.total / 100 : 0
   const unlocked = subtotal >= FREE_FREIGHT
   const weight = cart.items.reduce((n, i) => n + i.qty * 0.95, 0)
 
-  const proceed = (via?: string) =>
-    setNotice(
-      cart.count === 0
-        ? 'YOUR DISPATCH BAG IS EMPTY — ADD A PIECE TO CONTINUE.'
-        : `SPOT RESERVED${via ? ` VIA ${via}` : ''}. STEP 02 (EXPEDITION DETAILS) IS NOT PART OF THIS DESIGN PREVIEW.`,
-    )
+  const proceed = async () => {
+    if (paying) return
+    if (cart.count === 0) {
+      setNotice({ text: 'YOUR DISPATCH BAG IS EMPTY — ADD A PIECE TO CONTINUE.', tone: 'error' })
+      return
+    }
+    if (!priced) {
+      setNotice({ text: 'AN ITEM IN YOUR BAG CANNOT BE ORDERED. PLEASE REMOVE IT OR LOWER THE QUANTITY (MAX 10).', tone: 'error' })
+      return
+    }
+    setPaying(true)
+    setNotice(null)
+    try {
+      await startCheckout(cart.items, route, notes)
+      // The browser is now navigating to Stripe; keep the button disabled.
+    } catch (e) {
+      setPaying(false)
+      setNotice({ text: (e instanceof Error ? e.message : 'Checkout failed.').toUpperCase(), tone: 'error' })
+    }
+  }
 
   return (
     <div className="bg-[#fcfaec]">
@@ -125,10 +172,11 @@ export default function Bag() {
               {[
                 { l: <>APPLE PAY</>, c: 'bg-[#202321] text-[#fcfaec] lg:w-[87px]', k: 'APPLE PAY' },
                 { l: <>GOOGLE PAY</>, c: 'bg-[#ebe8db] text-[#0a0d0b] lg:w-[93px]', k: 'GOOGLE PAY' },
-                { l: <><span className="text-[#ff8a5b]">SHOP</span>&nbsp;PAY</>, c: 'bg-[#0a0d0b] text-[#fcfaec] lg:w-[81px]', k: 'SHOP PAY' },
-                { l: <>PAYPAL</>, c: 'bg-[#ebe8db] text-[#0a0d0b] lg:w-[69px]', k: 'PAYPAL' },
+                { l: <><span className="text-[#ff8a5b]">LINK</span>&nbsp;PAY</>, c: 'bg-[#0a0d0b] text-[#fcfaec] lg:w-[81px]', k: 'LINK' },
+                { l: <>CARD</>, c: 'bg-[#ebe8db] text-[#0a0d0b] lg:w-[69px]', k: 'CARD' },
               ].map((b) => (
-                <button key={b.k} type="button" onClick={() => proceed(b.k)} className={`${mono8} lg:text-[9px] font-bold h-[40px] px-[4px] flex items-center justify-center whitespace-nowrap hover:opacity-90 ${b.c}`}>
+                // Every option opens Stripe's secure payment page, which offers the wallets available on the device.
+                <button key={b.k} type="button" disabled={paying} onClick={proceed} className={`${mono8} lg:text-[9px] font-bold h-[40px] px-[4px] flex items-center justify-center whitespace-nowrap hover:opacity-90 disabled:opacity-50 disabled:cursor-wait ${b.c}`}>
                   {b.l}
                 </button>
               ))}
@@ -137,8 +185,11 @@ export default function Bag() {
         </div>
 
         {notice && (
-          <div role="status" className={`${mono9} font-bold mb-[16px] px-[16px] py-[10px] bg-[#d2e9ce] text-[#0d1f0f] flex items-center justify-between gap-[12px]`}>
-            {notice}
+          <div
+            role={notice.tone === 'error' ? 'alert' : 'status'}
+            className={`${mono9} font-bold mb-[16px] px-[16px] py-[10px] flex items-center justify-between gap-[12px] ${notice.tone === 'error' ? 'bg-[#ffdad6] text-[#93000a]' : 'bg-[#d2e9ce] text-[#0d1f0f]'}`}
+          >
+            {notice.text}
             <button type="button" onClick={() => setNotice(null)} aria-label="Dismiss" className="text-[14px] leading-none">×</button>
           </div>
         )}
@@ -267,8 +318,8 @@ export default function Bag() {
                           </span>
                           {r.name}
                         </span>
-                        <span className={`${mono8} font-bold h-[16px] px-[6px] flex items-center ${r.price ? 'text-[#0a0d0b]' : 'bg-[#d2e9ce] text-[#0d1f0f]'}`}>
-                          {r.price ? `+${money(r.price)}` : 'FREE'}
+                        <span className={`${mono8} font-bold h-[16px] px-[6px] flex items-center ${r.price && !unlocked ? 'text-[#0a0d0b]' : 'bg-[#d2e9ce] text-[#0d1f0f]'}`}>
+                          {r.price && !unlocked ? `+${money(r.price)}` : 'FREE'}
                         </span>
                       </span>
                       <span className="font-sans text-[12px] leading-[18px] text-[#444845]">{r.body}</span>
@@ -316,7 +367,9 @@ export default function Bag() {
 
               <dl className="flex flex-col gap-[8px]">
                 <Row label="Items Subtotal" value={money(subtotal)} />
-                {discount > 0 && <Row label="Bundle Discount (Urban Current -10%)" value={`-${money(discount)}`} tone="text-[#4f644f]" />}
+                {discounts.map((d) => (
+                  <Row key={d.label} label={d.label} value={`-${money(d.amount / 100)}`} tone="text-[#4f644f]" />
+                ))}
                 <Row
                   label="Estimated Global Expedited Freight"
                   value={freight ? money(freight) : 'FREE ($0.00)'}
@@ -324,8 +377,8 @@ export default function Bag() {
                   valueClass="font-medium"
                 />
                 <div className={`${mono8} flex justify-between text-[#444845] pt-[2px]`}>
-                  <span>ESTIMATED CUSTOMS / DUTY / TAX</span>
-                  <span>CALCULATED AT STEP 02</span>
+                  <span>IMPORT DUTIES (OUTSIDE US)</span>
+                  <span>MAY BE DUE ON DELIVERY</span>
                 </div>
                 <div className="mt-[16px] bg-[#f0eee1] px-[8px] py-[6px]">
                   <div className="flex items-end justify-between">
@@ -340,7 +393,13 @@ export default function Bag() {
                 className="flex flex-col gap-[6px]"
                 onSubmit={(e) => {
                   e.preventDefault()
-                  setPromoMsg(promo.trim() ? 'KEY NOT RECOGNISED IN THE ARCHIVE.' : 'ENTER AN AMBASSADOR KEY FIRST.')
+                  setPromoMsg(
+                    !promo.trim()
+                      ? 'ENTER AN AMBASSADOR KEY FIRST.'
+                      : discounts.length > 0
+                        ? 'BUNDLE SAVINGS ARE ALREADY APPLIED — PROMO CODES CANNOT BE COMBINED WITH THEM.'
+                        : 'ENTER THIS KEY ON THE SECURE PAYMENT PAGE ("ADD PROMOTION CODE").',
+                  )
                 }}
               >
                 <label htmlFor="promo" className={`${mono8} text-[#444845]`}>AMBASSADOR KEY / PROMO CODE</label>
@@ -363,10 +422,12 @@ export default function Bag() {
               <div className="flex flex-col gap-[8px]">
                 <button
                   type="button"
-                  onClick={() => proceed()}
-                  className="h-[52px] bg-[#0a0d0b] text-[#fcfaec] flex items-center justify-center gap-[8px] font-mono font-bold text-[12px] leading-[16px] tracking-[1.2px] uppercase hover:bg-[#202321] active:scale-[0.99] shadow-[0_4px_6px_-1px_rgba(0,0,0,0.1)]"
+                  onClick={proceed}
+                  disabled={paying}
+                  aria-busy={paying}
+                  className="h-[52px] bg-[#0a0d0b] text-[#fcfaec] flex items-center justify-center gap-[8px] font-mono font-bold text-[12px] leading-[16px] tracking-[1.2px] uppercase hover:bg-[#202321] active:scale-[0.99] shadow-[0_4px_6px_-1px_rgba(0,0,0,0.1)] disabled:opacity-60 disabled:cursor-wait"
                 >
-                  PROCEED TO EXPEDITION DETAILS <IconArrowRight size={18} />
+                  {paying ? 'OPENING SECURE PAYMENT…' : <>PROCEED TO SECURE PAYMENT <IconArrowRight size={18} /></>}
                 </button>
                 <p className={`${mono8} text-center text-[#444845]`}>GUARANTEED SPOT RESERVATION FOR {timer} MIN</p>
               </div>
@@ -406,11 +467,11 @@ export default function Bag() {
               <button
                 type="button"
                 onClick={() =>
-                  cart.add({ id: 'fluvial-waist-pack', name: 'FLUVIAL WAIST PACK', variant: 'WATERPROOF // ARCHIVE PAIRING', price: 45, image: '/assets/img/23a75f1821c0.jpg' })
+                  cart.add({ productId: 'fluvial-waist-pack', variant: 'WATERPROOF // ARCHIVE PAIRING', image: '/assets/img/23a75f1821c0.jpg' })
                 }
                 className={`${mono8} font-bold relative self-start h-[20px] px-[8px] bg-[#0a0d0b] text-[#fcfaec] hover:bg-[#202321]`}
               >
-                {cart.items.some((i) => i.id === 'fluvial-waist-pack') ? '✓ PACK ADDED' : '+ ADD PACK ($45.00)'}
+                {cart.items.some((i) => i.productId === 'fluvial-waist-pack') ? '✓ PACK ADDED' : '+ ADD PACK ($45.00)'}
               </button>
             </div>
           </aside>
