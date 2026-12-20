@@ -7,8 +7,6 @@ import { ROUTES } from '../lib/routes'
 // Desktop header (Figma 1:700)
 const imgProfile = '/assets/a26e4dc79cc17c0d.png'
 const imgSearch = '/assets/69e187b671553e4f.svg'
-const imgChevron = '/assets/1333544bea1f0c77.svg'
-const imgHeart = '/assets/62ba24381c5f2fd4.svg'
 const imgBag = '/assets/b6b5f97358d14fd0.svg'
 // Mobile header (Figma 1:1343)
 const imgMenu = '/assets/e45f926680d9e3f2.svg'
@@ -17,8 +15,8 @@ const imgBagM = '/assets/2a436b56d6800ec7.svg'
 
 const NAV = [
   { label: 'SHOP', to: ROUTES.shop, end: true },
-  { label: 'NEW ARRIVALS', to: `${ROUTES.shop}#new-arrivals`, end: false },
-  { label: 'COLLECTIONS', to: `${ROUTES.shop}#collections`, end: false },
+  { label: 'NEW ARRIVALS', to: '/#new-arrivals', end: false },
+  { label: 'COLLECTIONS', to: '/#collections', end: false },
   { label: 'ABOUT', to: ROUTES.about, end: true },
 ]
 
@@ -29,7 +27,6 @@ export default function Header({ onOpenMenu }: { onOpenMenu: () => void }) {
   const { count, open } = useCart()
   const navigate = useNavigate()
   const [q, setQ] = useState('')
-  const [wish] = useState(2)
   const accountTo = user ? ROUTES.profile : ROUTES.auth
   const accountLabel = user ? 'Profile' : 'Sign in'
   const initials =
@@ -76,7 +73,7 @@ export default function Header({ onOpenMenu }: { onOpenMenu: () => void }) {
             <button
               type="button"
               aria-label="Search catalog"
-              onClick={() => navigate(ROUTES.shop)}
+              onClick={onOpenMenu}
               className="flex items-center justify-center size-[44px]"
             >
               <img alt="" src={imgSearchM} className="block size-[22px]" />
@@ -171,18 +168,7 @@ export default function Header({ onOpenMenu }: { onOpenMenu: () => void }) {
             </form>
 
             <div className="flex gap-[16px] items-center shrink-0 ml-auto">
-              <button type="button" className="flex gap-[4px] items-center px-[8px] py-[4px]">
-                <span className="font-mono font-medium text-[#1c1c14] text-[11px] text-center tracking-[0.66px] uppercase leading-[14px] whitespace-nowrap">
-                  USD $
-                </span>
-                <img alt="" src={imgChevron} className="block size-[16px]" />
-              </button>
-              <button type="button" aria-label="Wishlist" className="relative flex items-center p-[4px]">
-                <img alt="" src={imgHeart} className="block h-[24px] w-[24.02px]" />
-                <span className="absolute bg-[#0a0d0b] flex items-center justify-center right-[-4px] size-[16px] top-[-4px] font-mono font-bold text-[9px] text-center text-white tracking-[0.72px] leading-[12px]">
-                  {pad(wish)}
-                </span>
-              </button>
+              <span className="font-mono text-[11px]">USD</span>
               <button
                 type="button"
                 onClick={open}

@@ -63,7 +63,7 @@ export default function MobileMenu({ open, onClose }: { open: boolean; onClose: 
   }
 
   return (
-    <div className={`lg:hidden fixed inset-0 z-50 ${open ? '' : 'pointer-events-none'}`} aria-hidden={!open}>
+    <div className={`lg:hidden fixed inset-0 z-50 ${open ? '' : 'pointer-events-none'}`} aria-hidden={!open} inert={!open}>
       {/* menu-state header 1:1555 */}
       <div
         className={`absolute inset-x-0 top-0 h-[64px] z-[2] flex items-center gap-[8px] px-[16px] bg-[#fcfaec] shadow-[0px_1px_8px_0px_#0000000a] transition-opacity duration-300 ${

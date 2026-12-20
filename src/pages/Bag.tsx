@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
-import { CartError, FREE_SHIPPING_THRESHOLD, SHIPPING, priceCart, type PricedCart, type ShippingId } from '../../server/catalog'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
+import { CartError, FREE_SHIPPING_THRESHOLD, SHIPPING, priceCart, productVariants, type PricedCart, type ShippingId } from '../../server/catalog'
 import { money, useCart, type CartItem } from '../lib/cart'
 import { startCheckout } from '../lib/checkout'
+import { useAuth } from '../lib/auth'
 import { ROUTES } from '../lib/routes'
 import { IconArrowRight, IconLock } from './home/mobile/icons'
 
@@ -26,8 +27,6 @@ const details = (i: CartItem) => {
     tag: known?.tag ?? 'NEW',
     tagTone: known?.tagTone ?? 'bg-[#0a0d0b]',
     image: known?.image ?? i.image,
-    stock: 'READY FOR DISPATCH',
-    low: false,
     chips: i.variant
       .replace(/COLOR:\s*/i, '')
       .split(/[•/]/)
@@ -38,21 +37,11 @@ const details = (i: CartItem) => {
 
 // Delivery prices come from the shared catalog, the same numbers the payment server charges.
 const ROUTES_OPTS: { id: ShippingId; name: string; price: number; body: string; est: string }[] = [
-  { id: 'standard', name: 'STANDARD COURIER', price: SHIPPING.standard.amount / 100, body: 'Tracked global delivery via international freight corridor. 3-5 business days.', est: 'EST: 3-5 BUSINESS DAYS' },
-  { id: 'express', name: 'URBAN EXPRESS', price: SHIPPING.express.amount / 100, body: 'Carbon-neutral priority dispatch. Guaranteed next business day manifest handling.', est: 'EST: GUARANTEED TOMORROW' },
-  { id: 'vault', name: 'COURIER VAULT', price: SHIPPING.vault.amount / 100, body: 'Direct biometric pickup at designated hubs: Tokyo, Berlin, or Portland stores.', est: 'READY IN 2 HOURS' },
+  { id: 'standard', name: 'STANDARD COURIER', price: SHIPPING.standard.amount / 100, body: 'Tracked delivery. International transit depends on destination and customs.', est: 'SEE SHIPPING POLICY' },
+  { id: 'express', name: 'URBAN EXPRESS', price: SHIPPING.express.amount / 100, body: 'Priority dispatch. Transit time depends on destination.', est: 'PRIORITY DISPATCH' },
 ]
 
 const STEPS = ['01 DISPATCH BAG', '02 EXPEDITION DETAILS', '03 SECURE PAYMENT', '04 CONFIRMATION']
-
-function useCountdown(seconds: number) {
-  const [left, setLeft] = useState(seconds)
-  useEffect(() => {
-    const t = window.setInterval(() => setLeft((s) => (s > 0 ? s - 1 : 0)), 1000)
-    return () => window.clearInterval(t)
-  }, [])
-  return `${String(Math.floor(left / 60)).padStart(2, '0')}:${String(left % 60).padStart(2, '0')}`
-}
 
 const svg = (d: ReactNode, size = 16) => (
   <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden className="shrink-0">
@@ -62,16 +51,15 @@ const svg = (d: ReactNode, size = 16) => (
 
 export default function Bag() {
   const cart = useCart()
-  const [route, setRoute] = useState<ShippingId>('standard')
-  const [promo, setPromo] = useState('')
-  const [promoMsg, setPromoMsg] = useState<string | null>(null)
-  const [notes, setNotes] = useState('')
+  const navigate = useNavigate()
+  const { user, loading, sendVerification } = useAuth()
+  const [route, setRoute] = useState<ShippingId>(() => sessionStorage.getItem('voxnaro.shipping') === 'express' ? 'express' : 'standard')
   const [params, setParams] = useSearchParams()
   const [notice, setNotice] = useState<{ text: string; tone: 'ok' | 'error' } | null>(() =>
-    params.get('checkout') === 'cancelled' ? { text: 'PAYMENT CANCELLED — YOUR BAG IS SAVED. NOTHING WAS CHARGED.', tone: 'ok' } : null,
+    params.get('checkout') === 'cancelled' ? { text: 'YOU LEFT THE PAYMENT PAGE. YOUR BAG IS SAVED.', tone: 'ok' } : null,
   )
   const [paying, setPaying] = useState(false)
-  const timer = useCountdown(14 * 60 + 59)
+  useEffect(() => { sessionStorage.setItem('voxnaro.shipping', route) }, [route])
 
   // Drop ?checkout=cancelled from the address bar once the notice is showing.
   useEffect(() => {
@@ -100,28 +88,41 @@ export default function Bag() {
   const subtotal = priced ? priced.subtotal / 100 : cart.subtotal
   const discounts = priced?.discounts ?? []
   const freight = (priced?.shipping.amount ?? SHIPPING[route].amount) / 100
-  const total = priced ? priced.total / 100 : 0
+  const total = priced ? priced.total / 100 : null
   const unlocked = subtotal >= FREE_FREIGHT
   const weight = cart.items.reduce((n, i) => n + i.qty * 0.95, 0)
 
   const proceed = async () => {
-    if (paying) return
+    if (paying || loading) return
     if (cart.count === 0) {
       setNotice({ text: 'YOUR DISPATCH BAG IS EMPTY — ADD A PIECE TO CONTINUE.', tone: 'error' })
       return
     }
     if (!priced) {
-      setNotice({ text: 'AN ITEM IN YOUR BAG CANNOT BE ORDERED. PLEASE REMOVE IT OR LOWER THE QUANTITY (MAX 10).', tone: 'error' })
+      setNotice({ text: 'CHECK YOUR BAG FOR AN ITEM THAT NEEDS A SIZE OR REMOVE EXCESS QUANTITIES.', tone: 'error' })
+      return
+    }
+    if (!user) {
+      navigate(ROUTES.auth, { state: { from: ROUTES.bag } })
       return
     }
     setPaying(true)
     setNotice(null)
     try {
-      await startCheckout(cart.items, route, notes)
+      await startCheckout(user.uid, cart.items, route)
       // The browser is now navigating to Stripe; keep the button disabled.
     } catch (e) {
       setPaying(false)
       setNotice({ text: (e instanceof Error ? e.message : 'Checkout failed.').toUpperCase(), tone: 'error' })
+    }
+  }
+
+  const verifyEmail = async () => {
+    try {
+      await sendVerification()
+      setNotice({ text: 'Check your inbox for a verification link, then return here and continue to payment.', tone: 'ok' })
+    } catch {
+      setNotice({ text: 'Could not send a verification link. Wait a moment and try again.', tone: 'error' })
     }
   }
 
@@ -165,22 +166,6 @@ export default function Bag() {
             <h1 className="font-display font-bold text-[28px] leading-[34px] lg:text-[32px] lg:leading-[38px] tracking-[-0.025em] text-[#0a0d0b] uppercase">
               DISPATCH BAG &amp; CONCIERGE
             </h1>
-          </div>
-          <div className="flex flex-col gap-[4px]">
-            <p className={`${mono9} text-[#444845]`}>INSTANT ONE-TOUCH DISPATCH</p>
-            <div className="grid grid-cols-4 lg:flex gap-[4px]">
-              {[
-                { l: <>APPLE PAY</>, c: 'bg-[#202321] text-[#fcfaec] lg:w-[87px]', k: 'APPLE PAY' },
-                { l: <>GOOGLE PAY</>, c: 'bg-[#ebe8db] text-[#0a0d0b] lg:w-[93px]', k: 'GOOGLE PAY' },
-                { l: <><span className="text-[#ff8a5b]">LINK</span>&nbsp;PAY</>, c: 'bg-[#0a0d0b] text-[#fcfaec] lg:w-[81px]', k: 'LINK' },
-                { l: <>CARD</>, c: 'bg-[#ebe8db] text-[#0a0d0b] lg:w-[69px]', k: 'CARD' },
-              ].map((b) => (
-                // Every option opens Stripe's secure payment page, which offers the wallets available on the device.
-                <button key={b.k} type="button" disabled={paying} onClick={proceed} className={`${mono8} lg:text-[9px] font-bold h-[40px] px-[4px] flex items-center justify-center whitespace-nowrap hover:opacity-90 disabled:opacity-50 disabled:cursor-wait ${b.c}`}>
-                  {b.l}
-                </button>
-              ))}
-            </div>
           </div>
         </div>
 
@@ -239,21 +224,20 @@ export default function Bag() {
                     const d = details(i)
                     return (
                       <li key={i.id} className="border-b border-[#ebe8db] p-[16px] grid grid-cols-[80px_1fr_auto] md:grid-cols-[80px_1fr_140px_110px_110px_32px] gap-x-[16px] gap-y-[8px] items-center">
-                        <Link to={ROUTES.hoodie} className="relative w-[80px] h-[96px] bg-[#ebe8db] row-span-2 md:row-span-1 block overflow-hidden">
+                        <Link to={ROUTES.product(i.productId)} className="relative w-[80px] h-[96px] bg-[#ebe8db] row-span-2 md:row-span-1 block overflow-hidden">
                           <img loading="lazy" decoding="async" src={d.image} alt={i.name} className="absolute inset-0 size-full object-cover" />
                           <span className={`${mono8} font-bold absolute left-[4px] top-[4px] h-[14px] px-[3px] flex items-center text-[#fcfaec] ${d.tagTone}`}>{d.tag}</span>
                         </Link>
                         <div className="min-w-0 flex flex-col gap-[2px]">
                           <span className={`${mono8} text-[#747875]`}>SKU: {d.sku}</span>
                           <span className="font-display font-bold text-[15px] leading-[20px] md:text-[18px] md:leading-[24px] tracking-[-0.025em] text-[#0a0d0b] uppercase">{i.name}</span>
+                          {!productVariants(i.productId).includes(i.variant) && (
+                            <Link className="text-sm underline" to={ROUTES.product(i.productId)}>Choose a valid size, then remove this line</Link>
+                          )}
                           <span className="flex flex-wrap gap-[4px] pt-[2px]">
                             {d.chips.map((c) => (
                               <span key={c} className={`${mono8} font-bold h-[16px] px-[6px] flex items-center bg-[#ebe8db] text-[#0a0d0b]`}>{c}</span>
                             ))}
-                          </span>
-                          <span className={`${mono8} flex items-center gap-[4px] pt-[2px] ${d.low ? 'text-[#93000a]' : 'text-[#4f644f]'}`}>
-                            <span className="size-[5px] rounded-full bg-current" />
-                            {d.stock}
                           </span>
                         </div>
                         <button
@@ -330,26 +314,6 @@ export default function Bag() {
               </div>
             </fieldset>
 
-            {/* 1:3017 special instructions */}
-            <div className="bg-white p-[16px] lg:p-[24px] shadow-[0_1px_2px_rgba(0,0,0,0.05)] flex flex-col gap-[8px]">
-              <label htmlFor="drop-notes" className="flex items-center gap-[6px] font-mono font-bold text-[10px] lg:text-[11px] leading-[14px] tracking-[0.66px] text-[#0a0d0b] uppercase">
-                {svg(<path d="M4 6h12M4 10h12M4 14h7M14 20l6-6-2-2-6 6v2z" />)}
-                SPECIAL DISPATCH INSTRUCTIONS &amp; COURIER ACCESS CODES
-              </label>
-              <textarea
-                id="drop-notes"
-                rows={4}
-                maxLength={280}
-                value={notes}
-                onChange={(e) => setNotes(e.target.value)}
-                placeholder="Provide gate entry codes, specific courier placement notes (e.g. leave behind river freight gate), or packaging preference..."
-                className="h-[86px] resize-none bg-[#f6f4e6] p-[16px] font-sans text-[13px] leading-[19px] text-[#0a0d0b] placeholder:text-[#747875] outline-none focus:ring-1 focus:ring-[#0a0d0b]"
-              />
-              <p className={`${mono8} text-[#444845] flex justify-between`}>
-                <span>VOXNARO DISPATCH HANDLERS WILL RELAY CODES DIRECTLY TO FREIGHT OPERATORS.</span>
-                {notes && <span>{notes.length}/280</span>}
-              </p>
-            </div>
           </div>
 
           {/* RIGHT COLUMN — 1:3028 */}
@@ -371,65 +335,40 @@ export default function Bag() {
                   <Row key={d.label} label={d.label} value={`-${money(d.amount / 100)}`} tone="text-[#4f644f]" />
                 ))}
                 <Row
-                  label="Estimated Global Expedited Freight"
+                  label={route === 'express' ? 'Priority delivery' : 'Standard delivery'}
                   value={freight ? money(freight) : 'FREE ($0.00)'}
                   tone={freight ? 'text-[#0a0d0b]' : 'text-[#4f644f]'}
                   valueClass="font-medium"
                 />
                 <div className={`${mono8} flex justify-between text-[#444845] pt-[2px]`}>
-                  <span>IMPORT DUTIES (OUTSIDE US)</span>
+                  <span>INTERNATIONAL IMPORT DUTIES</span>
                   <span>MAY BE DUE ON DELIVERY</span>
                 </div>
                 <div className="mt-[16px] bg-[#f0eee1] px-[8px] py-[6px]">
                   <div className="flex items-end justify-between">
                     <dt className="font-display font-bold text-[18px] leading-[24px] tracking-[-0.025em] text-[#0a0d0b] uppercase">ESTIMATED TOTAL</dt>
-                    <dd className="font-display font-bold text-[26px] leading-[30px] tracking-[-0.025em] text-[#0a0d0b]">{money(total)}</dd>
+                    <dd className="font-display font-bold text-[26px] leading-[30px] tracking-[-0.025em] text-[#0a0d0b]">{total === null ? 'Review bag' : money(total)}</dd>
                   </div>
                   <p className={`${mono8} text-[#444845]`}>CURRENCY LOCKED: USD</p>
                 </div>
               </dl>
 
-              <form
-                className="flex flex-col gap-[6px]"
-                onSubmit={(e) => {
-                  e.preventDefault()
-                  setPromoMsg(
-                    !promo.trim()
-                      ? 'ENTER AN AMBASSADOR KEY FIRST.'
-                      : discounts.length > 0
-                        ? 'BUNDLE SAVINGS ARE ALREADY APPLIED — PROMO CODES CANNOT BE COMBINED WITH THEM.'
-                        : 'ENTER THIS KEY ON THE SECURE PAYMENT PAGE ("ADD PROMOTION CODE").',
-                  )
-                }}
-              >
-                <label htmlFor="promo" className={`${mono8} text-[#444845]`}>AMBASSADOR KEY / PROMO CODE</label>
-                <div className="flex">
-                  <input
-                    id="promo"
-                    value={promo}
-                    onChange={(e) => {
-                      setPromo(e.target.value.toUpperCase())
-                      setPromoMsg(null)
-                    }}
-                    placeholder="ENTER KEY CODE..."
-                    className={`${mono8} flex-1 min-w-0 h-[28px] px-[16px] bg-[#f6f4e6] text-[#0a0d0b] placeholder:text-[#747875] outline-none focus:ring-1 focus:ring-[#0a0d0b]`}
-                  />
-                  <button type="submit" className={`${mono8} font-bold h-[28px] w-[63px] bg-[#0a0d0b] text-[#fcfaec] hover:bg-[#202321]`}>APPLY</button>
-                </div>
-                {promoMsg && <p className={`${mono8} text-[#93000a]`}>{promoMsg}</p>}
-              </form>
-
               <div className="flex flex-col gap-[8px]">
                 <button
                   type="button"
                   onClick={proceed}
-                  disabled={paying}
+                  disabled={paying || loading || !cart.count}
                   aria-busy={paying}
                   className="h-[52px] bg-[#0a0d0b] text-[#fcfaec] flex items-center justify-center gap-[8px] font-mono font-bold text-[12px] leading-[16px] tracking-[1.2px] uppercase hover:bg-[#202321] active:scale-[0.99] shadow-[0_4px_6px_-1px_rgba(0,0,0,0.1)] disabled:opacity-60 disabled:cursor-wait"
                 >
-                  {paying ? 'OPENING SECURE PAYMENT…' : <>PROCEED TO SECURE PAYMENT <IconArrowRight size={18} /></>}
+                  {paying ? 'OPENING SECURE PAYMENT…' : <>{user ? 'PROCEED TO SECURE PAYMENT' : 'SIGN IN TO CHECK OUT'} <IconArrowRight size={18} /></>}
                 </button>
-                <p className={`${mono8} text-center text-[#444845]`}>GUARANTEED SPOT RESERVATION FOR {timer} MIN</p>
+                {user && !user.emailVerified && (
+                  <button type="button" className="self-center underline text-sm" onClick={verifyEmail}>
+                    Send email verification link
+                  </button>
+                )}
+                {discounts.length === 0 && <p className="text-sm text-center">Enter any eligible promo code on the Stripe payment page.</p>}
                 <p className={`${mono8} text-center text-[#444845]`}>
                   BY PAYING YOU AGREE TO OUR <Link to={ROUTES.terms} className="underline">TERMS OF SALE</Link>. SEE{' '}
                   <Link to={ROUTES.returns} className="underline">RETURNS</Link> &amp; <Link to={ROUTES.privacy} className="underline">PRIVACY</Link>.
@@ -454,7 +393,7 @@ export default function Bag() {
 
               <div className={`${mono8} flex justify-between text-[#444845]`}>
                 <span>NEED EXPEDITION HELP?</span>
-                <Link to={ROUTES.about} className="font-bold text-[#0a0d0b] hover:underline">TALK TO CONCIERGE</Link>
+                <Link to={ROUTES.contact} className="font-bold text-[#0a0d0b] hover:underline">TALK TO CONCIERGE</Link>
               </div>
             </div>
 
@@ -471,7 +410,7 @@ export default function Bag() {
               <button
                 type="button"
                 onClick={() =>
-                  cart.add({ productId: 'fluvial-waist-pack', variant: 'WATERPROOF // ARCHIVE PAIRING', image: '/assets/img/23a75f1821c0.jpg' })
+                  cart.add({ productId: 'fluvial-waist-pack', variant: 'ONE SIZE', image: '/assets/img/23a75f1821c0.jpg' })
                 }
                 className={`${mono8} font-bold relative self-start h-[20px] px-[8px] bg-[#0a0d0b] text-[#fcfaec] hover:bg-[#202321]`}
               >

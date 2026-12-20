@@ -1,9 +1,9 @@
 import { useState } from 'react'
-import { useCart } from '../../../lib/cart'
+import { Link } from 'react-router-dom'
+import { ROUTES } from '../../../lib/routes'
 
 // Figma 1:464 — Section G: Featured Collection (lookbook collage + bundle builder)
 const imgTune = '/assets/bc6b0e4d695efd94.svg'
-const imgBag = '/assets/cc3c1e440865b3ee.svg'
 
 const LOOKS = [
   { src: '/assets/img/e642f96beafe.jpg', label: '01. DWR BEADING WEAVE', alt: 'Water beading on DWR-treated weave' },
@@ -22,17 +22,11 @@ const BUNDLE_PRICE = 480
 const mono9 = 'font-mono text-[9px] leading-[12px] tracking-[0.72px] uppercase'
 
 export default function FeaturedCollection() {
-  const cart = useCart()
   const [fitOpen, setFitOpen] = useState(false)
 
-  const buyAll = () => {
-    // Added at regular prices; the $40 full-look saving is applied in the bag (server/catalog.ts BUNDLES).
-    BUNDLE.forEach((b) => cart.add({ productId: b.id, variant: 'HYDRO-ASPHALT SUITE', image: b.image }))
-    cart.open()
-  }
 
   return (
-    <section id="featured" className="bg-[#f6f4e6] pt-[64px] pb-[65px]">
+    <section id="collections" className="bg-[#f6f4e6] pt-[64px] pb-[65px]">
       <div className="max-w-[1280px] mx-auto px-[32px] flex gap-[40px] items-start">
         {/* 1:466 left: lookbook collage */}
         <div className="flex-[0_0_693px] flex flex-col gap-[16px]">
@@ -102,7 +96,7 @@ export default function FeaturedCollection() {
           <ul className="mt-[16px] border-t border-[#dcdacd] pt-[9px] flex flex-col gap-[8px]">
             {BUNDLE.map((b) => (
               <li key={b.id} className="h-[18px] flex items-center justify-between">
-                <span className="font-sans font-medium text-[12.4px] leading-[18px] text-[#0a0d0b]">1x {b.name}</span>
+                <Link to={ROUTES.product(b.id)} className="font-sans text-sm underline">1× {b.name}</Link>
                 <span className="font-mono text-[10px] leading-[12px] text-[#747875]">${b.price.toFixed(2)}</span>
               </li>
             ))}
@@ -118,15 +112,7 @@ export default function FeaturedCollection() {
               SAVE ${REGULAR - BUNDLE_PRICE} // BUNDLE
             </span>
           </div>
-          <button
-            type="button"
-            onClick={buyAll}
-            className="mt-[16px] w-full h-[50px] bg-[#0a0d0b] text-[#fcfaec] flex items-center justify-center gap-[4px] font-mono font-bold text-[11px] leading-[14px] tracking-[1.05px] uppercase shadow-[0_4px_6px_-1px_rgba(0,0,0,0.1),0_2px_4px_-2px_rgba(0,0,0,0.1)] hover:bg-[#202321] active:scale-[0.99] transition"
-          >
-            BUY THE FULL LOOK (${BUNDLE_PRICE})
-            <img loading="lazy" decoding="async" alt="" src={imgBag} className="block size-[18px]" />
-          </button>
-          <p className={`mt-[16px] text-center ${mono9} text-[#747875]`}>INCLUDES COMPLIMENTARY WATERPROOF DUFFEL</p>
+          <p className="mt-4 text-sm">Choose sizes on each product page. Bundle savings apply in the bag.</p>
         </div>
       </div>
     </section>

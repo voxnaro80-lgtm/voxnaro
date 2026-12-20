@@ -3,13 +3,14 @@
   "private": true,
   "version": "0.0.0",
   "type": "module",
+  "engines": { "node": "26.x" },
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && tsc -p server/tsconfig.json --noEmit && vite build",
     "lint": "oxlint",
     "preview": "vite preview",
     "typecheck:server": "tsc -p server/tsconfig.json --noEmit",
-    "test:server": "tsc -p server/tsconfig.json && node --test node_modules/.tmp/server-build/server/test/checkout.test.js"
+    "test:server": "tsc -p server/tsconfig.json && node node_modules/.tmp/server-build/server/test/checkout.test.js"
   },
   "dependencies": {
     "@fontsource/inter": "^5.3.2",

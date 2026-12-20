@@ -1,8 +1,9 @@
-import { lazy, Suspense, useEffect } from 'react'
+import { lazy, useEffect } from 'react'
 import { Route, Routes } from 'react-router-dom'
 import SiteLayout from './components/SiteLayout'
 import ScrollToTop from './components/ScrollToTop'
 import Home from './pages/Home'
+import NotFound from './pages/NotFound'
 
 // Each page is its own download, so a visitor only loads the page they open.
 // The rest are fetched in the background once the first page is showing (see prefetch below),
@@ -25,8 +26,6 @@ const Legal = lazy(pages.legal)
 const About = lazy(pages.about)
 const Auth = lazy(pages.auth)
 const Profile = lazy(pages.profile)
-// The admin console is internal: keep it out of the storefront bundle (and out of the prefetch).
-const Admin = lazy(() => import('./pages/Admin'))
 
 function usePrefetchPages() {
   useEffect(() => {
@@ -60,16 +59,8 @@ export default function App() {
           <Route path="login" element={<Auth initialMode="login" />} />
           <Route path="signup" element={<Auth initialMode="signup" />} />
           <Route path="profile" element={<Profile />} />
-          <Route path="*" element={<Home />} />
+          <Route path="*" element={<NotFound />} />
         </Route>
-        <Route
-          path="admin"
-          element={
-            <Suspense fallback={<div className="min-h-screen bg-[#fcfaec]" />}>
-              <Admin />
-            </Suspense>
-          }
-        />
       </Routes>
     </>
   )

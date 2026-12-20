@@ -1,3 +1,4 @@
+import { APPAREL_SIZES, HOODIE_COLORS } from '../../../server/catalog'
 const imgOr = "/assets/5c0bb7f79ea6800f.svg";
 const imgRuler = "/assets/0f0ef12889f754bb.svg";
 const imgMinus = "/assets/2862e2a2c1e83524.svg";
@@ -13,16 +14,14 @@ export const PRICE = 165
 
 export type Colorway = { id: string; name: string; hex: string }
 export const COLORWAYS: Colorway[] = [
-  { id: 'asphalt', name: 'ASPHALT CONCRETE', hex: '#5a5c5e' },
-  { id: 'stone', name: 'STONE SAND', hex: '#d4cfc4' },
-  { id: 'moss', name: 'DEEP MOSS', hex: '#37453b' },
-  { id: 'rust', name: 'WASHED RUST', hex: '#8a4a32' },
+  { id: 'asphalt', name: HOODIE_COLORS[0], hex: '#5a5c5e' },
+  { id: 'stone', name: HOODIE_COLORS[1], hex: '#d4cfc4' },
+  { id: 'moss', name: HOODIE_COLORS[2], hex: '#37453b' },
+  { id: 'rust', name: HOODIE_COLORS[3], hex: '#8a4a32' },
 ]
 
-export const SIZES = ['S', 'M', 'L', 'XL', 'XXL'] as const
+const SIZES = APPAREL_SIZES
 export type Size = (typeof SIZES)[number]
-const SIZE_NAMES: Record<Size, string> = { S: 'SMALL', M: 'MEDIUM', L: 'LARGE', XL: 'X-LARGE', XXL: 'XX-LARGE' }
-const STOCK: Record<Size, number> = { S: 9, M: 6, L: 3, XL: 4, XXL: 2 }
 
 const BADGES = [
   { icon: imgTruck, title: 'FREE GLOBAL FREIGHT', body: 'On all orders over $150' },
@@ -71,7 +70,7 @@ export default function BuyBox({ color, onColor, size, onSize, qty, onQty, onAdd
       <div className="bg-white drop-shadow-[0px_1px_1px_#0000000d] flex flex-col gap-[4px] p-[16px] w-full">
         <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-1">
           <p className="font-display font-bold text-[#0a0d0b] text-[32px] leading-[38px] tracking-[-0.64px] whitespace-nowrap">$165.00</p>
-          <span className={`bg-[#d2e9ce] px-[4px] py-[2px] text-[#0d1f0f] mb-[1px] ${tag}`}>TAX INCL. // DUTIES PAID</span>
+          <span className={`bg-[#d2e9ce] px-[4px] py-[2px] text-[#0d1f0f] mb-[1px] ${tag}`}>USD // DUTIES MAY APPLY</span>
         </div>
         <div className="flex flex-wrap gap-[4px] items-center w-full">
           <p className="font-sans font-normal text-[#444845] text-[12px] leading-[18px] tracking-[0.12px]">
@@ -149,9 +148,9 @@ export default function BuyBox({ color, onColor, size, onSize, qty, onQty, onAdd
         <div className="bg-[#ffdad6] flex items-center justify-between gap-2 px-[8px] py-[6px] w-full">
           <div className="flex flex-wrap gap-x-[6px] gap-y-0 items-center">
             <span className="bg-[#ba1a1a] rounded-full shrink-0 size-[6px]" />
-            <p className={`${tag} text-[#93000a]`}>LOW STOCK CRITICAL:</p>
+            <p className={`${tag} text-[#93000a]`}>SIZE REQUIRED</p>
             <p className="font-mono font-medium text-[#93000a] text-[9px] tracking-[0.72px] uppercase leading-[12px]">
-              ONLY {STOCK[size ?? 'L']} REMAIN IN SIZE {SIZE_NAMES[size ?? 'L']}
+              Choose a size to add this item.
             </p>
           </div>
           <p className={`${tag} text-[#93000a]`}>DROP 03</p>
@@ -212,9 +211,9 @@ export default function BuyBox({ color, onColor, size, onSize, qty, onQty, onAdd
       {/* Stock dispatch details */}
       <div className="bg-[#ebe8db] flex flex-wrap gap-x-[8px] gap-y-1 items-center p-[8px] w-full">
         <span className="bg-[#4f644f] rounded-full shrink-0 size-[8px]" />
-        <p className={`${tag} text-[#0a0d0b]`}>READY TO EXPEDITE:</p>
+        <p className={`${tag} text-[#0a0d0b]`}>DELIVERY</p>
         <p className="font-mono font-medium text-[#444845] text-[9px] tracking-[0.72px] uppercase leading-[12px]">
-          SHIPS WITHIN 24H FROM PDX VAULT VIA DHL EXPRESS
+          ESTIMATES DEPEND ON YOUR DESTINATION
         </p>
       </div>
 

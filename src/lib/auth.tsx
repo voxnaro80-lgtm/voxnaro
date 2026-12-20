@@ -15,7 +15,7 @@ export function loadFirebaseAuth(): Promise<FirebaseAuth> {
 export async function currentIdToken(): Promise<string | undefined> {
   const { auth } = await loadFirebaseAuth()
   await auth.authStateReady()
-  return auth.currentUser?.getIdToken().catch(() => undefined)
+  return auth.currentUser?.getIdToken(true)
 }
 
 type AuthCtx = {
@@ -28,6 +28,7 @@ type AuthCtx = {
   signInWithGoogle: () => Promise<User>
   updateDisplayName: (displayName: string) => Promise<void>
   resetPassword: (email: string) => Promise<void>
+  sendVerification: () => Promise<void>
   logout: () => Promise<void>
 }
 
@@ -39,11 +40,11 @@ export function formatAuthError(err: unknown): string {
   if (code) {
     switch (code) {
       case 'auth/email-already-in-use':
-        return 'An account with this email already exists. Try logging in instead.'
+        return 'Could not create an account. Try signing in or resetting your password.'
       case 'auth/invalid-email':
         return 'Please enter a valid email address.'
       case 'auth/weak-password':
-        return 'Password must be at least 6 characters long.'
+        return 'Choose a stronger password that meets the account password policy.'
       case 'auth/invalid-credential':
       case 'auth/wrong-password':
       case 'auth/user-not-found':
@@ -65,7 +66,7 @@ export function formatAuthError(err: unknown): string {
       case 'auth/network-request-failed':
         return 'Network error. Please check your internet connection and try again.'
       default:
-        return (err as { message?: string }).message || 'Authentication failed. Please try again.'
+        return 'Authentication failed. Please try again.'
     }
   }
   if (err instanceof Error) return err.message
@@ -144,6 +145,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       resetPassword: async (email) => {
         const { auth, sendPasswordResetEmail } = await loadFirebaseAuth()
         await sendPasswordResetEmail(auth, email.trim())
+      },
+      sendVerification: async () => {
+        const { auth, sendEmailVerification } = await loadFirebaseAuth()
+        if (auth.currentUser) await sendEmailVerification(auth.currentUser)
       },
       logout: async () => {
         const { auth, signOut } = await loadFirebaseAuth()

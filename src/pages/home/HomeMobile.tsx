@@ -1,14 +1,11 @@
-import { useEffect, useState, type FormEvent } from 'react'
-import { Link } from 'react-router-dom'
+import { useEffect, useState } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
 import { ROUTES } from '../../lib/routes'
-import { useCart } from '../../lib/cart'
 import {
   IconArrowRight,
   IconArrowUpRight,
   IconBag,
-  IconChevronRight,
   IconGraphicEq,
-  IconLock,
   IconPause,
   IconPlay,
   IconPlus,
@@ -181,13 +178,7 @@ const arrivals: Arrival[] = [
 ]
 
 function NewArrivals() {
-  const cart = useCart()
-  const [added, setAdded] = useState<string | null>(null)
-  useEffect(() => {
-    if (!added) return
-    const t = setTimeout(() => setAdded(null), 1200)
-    return () => clearTimeout(t)
-  }, [added])
+  const navigate = useNavigate()
 
   return (
     <section id="new-arrivals" className="bg-[#fcfaec] px-[16px] pt-[24px] pb-[23px]">
@@ -203,7 +194,7 @@ function NewArrivals() {
         {arrivals.map((p) => (
           <article key={p.id} className="bg-white p-[4px] shadow-[0px_1px_2px_0px_#0000000d] flex flex-col">
             <div className="relative aspect-[167/223] overflow-hidden bg-[#ebe8db]">
-              <Link to={ROUTES.hoodie} aria-label={p.name}>
+              <Link to={ROUTES.product(p.id)} aria-label={p.name}>
                 <img loading="lazy" decoding="async" src={p.img} alt={`${p.name} — ${p.color}`} className="absolute inset-0 size-full object-cover" />
               </Link>
               <span className={`${mono9} ${p.badge.className} absolute left-[6px] top-[6px] px-[6px] py-[2px] flex items-center gap-[4px] whitespace-nowrap`}>
@@ -214,13 +205,11 @@ function NewArrivals() {
                 type="button"
                 aria-label={`Quick add ${p.name}`}
                 onClick={() => {
-                  cart.add({ productId: p.id, variant: `${p.color.toUpperCase()} / ${p.sizes[1] ?? p.sizes[0]}`, image: p.img })
-                  setAdded(p.id)
-                  cart.open()
+                  navigate(ROUTES.product(p.id))
                 }}
                 className="absolute bottom-[6px] right-[6px] size-[32px] bg-[#fcfaec] text-[#0a0d0b] flex items-center justify-center shadow-[0px_4px_6px_-1px_#0000001a,0px_2px_4px_-2px_#0000001a] active:scale-90 transition"
               >
-                {added === p.id ? <span className="font-mono text-[11px] font-bold">✓</span> : <IconPlus size={18} />}
+                <IconPlus size={18} />
               </button>
             </div>
             <div className="flex items-center justify-between gap-[4px] mt-[3px] h-[12px]">
@@ -228,7 +217,7 @@ function NewArrivals() {
               <span className={`${mono9} ${p.statusClass} whitespace-nowrap`}>{p.status}</span>
             </div>
             <h3 className={`${mono11} font-bold text-[#0a0d0b] h-[16px] pt-[1px] truncate`}>
-              <Link to={ROUTES.hoodie}>{p.name}</Link>
+              <Link to={ROUTES.product(p.id)}>{p.name}</Link>
             </h3>
             <p className="font-sans text-[12px] leading-[18px] text-[#444845]">{p.color}</p>
             <div className="mt-[6px] mb-[0px] h-[22px] bg-[#f6f4e6] px-[6px] flex items-center justify-between">
@@ -394,7 +383,7 @@ const reviews = [
 ]
 
 function TrendingEssentials() {
-  const cart = useCart()
+  const navigate = useNavigate()
   return (
     <section id="trending" className="bg-[#fcfaec] pt-[24px] pb-[24px]">
       <div className="px-[16px] flex flex-wrap items-end justify-between gap-x-[8px] gap-y-[8px]">
@@ -411,7 +400,7 @@ function TrendingEssentials() {
       <div className="mt-[16px] flex gap-[16px] overflow-x-auto snap-x snap-mandatory [scrollbar-width:none] [&::-webkit-scrollbar]:hidden md:px-[16px]">
         {reviews.map((r) => (
           <article key={r.id} className="snap-start shrink-0 w-[288px] md:w-auto md:flex-1 bg-white p-[8px] shadow-[0px_1px_2px_0px_#0000000d]">
-            <Link to={ROUTES.hoodie} className="relative block aspect-square overflow-hidden bg-[#ebe8db]">
+            <Link to={ROUTES.product(r.id)} className="relative block aspect-square overflow-hidden bg-[#ebe8db]">
               <img loading="lazy" decoding="async" src={r.img} alt={r.name} className="absolute inset-0 size-full object-cover" />
               <span className={`${mono9} ${r.badge.className} absolute left-[8px] top-[8px] px-[6px] py-[2px] whitespace-nowrap`}>{r.badge.label}</span>
             </Link>
@@ -431,8 +420,7 @@ function TrendingEssentials() {
             <button
               type="button"
               onClick={() => {
-                cart.add({ productId: r.id, variant: 'ONE SIZE', image: r.img })
-                cart.open()
+                navigate(ROUTES.product(r.id))
               }}
               className={`${mono9} font-bold mt-[8px] w-full h-[22px] bg-[#0a0d0b] text-white flex items-center justify-center gap-[6px] active:scale-[0.99] transition`}
             >
@@ -446,63 +434,6 @@ function TrendingEssentials() {
   )
 }
 
-/* ───────────────────────── 1:1267 Dispatch subscription ───────────────────────── */
-function DispatchSubscription() {
-  const [email, setEmail] = useState('')
-  const [state, setState] = useState<'idle' | 'error' | 'done'>('idle')
-  const submit = (e: FormEvent) => {
-    e.preventDefault()
-    setState(/^\S+@\S+\.\S+$/.test(email) ? 'done' : 'error')
-  }
-  return (
-    <section id="subscribe" className="bg-[#ebe8db] px-[16px] pt-[24px] pb-[24px]">
-      <div className="flex items-center gap-[4px]">
-        <span className="size-[8px] bg-[#4f644f]" />
-        <span className={`${mono9} text-[#444845] tracking-[0.9px]`}>SECURE TRANSMISSION</span>
-      </div>
-      <h2 className={`${h2} mt-[8px] text-[#0a0d0b]`}>
-        Stay in the
-        <br />
-        current.
-      </h2>
-      <p className="mt-[8px] font-sans text-[12px] leading-[18px] text-[#444845] md:max-w-[520px]">
-        Direct drop alerts 15 minutes before public drop. Zero marketing noise. Strictly inventory releases and coordinate coordinates.
-      </p>
-      {state === 'done' ? (
-        <p className={`${mono11} font-bold mt-[12px] h-[33px] bg-[#d2e9ce] text-[#4f644f] flex items-center px-[8px]`} role="status">
-          TRANSMISSION LOCKED — CHECK YOUR INBOX
-        </p>
-      ) : (
-        <form onSubmit={submit} className="mt-[12px] flex md:max-w-[520px]" noValidate>
-          <label htmlFor="m-sub-email" className="sr-only">
-            Email
-          </label>
-          <input
-            id="m-sub-email"
-            type="email"
-            inputMode="email"
-            autoComplete="email"
-            value={email}
-            onChange={(e) => {
-              setEmail(e.target.value)
-              setState('idle')
-            }}
-            placeholder="ENTER TRANSMISSION EMAIL..."
-            className={`flex-1 min-w-0 h-[33px] bg-white px-[8px] font-mono text-[16px] md:text-[11px] leading-[14px] tracking-[0.55px] uppercase text-[#0a0d0b] placeholder:text-[#444845] placeholder:text-[11px] outline-none focus:ring-1 focus:ring-[#0a0d0b] ${state === 'error' ? 'ring-1 ring-[#ba1a1a]' : ''}`}
-          />
-          <button type="submit" className={`${mono11} font-bold w-[81px] h-[33px] bg-[#0a0d0b] text-[#fcfaec] flex items-center justify-center gap-[4px]`}>
-            JOIN <IconChevronRight size={16} />
-          </button>
-        </form>
-      )}
-      <p className={`${mono9} mt-[8px] h-[14px] text-[#444845] flex items-center gap-[8px] ${state === 'error' ? '!text-[#ba1a1a]' : ''}`}>
-        <IconLock size={14} />
-        {state === 'error' ? 'ENTER A VALID EMAIL ADDRESS' : 'ENCRYPTED SUBSCRIPTION // ONE-TAP OPTOUT'}
-      </p>
-    </section>
-  )
-}
-
 export default function HomeMobile() {
   return (
     <div className="mx-auto w-full">
@@ -512,7 +443,6 @@ export default function HomeMobile() {
       <BrandFrequency />
       <EditorialManifest />
       <TrendingEssentials />
-      <DispatchSubscription />
     </div>
   )
 }

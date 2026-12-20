@@ -1,12 +1,16 @@
 // GET /api/order?session_id=cs_... — order summary for the confirmation page (no address or card data).
 import Stripe from 'stripe'
-import { errorResponse, json, stripe } from '../server/runtime.js'
+import { customerFromToken, errorResponse, json, listCustomerOrders, stripe } from '../server/runtime.js'
 import { getOrderSummary } from '../server/stripe-checkout.js'
 
 export async function GET(request: Request): Promise<Response> {
   try {
+    const customer = await customerFromToken(request)
+    if (!customer) return json(401, { error: 'Sign in to view your order.' })
     const sessionId = new URL(request.url).searchParams.get('session_id')
-    return json(200, await getOrderSummary(stripe(), sessionId))
+    if (sessionId === null) return json(200, { orders: await listCustomerOrders(customer.uid) })
+    const order = await getOrderSummary(stripe(), sessionId, customer.uid)
+    return order ? json(200, order) : json(404, { error: 'Order not found.' })
   } catch (e) {
     if (e instanceof Stripe.errors.StripeInvalidRequestError) return json(404, { error: 'Order not found.' })
     return errorResponse(e, 'order')

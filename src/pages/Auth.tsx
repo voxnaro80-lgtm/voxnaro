@@ -38,8 +38,9 @@ export default function Auth({ initialMode }: { initialMode?: Mode }) {
   const passwordId = useId()
   const passwordHintId = useId()
 
-  const redirectTo =
-    (location.state as { from?: string } | null)?.from || ROUTES.profile
+  const from = (location.state as { from?: string } | null)?.from
+  const redirectTo = from === ROUTES.bag || from?.startsWith(`${ROUTES.checkoutSuccess}?`) ? from : ROUTES.profile
+  const minPasswordLength = mode === 'signup' ? 12 : undefined
 
   useEffect(() => {
     document.title = mode === 'signup' ? 'VOXNARO — Create Account' : 'VOXNARO — Sign In'
@@ -66,8 +67,8 @@ export default function Auth({ initialMode }: { initialMode?: Mode }) {
       setError('Please enter your email address.')
       return
     }
-    if (password.length < 6) {
-      setError('Password must be at least 6 characters long.')
+    if (minPasswordLength && password.length < minPasswordLength) {
+      setError('Choose a password with at least 12 characters.')
       return
     }
 
@@ -110,7 +111,7 @@ export default function Auth({ initialMode }: { initialMode?: Mode }) {
     setSubmitting(true)
     try {
       await resetPassword(email)
-      setNotice(`Password reset email sent to ${email.trim()}. Check your inbox.`)
+      setNotice('If an account uses this email, you will receive a password reset link.')
     } catch (err) {
       setError(formatAuthError(err))
     } finally {
@@ -331,7 +332,7 @@ export default function Auth({ initialMode }: { initialMode?: Mode }) {
                     type={showPassword ? 'text' : 'password'}
                     autoComplete={mode === 'signup' ? 'new-password' : 'current-password'}
                     enterKeyHint="done"
-                    minLength={6}
+                    minLength={minPasswordLength}
                     required
                     aria-describedby={passwordHintId}
                     value={password}
@@ -339,12 +340,12 @@ export default function Auth({ initialMode }: { initialMode?: Mode }) {
                       setPassword(e.target.value)
                       if (error) setError(null)
                     }}
-                    placeholder="At least 6 characters"
+                    placeholder={mode === 'signup' ? 'At least 12 characters' : undefined}
                     className={inputCls}
                   />
                   <div className="flex items-center justify-between gap-[8px]">
                     <span id={passwordHintId} className={`${mono9} text-[#747875]`}>
-                      MINIMUM 6 CHARACTERS
+                      {mode === 'signup' ? 'MINIMUM 12 CHARACTERS' : ''}
                     </span>
                     {mode === 'login' && (
                       <button

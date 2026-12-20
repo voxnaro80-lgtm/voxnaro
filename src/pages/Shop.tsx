@@ -1,17 +1,15 @@
-import { useMemo, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { useEffect, useMemo, useState } from 'react'
+import { Link, useSearchParams } from 'react-router-dom'
+import { productVariants, resolveProductId } from '../../server/catalog'
 import { ROUTES } from '../lib/routes'
 import {
   CATALOG,
   CATEGORIES,
   PIGMENTS,
   SIZES,
-  SPECS,
-  STATUSES,
   type Category,
   type Pigment,
   type ShopItem,
-  type Status,
 } from './shop/catalog'
 import { IconArrowRight, IconChevronDown, IconClose, IconGrid, IconTune, IconViewAgenda } from './home/mobile/icons'
 
@@ -32,39 +30,27 @@ type Criteria = {
   size: string | null
   min: number
   max: number
-  specs: string[]
-  status: Status | null
 }
-const DESIGN_DRAFT: Criteria = {
-  pigment: 'ASPH',
-  size: 'M',
-  min: 50,
-  max: 450,
-  specs: [SPECS[0], SPECS[1]],
-  status: 'READY',
-}
-const NO_CRITERIA: Criteria = { pigment: null, size: null, min: 0, max: 10000, specs: [], status: null }
+const NO_CRITERIA: Criteria = { pigment: null, size: null, min: 0, max: 10000 }
+const PAGE_SIZE = 6
 
 const matches = (i: ShopItem, cat: Category | 'ALL', c: Criteria) =>
   (cat === 'ALL' || i.category === cat) &&
   i.price >= c.min &&
   i.price <= c.max &&
   (!c.pigment || i.pigment === c.pigment) &&
-  (!c.status || i.status === c.status)
+  (!c.size || productVariants(resolveProductId(i.id) ?? '').some((variant) => variant === c.size || variant.endsWith(` / ${c.size}`)))
 
 type Chip = { key: string; label: string }
-const DESIGN_CHIPS: Chip[] = [
-  { key: 'status', label: 'STATUS: IN STOCK' },
-  { key: 'cat', label: 'CAT: HOODIES' },
-  { key: 'spec', label: 'SPEC: WATER REPELLENT' },
-]
+const searchable = (item: ShopItem) => `${item.name} ${item.category} ${item.trait} ${item.sku}`.toLowerCase()
 
 export default function Shop() {
+  const [params, setParams] = useSearchParams()
+  const query = (params.get('q') ?? '').trim().toLowerCase()
   const [category, setCategory] = useState<Category | 'ALL'>('ALL')
-  const [draft, setDraft] = useState<Criteria>(DESIGN_DRAFT)
+  const [draft, setDraft] = useState<Criteria>(NO_CRITERIA)
   const [applied, setApplied] = useState<Criteria>(NO_CRITERIA)
-  const [touched, setTouched] = useState(false)
-  const [chips, setChips] = useState<Chip[]>(DESIGN_CHIPS)
+  const [chips, setChips] = useState<Chip[]>([])
   const [sort, setSort] = useState<SortKey>('featured')
   const [dense, setDense] = useState(false)
   const [page, setPage] = useState(1)
@@ -73,27 +59,43 @@ export default function Shop() {
 
   const edit = (patch: Partial<Criteria>) => {
     setDraft((d) => ({ ...d, ...patch }))
-    setTouched(true)
   }
 
   const items = useMemo(() => {
-    const list = CATALOG.filter((i) => matches(i, category, applied))
+    const list = CATALOG.filter((i) => matches(i, category, applied) && searchable(i).includes(query))
     if (sort === 'priceAsc') list.sort((a, b) => a.price - b.price)
     if (sort === 'priceDesc') list.sort((a, b) => b.price - a.price)
     if (sort === 'name') list.sort((a, b) => a.name.localeCompare(b.name))
     return list
-  }, [category, applied, sort])
+  }, [category, applied, sort, query])
 
-  const draftCount = CATALOG.filter((i) => matches(i, category, draft)).length
+  const pageCount = Math.max(1, Math.ceil(items.length / PAGE_SIZE))
+  const currentPage = Math.min(page, pageCount)
+  const offset = (currentPage - 1) * PAGE_SIZE
+  const visibleItems = items.slice(offset, offset + PAGE_SIZE)
+
+  useEffect(() => {
+    if (!filtersOpen) return
+    const previous = document.activeElement
+    document.getElementById('close-shop-filters')?.focus()
+    const escape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setFiltersOpen(false)
+    }
+    document.addEventListener('keydown', escape)
+    return () => {
+      document.removeEventListener('keydown', escape)
+      if (previous instanceof HTMLElement) previous.focus()
+    }
+  }, [filtersOpen])
+
+  const draftCount = CATALOG.filter((i) => matches(i, category, draft) && searchable(i).includes(query)).length
 
   const apply = () => {
     setApplied(draft)
     const next: Chip[] = []
-    if (draft.status) next.push({ key: 'status', label: `STATUS: ${STATUSES.find((s) => s.key === draft.status)!.label.replace(/ \(\d+\)/, '')}` })
     if (draft.pigment) next.push({ key: 'pigment', label: `PIGMENT: ${draft.pigment}` })
     if (draft.size) next.push({ key: 'size', label: `SIZE: ${draft.size}` })
     if (draft.min > 0 || draft.max < 10000) next.push({ key: 'price', label: `PRICE: $${draft.min}–$${draft.max}` })
-    draft.specs.forEach((s) => next.push({ key: `spec:${s}`, label: `SPEC: ${s}` }))
     setChips(next)
     setPage(1)
     setFiltersOpen(false)
@@ -101,24 +103,23 @@ export default function Shop() {
   }
 
   const removeChip = (c: Chip) => {
+    setPage(1)
     setChips((cs) => cs.filter((x) => x.key !== c.key))
     const reset: Partial<Criteria> = {}
-    if (c.key === 'status') reset.status = null
     if (c.key === 'pigment') reset.pigment = null
     if (c.key === 'size') reset.size = null
     if (c.key === 'price') Object.assign(reset, { min: 0, max: 10000 })
-    if (c.key.startsWith('spec:')) reset.specs = applied.specs.filter((s) => `spec:${s}` !== c.key)
-    if (c.key === 'cat') setCategory('ALL')
     setApplied((a) => ({ ...a, ...reset }))
     setDraft((d) => ({ ...d, ...reset }))
   }
 
   const clearAll = () => {
+    setParams({})
+    setPage(1)
     setChips([])
     setCategory('ALL')
     setApplied(NO_CRITERIA)
     setDraft(NO_CRITERIA)
-    setTouched(true)
   }
 
   const sidebar = (
@@ -131,7 +132,7 @@ export default function Shop() {
       draft={draft}
       edit={edit}
       apply={apply}
-      applyCount={touched ? draftCount : 48}
+      applyCount={draftCount}
     />
   )
 
@@ -150,7 +151,7 @@ export default function Shop() {
           <div className={`${mono9} hidden md:flex items-center gap-[16px] text-[#444845] whitespace-nowrap`}>
             <span className="flex items-center gap-[4px]">
               <span className="size-[6px] rounded-full bg-[#4f644f] animate-pulse" />
-              REAL-TIME INVENTORY SYNC
+              STORE CATALOG
             </span>
             <span className="text-[#c4c7c3]">|</span>
             <span>LAT: 45.5152° N, LON: 122.6784° W</span>
@@ -171,9 +172,9 @@ export default function Shop() {
         </div>
         <p className="flex items-baseline gap-[8px] whitespace-nowrap">
           <span className="font-mono font-bold text-[11px] lg:text-[12px] leading-[22px] tracking-[1.2px] text-[#0a0d0b] uppercase">
-            [{items.length === CATALOG.length ? 48 : items.length} PIECES AVAILABLE]
+            [{items.length} PIECES AVAILABLE]
           </span>
-          <span className="font-sans text-[12px] lg:text-[13px] leading-[22px] text-[#444845] uppercase">EST. DISPATCH 24H</span>
+          <span className="font-sans text-[12px] lg:text-[13px] leading-[22px] text-[#444845] uppercase">STOCK CHECKED AT CHECKOUT</span>
         </p>
       </header>
 
@@ -263,7 +264,7 @@ export default function Shop() {
         <div id="catalog-grid" className="flex-1 min-w-0 scroll-mt-[128px]">
           {items.length > 0 ? (
             <div className={`grid grid-cols-2 gap-[8px] md:gap-[16px] ${dense ? 'lg:grid-cols-4' : 'lg:grid-cols-3'}`}>
-              {items.map((p) => (
+              {visibleItems.map((p) => (
                 <ProductCard
                   key={p.id}
                   p={p}
@@ -285,31 +286,31 @@ export default function Shop() {
           {/* 1:2015 pagination */}
           <div className="mt-[40px] pt-[40px] lg:pt-[40px] flex flex-col md:flex-row md:items-center md:justify-between gap-[16px]">
             <p className={`${mono9} text-[#444845]`}>
-              SHOWING <b className="text-[#0a0d0b]">{(page - 1) * 9 + 1}–{(page - 1) * 9 + items.length}</b> OF{' '}
-              <b className="text-[#0a0d0b]">48</b> ARCHIVE PIECES
+              SHOWING <b className="text-[#0a0d0b]">{items.length ? offset + 1 : 0}–{offset + visibleItems.length}</b> OF{' '}
+              <b className="text-[#0a0d0b]">{items.length}</b> ARCHIVE PIECES
             </p>
             <nav aria-label="Pagination" className="flex items-center gap-[4px]">
-              {[1, 2, 3, 4].map((n) => (
+              {Array.from({ length: pageCount }, (_, index) => index + 1).map((n) => (
                 <button
                   key={n}
                   type="button"
-                  aria-current={page === n ? 'page' : undefined}
+                  aria-current={currentPage === n ? 'page' : undefined}
                   onClick={() => {
                     setPage(n)
                     document.getElementById('catalog-grid')?.scrollIntoView({ behavior: 'smooth' })
                   }}
                   className={`w-[46px] h-[30px] font-mono text-[11px] leading-[14px] tracking-[0.5px] ${
-                    page === n ? 'bg-[#0a0d0b] text-[#fcfaec]' : 'bg-[#f0eee1] text-[#0a0d0b] hover:bg-[#ebe8db]'
+                    currentPage === n ? 'bg-[#0a0d0b] text-[#fcfaec]' : 'bg-[#f0eee1] text-[#0a0d0b] hover:bg-[#ebe8db]'
                   }`}
                 >
                   {String(n).padStart(2, '0')}
                 </button>
               ))}
-              <span className="px-[6px] font-mono text-[11px] text-[#747875]">...</span>
               <button
                 type="button"
+                disabled={currentPage >= pageCount}
                 onClick={() => {
-                  setPage((n) => Math.min(4, n + 1))
+                  setPage(Math.min(pageCount, currentPage + 1))
                   document.getElementById('catalog-grid')?.scrollIntoView({ behavior: 'smooth' })
                 }}
                 className="h-[32px] px-[16px] bg-[#ebe8db] flex items-center gap-[6px] font-mono font-bold text-[11px] leading-[14px] tracking-[0.5px] text-[#0a0d0b] hover:bg-[#dcdacd]"
@@ -331,6 +332,7 @@ export default function Shop() {
             <button
               type="button"
               aria-label="Close filters"
+              id="close-shop-filters"
               onClick={() => setFiltersOpen(false)}
               className="absolute right-[12px] top-[16px] size-[32px] flex items-center justify-center text-[#0a0d0b] z-10"
             >
@@ -366,7 +368,7 @@ function Sidebar({
         <p className="flex items-center gap-[4px] font-mono font-bold text-[11px] leading-[18px] tracking-[0.55px] text-[#0a0d0b] uppercase">
           <IconTune size={18} /> FILTERS
         </p>
-        <span className={`${mono9} text-[#444845] pt-[3px] pr-[40px] lg:pr-0`}>48 MATCHES</span>
+        <span className={`${mono9} text-[#444845] pt-[3px] pr-[40px] lg:pr-0`}>{applyCount} MATCHES</span>
       </div>
 
       {/* 01 category */}
@@ -384,7 +386,7 @@ function Sidebar({
                 }`}
               >
                 {c.label}
-                <span className={`${mono9} text-[#747875] font-normal`}>{c.count}</span>
+                <span className={`${mono9} text-[#747875] font-normal`}>{CATALOG.filter((item) => c.key === 'ALL' || item.category === c.key).length}</span>
               </button>
             </li>
           ))}
@@ -460,46 +462,6 @@ function Sidebar({
         </div>
       </div>
 
-      {/* 05 specs */}
-      <div className="flex flex-col gap-[8px]">
-        <p className={label}>05 // TECHNICAL SPECS</p>
-        <div className="flex flex-col gap-[6px]">
-          {SPECS.map((s) => {
-            const on = draft.specs.includes(s)
-            return (
-              <label key={s} className="flex items-center gap-[4px] cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={on}
-                  onChange={() => edit({ specs: on ? draft.specs.filter((x) => x !== s) : [...draft.specs, s] })}
-                  className="appearance-none size-[14px] border border-[#0a0d0b] bg-[#fcfaec] checked:bg-[#0a0d0b] cursor-pointer"
-                />
-                <span className={`${mono9} text-[#0a0d0b]`}>{s}</span>
-              </label>
-            )
-          })}
-        </div>
-      </div>
-
-      {/* 06 availability */}
-      <div className="flex flex-col gap-[8px]">
-        <p className={label}>06 // LOGISTICS ARCHIVE</p>
-        <div className="flex flex-col gap-[6px]">
-          {STATUSES.map((s) => (
-            <label key={s.key} className="flex items-center gap-[4px] cursor-pointer">
-              <input
-                type="radio"
-                name="logistics"
-                checked={draft.status === s.key}
-                onChange={() => edit({ status: s.key })}
-                className="appearance-none size-[14px] rounded-full border border-[#0a0d0b] bg-[#fcfaec] checked:bg-[#0a0d0b] checked:shadow-[inset_0_0_0_2px_#fcfaec] cursor-pointer"
-              />
-              <span className={`${mono9} text-[#0a0d0b]`}>{s.label}</span>
-            </label>
-          ))}
-        </div>
-      </div>
-
       <button
         type="button"
         onClick={apply}
@@ -541,7 +503,7 @@ function ProductCard({ p, dense, liked, onLike }: { p: ShopItem; dense: boolean;
   return (
     <article className="group flex flex-col bg-[#f6f4e6]">
       <div className="relative aspect-[290/387] overflow-hidden bg-[#ebe8db]">
-        <Link to={ROUTES.hoodie} aria-label={p.name}>
+        <Link to={ROUTES.product(p.id)} aria-label={p.name}>
           <img alt={p.name} src={p.image} loading="lazy" className="absolute inset-0 size-full object-cover transition-transform duration-500 group-hover:scale-[1.03]" />
         </Link>
         <div className="absolute left-[4px] top-[4px] flex flex-col items-start gap-[4px] pointer-events-none">
@@ -571,11 +533,11 @@ function ProductCard({ p, dense, liked, onLike }: { p: ShopItem; dense: boolean;
           <span className={`truncate ${dense ? 'lg:hidden' : ''}`}>{p.trait}</span>
         </div>
         <h3 className={`mt-[2px] font-display font-bold text-[14px] leading-[18px] md:text-[18px] md:leading-[24px] tracking-[-0.025em] text-[#0a0d0b] uppercase ${dense ? 'lg:text-[15px] lg:leading-[20px]' : ''}`}>
-          <Link to={ROUTES.hoodie} className="hover:underline underline-offset-4">{p.name}</Link>
+          <Link to={ROUTES.product(p.id)} className="hover:underline underline-offset-4">{p.name}</Link>
         </h3>
         <div className="mt-auto pt-[4px] flex flex-wrap items-center justify-between gap-x-[8px]">
           <span className="font-mono font-bold text-[12px] md:text-[13px] leading-[20px] tracking-[0.3px] text-[#0a0d0b]">${p.price.toFixed(2)}</span>
-          <span className={`${mono9} ${p.noteTone === 'alert' ? 'text-[#ba1a1a] font-bold' : 'text-[#444845]'}`}>{p.note}</span>
+          <span className={`${mono9} ${p.noteTone === 'alert' ? 'text-[#ba1a1a] font-bold' : 'text-[#444845]'}`}>{p.note === 'READY TO DISPATCH' || p.note === 'LIMITED ALLOCATION' ? '' : p.note}</span>
         </div>
       </div>
     </article>

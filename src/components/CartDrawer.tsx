@@ -1,4 +1,5 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect } from 'react'
+import { CartError, FREE_SHIPPING_THRESHOLD, priceCart } from '../../server/catalog'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { useCart, money } from '../lib/cart'
 import { ROUTES } from '../lib/routes'
@@ -6,18 +7,12 @@ import { ROUTES } from '../lib/routes'
 // Bag drawer — Figma 1:757 ("Aside", 448 x 800, right side).
 // Structure follows the Figma layer tree (header 1:760, progress 1:768, items 1:776, promo 1:822,
 // footer 1:831, totals 1:832, checkout 1:853, note 1:859).
-const FREE_SHIPPING_THRESHOLD = 150 // "free express shipping worldwide on orders over $150" (announcement bar, bag 1:2826)
-const TAX_RATE = 0.08
-const SHIPPING_FEE = 15
 const pad = (n: number) => String(n).padStart(2, '0')
 
 export default function CartDrawer() {
   const { items, count, subtotal, isOpen, close, setQty, remove } = useCart()
   const navigate = useNavigate()
   const { pathname } = useLocation()
-  const [code, setCode] = useState('')
-  const [promoMsg, setPromoMsg] = useState<string | null>(null)
-
   // Esc to close + body scroll lock
   useEffect(() => {
     if (!isOpen) return
@@ -37,16 +32,16 @@ export default function CartDrawer() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pathname])
 
-  const remaining = Math.max(0, FREE_SHIPPING_THRESHOLD - subtotal)
-  const pct = Math.min(100, (subtotal / FREE_SHIPPING_THRESHOLD) * 100)
-  const shipping = items.length === 0 || remaining === 0 ? 0 : SHIPPING_FEE
-  const tax = Math.round(subtotal * TAX_RATE * 100) / 100
-  const total = subtotal + shipping + tax
-
-  const applyPromo = (e: FormEvent) => {
-    e.preventDefault()
-    if (!code.trim()) return
-    setPromoMsg(`KEY "${code.trim().toUpperCase()}" RECEIVED — APPLIED AT CHECKOUT.`)
+  const threshold = FREE_SHIPPING_THRESHOLD / 100
+  const remaining = Math.max(0, threshold - subtotal)
+  const pct = Math.min(100, (subtotal / threshold) * 100)
+  let priced
+  if (items.length) {
+    try {
+      priced = priceCart(items, 'standard')
+    } catch (error) {
+      if (!(error instanceof CartError)) throw error
+    }
   }
 
   const checkout = () => {
@@ -55,7 +50,7 @@ export default function CartDrawer() {
   }
 
   return (
-    <div className={`fixed inset-0 z-[60] ${isOpen ? '' : 'pointer-events-none'}`} aria-hidden={!isOpen}>
+    <div className={`fixed inset-0 z-[60] ${isOpen ? '' : 'pointer-events-none'}`} aria-hidden={!isOpen} inert={!isOpen}>
       {/* backdrop */}
       <div
         onClick={close}
@@ -178,33 +173,6 @@ export default function CartDrawer() {
             </ul>
           )}
 
-          {/* promo 1:822 */}
-          <form onSubmit={applyPromo} className="flex flex-col gap-[4px] pb-[16px]">
-            <label
-              htmlFor="promo"
-              className="font-mono font-medium text-[#444845] text-[9px] tracking-[0.9px] uppercase leading-[12px]"
-            >
-              PROMO / AMBASSADOR KEY
-            </label>
-            <div className="flex gap-[4px]">
-              <input
-                id="promo"
-                value={code}
-                onChange={(e) => setCode(e.target.value)}
-                placeholder="ENTER CODE..."
-                className="flex-1 min-w-0 h-[28px] bg-[#f6f4e6] border border-[#c4c7c3] px-[8px] font-mono font-medium text-[9px] tracking-[0.72px] uppercase text-[#0a0d0b] placeholder:text-[#747875] outline-none focus:border-[#0a0d0b]"
-              />
-              <button
-                type="submit"
-                className="h-[28px] px-[8px] bg-[#202321] text-[#fcfaec] font-mono font-bold text-[9px] tracking-[0.72px] uppercase"
-              >
-                APPLY
-              </button>
-            </div>
-            {promoMsg && (
-              <p className="font-mono text-[#4f644f] text-[9px] tracking-[0.72px] uppercase leading-[12px]">{promoMsg}</p>
-            )}
-          </form>
         </div>
 
         {/* footer 1:831 */}
@@ -214,20 +182,17 @@ export default function CartDrawer() {
               <span className="text-[#444845]">SUBTOTAL</span>
               <span className="text-[#0a0d0b] font-medium">{money(subtotal)}</span>
             </div>
-            <div className="flex justify-between">
-              <span className="text-[#444845]">EST. TAX (8%)</span>
-              <span className="text-[#0a0d0b] font-medium">{money(tax)}</span>
-            </div>
-            <div className="flex justify-between pt-[4px]">
-              <span className="text-[#444845]">EXPRESS SHIPPING</span>
-              <span className="text-[#4f644f] font-bold">{shipping === 0 ? 'FREE' : money(shipping)}</span>
-            </div>
+            {priced?.discounts.map((discount) => (
+              <div key={discount.label} className="flex justify-between">
+                <span>{discount.label}</span><span>−{money(discount.amount / 100)}</span>
+              </div>
+            ))}
             <div className="flex justify-between items-center border-t border-[#c4c7c3] pt-[9px] mt-[4px]">
               <span className="font-display font-bold text-[#0a0d0b] text-[16px] tracking-[-0.32px] leading-[24px]">
-                TOTAL (USD)
+                TOTAL WITH STANDARD DELIVERY
               </span>
               <span className="font-display font-bold text-[#0a0d0b] text-[18px] tracking-[-0.36px] leading-[24px]">
-                {money(total)}
+                {priced ? money(priced.total / 100) : items.length ? 'Review bag' : money(0)}
               </span>
             </div>
           </div>
@@ -240,7 +205,7 @@ export default function CartDrawer() {
             PROCEED TO SECURE CHECKOUT →
           </button>
           <p className="text-center font-mono font-medium text-[#747875] text-[9px] tracking-[0.72px] uppercase leading-[12px]">
-            DUTIES INCLUDED // 30-DAY RETURNS // SHIPS IN 24H
+            INTERNATIONAL DUTIES MAY APPLY
           </p>
         </div>
       </aside>

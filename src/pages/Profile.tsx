@@ -1,6 +1,7 @@
 import { useEffect, useId, useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { formatAuthError, useAuth } from '../lib/auth'
+import { fetchOrderHistory, type OrderHistoryItem } from '../lib/checkout'
 import { ROUTES } from '../lib/routes'
 
 const mono9 = 'font-mono text-[9px] leading-[12px] tracking-[0.72px] uppercase'
@@ -273,16 +274,51 @@ export default function Profile() {
               >
                 DISPATCH BAG
               </Link>
-              <Link
-                to={ROUTES.admin}
-                className={`min-h-[40px] px-[16px] inline-flex items-center bg-[#f6f4e6] border border-[#dcdacd] hover:border-[#0a0d0b] text-[#444845] ${mono9} font-bold`}
-              >
-                ADMIN CONSOLE
-              </Link>
             </div>
+            <OrderHistory key={user.uid} />
           </section>
         </div>
       </div>
     </div>
+  )
+}
+
+const orderLabels = {
+  paid: 'Paid', awaiting_payment: 'Payment pending', payment_failed: 'Payment failed', expired: 'Checkout expired',
+} as const
+
+function OrderHistory() {
+  const [orders, setOrders] = useState<OrderHistoryItem[] | null>(null)
+  const [failed, setFailed] = useState(false)
+  const [retry, setRetry] = useState(0)
+  useEffect(() => {
+    const controller = new AbortController()
+    fetchOrderHistory(controller.signal)
+      .then((rows) => { if (!controller.signal.aborted) setOrders(rows) })
+      .catch(() => { if (!controller.signal.aborted) setFailed(true) })
+    return () => controller.abort()
+  }, [retry])
+
+  return (
+    <section className="border-t border-[#dcdacd] pt-4">
+      <h2 className="font-display font-bold text-lg">Recent orders</h2>
+      {failed ? (
+        <button type="button" className="underline" onClick={() => { setFailed(false); setRetry((n) => n + 1) }}>
+          Orders could not be loaded. Retry
+        </button>
+      ) : orders === null ? <p role="status">Loading orders…</p> : orders.length === 0 ? <p>No orders yet.</p> : (
+        <ul>
+          {orders.map((order) => (
+            <li key={order.sessionId} className="flex flex-wrap gap-x-4 border-b border-[#dcdacd] py-2">
+              <Link className="underline" to={`${ROUTES.checkoutSuccess}?session_id=${encodeURIComponent(order.sessionId)}`}>
+                #{order.reference}
+              </Link>
+              <span>{new Date(order.createdAt).toLocaleDateString()}</span>
+              <span>{order.amountRefunded > 0 ? 'Refund recorded' : orderLabels[order.status]}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
   )
 }

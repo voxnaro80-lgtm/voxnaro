@@ -49,13 +49,12 @@ export function resolveProductId(id: string): string | null {
   return Object.prototype.hasOwnProperty.call(PRODUCTS, key) ? key : null
 }
 
-export type ShippingId = 'standard' | 'express' | 'vault'
+export type ShippingId = 'standard' | 'express'
 export type ShippingOption = { label: string; amount: number; collectAddress: boolean }
 
 export const SHIPPING: Record<ShippingId, ShippingOption> = {
-  standard: { label: 'STANDARD COURIER (3-5 BUSINESS DAYS)', amount: 0, collectAddress: true },
-  express: { label: 'URBAN EXPRESS (NEXT BUSINESS DAY)', amount: 1500, collectAddress: true },
-  vault: { label: 'COURIER VAULT PICKUP (TOKYO / BERLIN / PORTLAND)', amount: 0, collectAddress: false },
+  standard: { label: 'STANDARD COURIER', amount: 0, collectAddress: true },
+  express: { label: 'URBAN EXPRESS (PRIORITY DISPATCH)', amount: 1500, collectAddress: true },
 }
 
 // Site-wide promise (announcement bar, product page, bag): free express shipping on orders over $150.
@@ -107,7 +106,20 @@ export type PricedCart = {
 
 export class CartError extends Error {}
 
-const cleanVariant = (v: unknown) => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, 80) : '')
+export const APPAREL_SIZES = ['S', 'M', 'L', 'XL', 'XXL'] as const
+export const HOODIE_COLORS = ['ASPHALT CONCRETE', 'STONE SAND', 'DEEP MOSS', 'WASHED RUST'] as const
+const ONE_SIZE = new Set(['vox-modular-chest-bag', 'modular-crossbody-bag', 'modular-chest-rig',
+  'tectonic-ribbed-beanie', 'fluvial-waist-pack'])
+
+export function productVariants(id: string): readonly string[] {
+  if (!Object.hasOwn(PRODUCTS, id)) return []
+  if (id === 'c03-kinetic-hoodie') return HOODIE_COLORS.flatMap((color) => APPAREL_SIZES.map((size) => `${color} / ${size}`))
+  if (id === 'ballistic-cargo-pant') return ['30', '32', '34', '36']
+  return ONE_SIZE.has(id) ? ['ONE SIZE'] : APPAREL_SIZES
+}
+
+export const inventoryId = (productId: string, variant: string) =>
+  `${productId}--${variant.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`
 
 /**
  * Prices a bag. Throws CartError for anything that cannot be sold as asked
@@ -118,23 +130,28 @@ export function priceCart(input: readonly CartLineInput[], shippingId: ShippingI
   if (input.length > MAX_LINES) throw new CartError('Too many different items in one order.')
   if (!isShippingId(shippingId)) throw new CartError('Unknown delivery method.')
 
-  const lines: PricedLine[] = []
+  const byVariant = new Map<string, PricedLine>()
   for (const raw of input) {
     const productId = typeof raw?.productId === 'string' ? resolveProductId(raw.productId) : null
     if (!productId) throw new CartError('An item in your bag is no longer available.')
-    const qty = raw.qty
-    if (!Number.isInteger(qty) || qty < 1 || qty > MAX_QTY_PER_LINE) {
+    const variant = raw.variant ?? ''
+    if (!productVariants(productId).includes(variant)) throw new CartError(`Choose a valid size and color for ${PRODUCTS[productId].name}.`)
+    const key = inventoryId(productId, variant)
+    const qty = raw.qty + (byVariant.get(key)?.qty ?? 0)
+    if (!Number.isInteger(raw.qty) || raw.qty < 1 || qty > MAX_QTY_PER_LINE) {
       throw new CartError(`Quantity must be between 1 and ${MAX_QTY_PER_LINE}.`)
     }
     const product = PRODUCTS[productId]
-    lines.push({ productId, name: product.name, variant: cleanVariant(raw.variant), qty, unitAmount: product.price, amount: product.price * qty })
+    byVariant.set(key, { productId, name: product.name, variant, qty, unitAmount: product.price, amount: product.price * qty })
   }
+  const lines = [...byVariant.values()].sort((a, b) => inventoryId(a.productId, a.variant).localeCompare(inventoryId(b.productId, b.variant)))
 
   const subtotal = lines.reduce((n, l) => n + l.amount, 0)
 
   // Bundles: allocate each piece to at most one complete set.
   const remaining = new Map<string, number>()
   for (const l of lines) remaining.set(l.productId, (remaining.get(l.productId) ?? 0) + l.qty)
+  if ([...remaining.values()].some((qty) => qty > MAX_QTY_PER_LINE)) throw new CartError(`Maximum ${MAX_QTY_PER_LINE} units per product.`)
   const discounts: { label: string; amount: number }[] = []
   for (const b of BUNDLES) {
     const sets = Math.min(...b.productIds.map((id) => remaining.get(id) ?? 0))
@@ -143,7 +160,9 @@ export function priceCart(input: readonly CartLineInput[], shippingId: ShippingI
       discounts.push({ label: sets > 1 ? `${b.label} ×${sets}` : b.label, amount: b.amountOff * sets })
     }
   }
-  if (lines.length >= MULTI_PIECE.minLines) discounts.push({ label: MULTI_PIECE.label, amount: MULTI_PIECE.amountOff })
+  if (discounts.length === 0 && remaining.size >= MULTI_PIECE.minLines) {
+    discounts.push({ label: MULTI_PIECE.label, amount: MULTI_PIECE.amountOff })
+  }
 
   // A discount can never take the items below zero.
   const discountTotal = Math.min(subtotal, discounts.reduce((n, d) => n + d.amount, 0))

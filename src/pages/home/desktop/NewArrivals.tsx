@@ -1,7 +1,6 @@
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { ROUTES } from '../../../lib/routes'
-import { useCart } from '../../../lib/cart'
 
 // Figma 1:129 — Section C: New Arrivals (four-column grid)
 const imgWishlist = '/assets/862a076f9f1b54a7.svg'
@@ -78,7 +77,7 @@ const filters: Array<'ALL' | Category> = ['ALL', 'OUTERWEAR', 'TEES & TOPS', 'BO
 export default function NewArrivals() {
   const [filter, setFilter] = useState<(typeof filters)[number]>('ALL')
   const [liked, setLiked] = useState<Record<string, boolean>>({})
-  const cart = useCart()
+  const navigate = useNavigate()
   const shown = filter === 'ALL' ? products : products.filter((p) => p.category === filter)
 
   return (
@@ -128,7 +127,7 @@ export default function NewArrivals() {
           {shown.map((p) => (
             <article key={p.id} className="group bg-white drop-shadow-[0px_1px_1px_#0000000d] flex flex-col justify-between">
               <div className="aspect-[4/5] bg-[#ebe8db] relative overflow-hidden w-full">
-                <Link to={ROUTES.hoodie} aria-label={p.name}>
+                <Link to={ROUTES.product(p.id)} aria-label={p.name}>
                   <img loading="lazy" decoding="async"
                     alt={p.name}
                     src={p.image}
@@ -163,7 +162,7 @@ export default function NewArrivals() {
                     </span>
                   </div>
                   <h3 className="pt-[4px] font-display font-bold text-[#0a0d0b] text-[18px] leading-[24px] tracking-[-0.45px] uppercase">
-                    <Link to={ROUTES.hoodie} className="hover:underline">
+                    <Link to={ROUTES.product(p.id)} className="hover:underline">
                       {p.name}
                     </Link>
                   </h3>
@@ -179,8 +178,7 @@ export default function NewArrivals() {
                       type="button"
                       aria-label={`Add ${p.name} to bag`}
                       onClick={() => {
-                        cart.add({ productId: p.id, variant: p.sub.toUpperCase(), image: p.image })
-                        cart.open()
+                        navigate(ROUTES.product(p.id))
                       }}
                       className="h-[42px] w-[36px] shrink-0 hover:opacity-80 active:scale-95 transition"
                     >

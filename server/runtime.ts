@@ -1,8 +1,15 @@
 // Shared plumbing for the /api functions (Vercel Functions, Node.js runtime, Web Request/Response).
 import Stripe from 'stripe'
+import { createHash } from 'node:crypto'
+import { cert, getApps, initializeApp } from 'firebase-admin/app'
+import { getAuth } from 'firebase-admin/auth'
+import { FieldValue, getFirestore } from 'firebase-admin/firestore'
+import { inventoryId, type PricedCart } from './catalog.js'
 import { CheckoutInputError, type OrderRecord, type OrderStore } from './stripe-checkout.js'
 
 export class ConfigError extends Error {}
+class CheckoutLimitError extends Error {}
+export class CheckoutEndedError extends Error {}
 
 function required(name: string): string {
   const v = process.env[name]?.trim()
@@ -11,81 +18,166 @@ function required(name: string): string {
 }
 
 let stripeClient: Stripe | null = null
-export const stripe = () => (stripeClient ??= new Stripe(required('STRIPE_SECRET_KEY'), { maxNetworkRetries: 2, timeout: 20_000 }))
+export function stripe() {
+  if (stripeClient) return stripeClient
+  const key = required('STRIPE_SECRET_KEY')
+  if (process.env.VERCEL_ENV !== 'production' && /^(sk|rk)_live_/.test(key)) {
+    throw new ConfigError('Live Stripe credentials are only supported in Vercel Production')
+  }
+  stripeClient = new Stripe(key, { maxNetworkRetries: 1, timeout: 8_000 })
+  return stripeClient
+}
 export const webhookSecret = () => required('STRIPE_WEBHOOK_SECRET')
 
 export const json = (status: number, body: unknown) =>
   new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } })
 
-/**
- * The site's own origin is always allowed (the API is served from the same domain as the site),
- * plus local development and anything listed in SITE_ORIGINS (comma separated).
- */
+/** Production accepts configured HTTPS storefronts. Preview accepts its own deployment origin. */
 export function allowedOrigins(request: Request): string[] {
-  const self = new URL(request.url).origin
   const extra = (process.env.SITE_ORIGINS ?? '').split(',').map((s) => s.trim()).filter(Boolean)
-  return [self, 'http://localhost:5173', 'http://localhost:4173', 'http://127.0.0.1:5173', ...extra]
+  if (process.env.VERCEL_ENV === 'production') return extra.filter((origin) => origin.startsWith('https://'))
+  const deployment = process.env.VERCEL_URL
+  return [...extra, ...(deployment ? [`https://${deployment}`] : [new URL(request.url).origin])]
 }
 
 /** Maps errors to safe customer-facing responses; details go to the function logs only. */
 export function errorResponse(e: unknown, what: string): Response {
   if (e instanceof CheckoutInputError) return json(400, { error: e.message })
+  if (e instanceof CheckoutLimitError) return json(429, { error: 'Too many checkout attempts. Wait a few minutes and try again.' })
+  if (e instanceof CheckoutEndedError) return json(409, { error: 'This checkout has ended. Continue from your bag to start a new one.' })
   if (e instanceof ConfigError) {
     console.error(`${what}: server misconfigured: ${e.message}`)
     return json(503, { error: 'Checkout is temporarily unavailable. Please try again later.' })
   }
   if (e instanceof Stripe.errors.StripeError) {
-    console.error(`${what}: Stripe error`, { type: e.type, code: e.code, message: e.message, requestId: e.requestId })
+    console.error(`${what}: Stripe error`, { type: e.type, code: e.code, requestId: e.requestId })
     return json(502, { error: 'The payment service could not be reached. Please try again in a moment.' })
   }
-  console.error(`${what}: unexpected error`, e)
+  console.error(`${what}: unexpected error`, e instanceof Error ? e.name : 'Unknown error')
   return json(500, { error: 'Something went wrong. Please try again.' })
 }
 
-// ------------------------------------------------------------------ Firebase Admin (optional)
-// FIREBASE_SERVICE_ACCOUNT holds the JSON of a service-account key (Firebase console → Project settings →
-// Service accounts → Generate new private key). It is needed only to save orders to Firestore; payments work without it.
-
-type AdminApp = import('firebase-admin/app').App
-let adminApp: Promise<AdminApp> | null = null
-
-function admin(): Promise<AdminApp> {
-  return (adminApp ??= (async () => {
-    const { initializeApp, getApps, cert } = await import('firebase-admin/app')
-    if (getApps().length) return getApps()[0]
-    const raw = process.env.FIREBASE_SERVICE_ACCOUNT?.trim()
-    const projectId = process.env.VITE_FIREBASE_PROJECT_ID || 'voxnara-ecac7'
-    return raw ? initializeApp({ credential: cert(JSON.parse(raw)), projectId }) : initializeApp({ projectId })
-  })())
-}
-
-/** Signed-in customer from a Firebase ID token, or null. Verification needs no service account. */
-export async function customerFromToken(request: Request): Promise<{ uid: string; email?: string } | null> {
-  const token = request.headers.get('authorization')?.match(/^Bearer (.+)$/)?.[1]
-  if (!token) return null
+function admin() {
+  const existing = getApps()[0]
+  if (existing) return existing
+  const projectId = required('VITE_FIREBASE_PROJECT_ID')
+  if (process.env.VERCEL && (process.env.FIREBASE_AUTH_EMULATOR_HOST || process.env.FIRESTORE_EMULATOR_HOST)) {
+    throw new ConfigError('Firebase emulator variables cannot be used on Vercel')
+  }
+  if (!process.env.VERCEL && process.env.FIREBASE_AUTH_EMULATOR_HOST && process.env.FIRESTORE_EMULATOR_HOST) {
+    return initializeApp({ projectId })
+  }
+  const raw = required('FIREBASE_SERVICE_ACCOUNT')
   try {
-    const { getAuth } = await import('firebase-admin/auth')
-    const t = await getAuth(await admin()).verifyIdToken(token)
-    return { uid: t.uid, email: t.email && t.email_verified !== false ? t.email : undefined }
-  } catch (e) {
-    console.warn('Ignoring invalid ID token', (e as Error).message)
-    return null
+    const account = JSON.parse(raw)
+    if (account.project_id !== projectId) throw new Error('Firebase project mismatch')
+    return initializeApp({ credential: cert(account), projectId })
+  } catch {
+    throw new ConfigError('FIREBASE_SERVICE_ACCOUNT is invalid or belongs to a different Firebase project')
   }
 }
 
-export const firestoreConfigured = () => Boolean(process.env.FIREBASE_SERVICE_ACCOUNT?.trim())
+export async function customerFromToken(request: Request): Promise<{ uid: string; email?: string } | null> {
+  const token = request.headers.get('authorization')?.match(/^Bearer (.+)$/)?.[1]
+  if (!token) return null
+  const auth = getAuth(admin())
+  try {
+    const t = await auth.verifyIdToken(token, true)
+    return { uid: t.uid, email: t.email_verified ? t.email : undefined }
+  } catch (e) {
+    const code = (e as { code?: string }).code
+    if (code && ['auth/argument-error', 'auth/invalid-argument', 'auth/invalid-id-token', 'auth/id-token-expired',
+      'auth/id-token-revoked', 'auth/user-disabled', 'auth/user-not-found'].includes(code)) return null
+    throw e
+  }
+}
+
+export async function reserveCheckout(uid: string, attempt: string, origin: string, priced: PricedCart) {
+  const db = getFirestore(admin())
+  const reservationId = createHash('sha256').update(JSON.stringify([uid, attempt])).digest('hex')
+  const reservation = db.collection('checkoutReservations').doc(reservationId)
+  const now = Math.floor(Date.now() / 1000)
+  const limit = db.collection('checkoutLimits').doc(uid)
+  const bucket = Math.floor(now / 600)
+  const fingerprint = createHash('sha256').update(JSON.stringify([origin, priced])).digest('hex')
+  const items = priced.lines.map((line) => ({ id: inventoryId(line.productId, line.variant), qty: line.qty }))
+  return db.runTransaction(async (transaction) => {
+    const previous = (await transaction.get(reservation)).data()
+    if (previous) {
+      if (previous.fingerprint !== fingerprint || previous.released || previous.expiresAt <= now) {
+        throw new CheckoutEndedError()
+      }
+      return { reservationId, expiresAt: Number(previous.expiresAt), sessionId: previous.sessionId as string | undefined }
+    }
+    const usage = (await transaction.get(limit)).data()
+    const count = usage?.bucket === bucket ? Number(usage.count) : 0
+    if (count >= 5) throw new CheckoutLimitError()
+    const stock = await transaction.getAll(...items.map(({ id }) => db.collection('inventory').doc(id)))
+    for (const [index, item] of items.entries()) {
+      const available = stock[index].get('available')
+      if (!Number.isSafeInteger(available) || available < item.qty) {
+        const line = priced.lines[index]
+        throw new CheckoutInputError(`${line.name} (${line.variant}) does not have enough stock for this order.`)
+      }
+    }
+    const expiresAt = now + 45 * 60
+    transaction.set(limit, { bucket, count: count + 1 })
+    transaction.create(reservation, { uid, items, fingerprint, expiresAt, released: false })
+    for (const [index, item] of items.entries()) {
+      transaction.update(stock[index].ref, { available: FieldValue.increment(-item.qty) })
+    }
+    return { reservationId, expiresAt, sessionId: undefined }
+  })
+}
+
+export async function attachCheckoutSession(reservationId: string, sessionId: string) {
+  const db = getFirestore(admin())
+  await db.collection('checkoutReservations').doc(reservationId).update({ sessionId })
+}
+
+export async function listCustomerOrders(uid: string) {
+  const orders = await getFirestore(admin()).collection('orders')
+    .where('firebaseUid', '==', uid).orderBy('createdAt', 'desc').limit(25).get()
+  return orders.docs.map((doc) => {
+    const order = doc.data() as OrderRecord & { paymentReview?: { amountRefunded: number; disputeStatus: string | null } }
+    return {
+      sessionId: doc.id,
+      reference: doc.id.slice(-10).toUpperCase(),
+      status: order.status,
+      createdAt: order.createdAt,
+      amountRefunded: order.paymentReview?.amountRefunded ?? 0,
+    }
+  })
+}
 
 export const orderStore: OrderStore = {
+  async savePaymentReview(sessionId, review) {
+    const db = getFirestore(admin())
+    const ref = db.collection('orders').doc(sessionId)
+    await db.runTransaction(async (transaction) => {
+      const prior = (await transaction.get(ref)).get('paymentReview')
+      if (prior?.eventCreated > review.eventCreated) return
+      transaction.set(ref, { paymentReview: review }, { merge: true })
+    })
+  },
   async save(order: OrderRecord) {
-    if (!firestoreConfigured()) {
-      // Stripe still has the full order; this only skips the Firestore copy.
-      console.log('Order (not saved to Firestore: FIREBASE_SERVICE_ACCOUNT not set)', JSON.stringify(order))
-      return
-    }
-    const { getFirestore, FieldValue } = await import('firebase-admin/firestore')
-    await getFirestore(await admin())
-      .collection('orders')
-      .doc(order.sessionId)
-      .set({ ...order, updatedAt: FieldValue.serverTimestamp() }, { merge: true })
+    const db = getFirestore(admin())
+    const ref = db.collection('orders').doc(order.sessionId)
+    await db.runTransaction(async (transaction) => {
+      const previous = (await transaction.get(ref)).data()
+      if (previous?.status === 'paid' && order.status !== 'paid') return
+      if (previous?.status === 'payment_failed' && order.status === 'awaiting_payment') return
+      if ((order.status === 'expired' || order.status === 'payment_failed') && order.reservationId) {
+        const reservation = db.collection('checkoutReservations').doc(order.reservationId)
+        const data = (await transaction.get(reservation)).data()
+        if (data && !data.released) {
+          for (const item of data.items as { id: string; qty: number }[]) {
+            transaction.update(db.collection('inventory').doc(item.id), { available: FieldValue.increment(item.qty) })
+          }
+          transaction.update(reservation, { released: true })
+        }
+      }
+      transaction.set(ref, { ...order, dispatchNotes: FieldValue.delete(), updatedAt: FieldValue.serverTimestamp() }, { merge: true })
+    })
   },
 }

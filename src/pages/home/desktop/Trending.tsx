@@ -1,7 +1,6 @@
 import { useMemo, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { ROUTES } from '../../../lib/routes'
-import { useCart } from '../../../lib/cart'
 
 // Figma 1:330 — Section E: Trending Products (grid with sort & filters)
 const imgHeart = '/assets/62ba24381c5f2fd4.svg'
@@ -79,7 +78,7 @@ type SortKey = keyof typeof SORTS
 const mono9 = 'font-mono text-[9px] leading-[12px] tracking-[0.72px] uppercase'
 
 export default function Trending() {
-  const cart = useCart()
+  const navigate = useNavigate()
   const [active, setActive] = useState<Tag[]>(['READY TO SHIP'])
   const [sort, setSort] = useState<SortKey>('featured')
   const [liked, setLiked] = useState<Record<string, boolean>>({})
@@ -151,7 +150,7 @@ export default function Trending() {
           {shown.map((p) => (
             <article key={p.id} className="flex flex-col bg-white shadow-[0_1px_2px_rgba(0,0,0,0.05)]">
               <div className="relative h-[365px] overflow-hidden bg-[#ebe8db]">
-                <Link to={ROUTES.hoodie} aria-label={p.name}>
+                <Link to={ROUTES.product(p.id)} aria-label={p.name}>
                   <img loading="lazy" decoding="async" alt={p.name} src={p.image} className="absolute inset-0 size-full object-cover transition-transform duration-500 hover:scale-[1.03]" />
                 </Link>
                 <button
@@ -176,7 +175,7 @@ export default function Trending() {
               <div className="flex-1 flex flex-col px-[16px] pt-[16px] pb-[16px]">
                 <p className={`${mono9} text-[#747875] font-medium h-[23px]`}>{p.category}</p>
                 <h3 className="font-display font-bold text-[18px] leading-[24px] pt-[4px] pb-[1px] text-[#0a0d0b] uppercase">
-                  <Link to={ROUTES.hoodie} className="hover:underline underline-offset-4">
+                  <Link to={ROUTES.product(p.id)} className="hover:underline underline-offset-4">
                     {p.name}
                   </Link>
                 </h3>
@@ -187,8 +186,7 @@ export default function Trending() {
                     <button
                       type="button"
                       onClick={() => {
-                        cart.add({ productId: p.id, variant: p.category, image: p.image })
-                        cart.open()
+                        navigate(ROUTES.product(p.id))
                       }}
                       className="h-[24px] px-[16px] bg-[#0a0d0b] text-[#fcfaec] font-mono font-bold text-[9px] leading-[12px] tracking-[1.35px] uppercase hover:bg-[#202321] active:scale-95 transition"
                     >

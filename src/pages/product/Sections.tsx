@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react'
-import { useCart } from '../../lib/cart'
-import { IconBag } from '../home/mobile/icons'
+import { Link, useNavigate } from 'react-router-dom'
+import { ROUTES } from '../../lib/routes'
 
 // Product page lower sections — Figma 1:2449 (dossier), paired ensemble, core-principle band.
 // Built from the Figma export Input/Main.png.
@@ -52,7 +52,7 @@ const TABS: { label: string; features: Feature[] }[] = [
   {
     label: '04 EXPEDITION & RETURNS',
     features: [
-      { n: '01', icon: 'truck', title: 'FREE GLOBAL FREIGHT', body: 'Free express shipping on all orders over $150. Ready-to-expedite pieces ship within 24h from the PDX vault via DHL Express.', check: 'SHIPS WITHIN 24H' },
+      { n: '01', icon: 'truck', title: 'FREE GLOBAL FREIGHT', body: 'Free express shipping on all orders over $150. See the shipping policy for dispatch and transit times.', check: 'TRACKED DELIVERY' },
       { n: '02', icon: 'layers', title: '30-DAY ARCHIVE RETURN', body: 'Changed your mind? Return within 30 days using the complimentary return label included with every dispatch.', check: 'COMPLIMENTARY RETURN LABEL' },
       { n: '03', icon: 'compass', title: 'LIFETIME SEAM PLEDGE', body: 'Every seam is backed by the tectonic repair guarantee — if a seam fails, we repair it.', check: 'TECTONIC REPAIR GUARANTEE' },
     ],
@@ -109,21 +109,13 @@ export function Dossier() {
 }
 
 const PAIRED = [
-  { id: 'ballistic-cargo-pants', badge: 'SYSTEM GEAR', badgeTone: 'bg-[#0a0d0b] text-[#fcfaec]', image: '/assets/product/pair-cargo.jpg', name: 'BALLISTIC CARGO PANTS', price: 195, body: 'Heavyweight 320 GSM Cordura blend with articulated knee accordion ribs.', stock: 'IN STOCK // SIZES 30-36', stockTone: 'text-[#4f644f]' },
-  { id: 'modular-chest-rig', badge: 'ACCESSORY', badgeTone: 'bg-[#4f644f] text-[#fcfaec]', image: '/assets/product/pair-rig.jpg', name: 'MODULAR CHEST RIG', price: 85, body: 'Weather-sealed Fidlock closure with weather-shielded internal sleeve.', stock: 'ONLY 8 LEFT', stockTone: 'text-[#444845]' },
-  { id: 'river-contour-tee', badge: 'BASE LAYER', badgeTone: 'bg-[#0a0d0b] text-[#fcfaec]', image: '/assets/product/pair-tee.jpg', name: 'RIVER CONTOUR TEE', price: 75, body: '300 GSM combed cotton jersey in raw ecru pigment wash with drop-shoulder cut.', stock: 'ALL SIZES IN STOCK', stockTone: 'text-[#4f644f]' },
+  { id: 'ballistic-cargo-pants', badge: 'SYSTEM GEAR', badgeTone: 'bg-[#0a0d0b] text-[#fcfaec]', image: '/assets/product/pair-cargo.jpg', name: 'BALLISTIC CARGO PANTS', price: 195, body: 'Heavyweight 320 GSM Cordura blend with articulated knee accordion ribs.', stock: 'CHECK SIZE OPTIONS', stockTone: 'text-[#4f644f]' },
+  { id: 'modular-chest-rig', badge: 'ACCESSORY', badgeTone: 'bg-[#4f644f] text-[#fcfaec]', image: '/assets/product/pair-rig.jpg', name: 'MODULAR CHEST RIG', price: 85, body: 'Weather-sealed Fidlock closure with weather-shielded internal sleeve.', stock: 'CHECK SIZE OPTIONS', stockTone: 'text-[#444845]' },
+  { id: 'river-contour-tee', badge: 'BASE LAYER', badgeTone: 'bg-[#0a0d0b] text-[#fcfaec]', image: '/assets/product/pair-tee.jpg', name: 'RIVER CONTOUR TEE', price: 75, body: '300 GSM combed cotton jersey in raw ecru pigment wash with drop-shoulder cut.', stock: 'CHECK SIZE OPTIONS', stockTone: 'text-[#4f644f]' },
 ]
 
-export function PairedEnsemble({ hoodieImage }: { hoodieImage: string }) {
-  const cart = useCart()
-  const add = (p: (typeof PAIRED)[number]) => cart.add({ productId: p.id, variant: 'PAIRED ENSEMBLE', image: p.image })
-  const bundle = () => {
-    // $165 hoodie + $195 + $85 + $75 = $520 → $480.00. Added at regular prices; the $40 look saving
-    // is applied in the bag (server/catalog.ts BUNDLES).
-    cart.add({ productId: 'c03-kinetic-hoodie', variant: 'LOOK BUNDLE', image: hoodieImage })
-    PAIRED.forEach((p) => add(p))
-    cart.open()
-  }
+export function PairedEnsemble() {
+  const navigate = useNavigate()
   return (
     <section className="px-5 md:px-8 pt-[48px] lg:pt-[64px] pb-[48px] lg:pb-[64px]">
       <div className="mx-auto max-w-[1216px]">
@@ -132,13 +124,7 @@ export function PairedEnsemble({ hoodieImage }: { hoodieImage: string }) {
             <p className={eyebrow}>METROPOLITAN FLUIDITY // COMPLETE LOOK</p>
             <h2 className={`mt-[2px] ${h2} text-[#0a0d0b]`}>FREQUENTLY PAIRED ENSEMBLE</h2>
           </div>
-          <button
-            type="button"
-            onClick={bundle}
-            className="h-[34px] px-[16px] mb-[8px] flex items-center justify-center gap-[8px] bg-[#0a0d0b] text-[#fcfaec] font-mono font-bold text-[10px] leading-[14px] tracking-[0.8px] uppercase hover:bg-[#202321] active:scale-[0.99]"
-          >
-            <IconBag size={16} /> ADD LOOK BUNDLE ($480.00 — SAVE 10%)
-          </button>
+          <Link to={ROUTES.shop} className="underline">Choose items and sizes</Link>
         </div>
         <div className="mt-[24px] flex md:grid md:grid-cols-3 gap-[16px] overflow-x-auto snap-x snap-mandatory -mx-5 px-5 md:mx-0 md:px-0 [scrollbar-width:none]">
           {PAIRED.map((p) => (
@@ -157,10 +143,7 @@ export function PairedEnsemble({ hoodieImage }: { hoodieImage: string }) {
                   <span className={`${mono9} font-medium ${p.stockTone}`}>{p.stock}</span>
                   <button
                     type="button"
-                    onClick={() => {
-                      add(p)
-                      cart.open()
-                    }}
+                    onClick={() => navigate(ROUTES.product(p.id))}
                     className={`${mono9} font-bold h-[24px] px-[8px] bg-[#f0eee1] text-[#0a0d0b] hover:bg-[#ebe8db] active:scale-95`}
                   >
                     + QUICK ADD

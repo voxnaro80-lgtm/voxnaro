@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
+import { useAuth } from '../lib/auth'
 import { useCart } from '../lib/cart'
-import { fetchOrder, type OrderSummary } from '../lib/checkout'
+import { consumeCheckoutBag, fetchOrder, type OrderSummary } from '../lib/checkout'
 import { ROUTES } from '../lib/routes'
 
 // Step 04 — confirmation. Stripe sends the customer here after payment with ?session_id=cs_...
@@ -19,23 +20,26 @@ type State =
 export default function CheckoutSuccess() {
   const [params] = useSearchParams()
   const sessionId = params.get('session_id') ?? ''
-  const { clear } = useCart()
+  const { user, loading } = useAuth()
+  const uid = user?.uid
+  const { clear, items } = useCart()
+  const bag = useRef({ clear, items })
+  useEffect(() => { bag.current = { clear, items } }, [clear, items])
   const [state, setState] = useState<State>(() =>
     sessionId ? { kind: 'loading' } : { kind: 'error', message: 'No order reference was found in this link.' },
   )
-  const cleared = useRef(false)
+  const [retry, setRetry] = useState(0)
 
   useEffect(() => {
-    if (!sessionId) return
+    if (!sessionId || !uid) return
     let cancelled = false
     fetchOrder(sessionId)
       .then((order) => {
         if (cancelled) return
         setState({ kind: 'done', order })
-        // The order exists at Stripe: empty the bag (async methods may still be settling).
-        if (order.status === 'complete' && !cleared.current) {
-          cleared.current = true
-          clear()
+        if ((order.paymentStatus === 'paid' || order.paymentStatus === 'no_payment_required') &&
+          consumeCheckoutBag(sessionId, uid, bag.current.items)) {
+          bag.current.clear()
         }
       })
       .catch((e: unknown) => {
@@ -44,28 +48,31 @@ export default function CheckoutSuccess() {
     return () => {
       cancelled = true
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sessionId])
+  }, [sessionId, uid, retry])
 
   return (
     <div className="bg-[#fcfaec] px-[16px] lg:px-[32px] py-[48px] lg:py-[72px]">
       <div className="max-w-[720px] mx-auto flex flex-col gap-[24px]">
         <p className={`${mono9} font-bold text-[#444845]`}>04 CONFIRMATION</p>
 
-        {state.kind === 'loading' && (
+        {!loading && !uid && (
+          <Link to={ROUTES.auth} state={{ from: `${ROUTES.checkoutSuccess}?session_id=${encodeURIComponent(sessionId)}` }} className="underline">
+            Sign in to view your order
+          </Link>
+        )}
+        {(loading || (uid && state.kind === 'loading')) && (
           <div role="status" className={`${mono11} bg-[#f6f4e6] p-[24px] text-[#0a0d0b]`}>
             CONFIRMING YOUR PAYMENT WITH STRIPE…
           </div>
         )}
 
-        {state.kind === 'error' && (
+        {uid && state.kind === 'error' && (
           <div role="alert" className="bg-[#f6f4e6] p-[24px] flex flex-col gap-[12px]">
             <h1 className="font-display font-bold text-[24px] leading-[30px] tracking-[-0.025em] text-[#0a0d0b] uppercase">
               WE COULDN'T LOAD THIS ORDER
             </h1>
             <p className="font-sans text-[14px] leading-[21px] text-[#444845]">
-              {state.message} If you completed a payment, it is safe: Stripe has emailed your receipt and we have your order.
-              Contact us with the email you used if anything looks wrong.
+              {state.message} If you already paid, contact us before placing another order.
             </p>
             <Link to={ROUTES.shop} className={`${mono9} font-bold self-start h-[36px] px-[16px] flex items-center bg-[#0a0d0b] text-[#fcfaec]`}>
               BACK TO THE ARCHIVE
@@ -73,7 +80,12 @@ export default function CheckoutSuccess() {
           </div>
         )}
 
-        {state.kind === 'done' && <Summary order={state.order} />}
+        {uid && state.kind === 'done' && <Summary order={state.order} />}
+        {uid && sessionId && (state.kind === 'error' || (state.kind === 'done' && state.order.paymentStatus === 'unpaid')) && (
+          <button type="button" className="self-start underline" onClick={() => { setState({ kind: 'loading' }); setRetry((n) => n + 1) }}>
+            Refresh payment status
+          </button>
+        )}
       </div>
     </div>
   )
@@ -84,9 +96,9 @@ function Summary({ order }: { order: OrderSummary }) {
   const processing = order.status === 'complete' && !paid
   const title = paid ? 'ORDER CONFIRMED' : processing ? 'PAYMENT PROCESSING' : 'PAYMENT NOT COMPLETED'
   const body = paid
-    ? `Thank you. Your payment was received${order.email ? ` and a receipt is on its way to ${order.email}` : ''}. We'll be in touch when your order ships.`
+    ? 'Thank you. Stripe confirmed your payment. Save this order reference for your records.'
     : processing
-      ? 'Your order is placed and your payment is still being confirmed by your bank. You will get an email as soon as it clears.'
+      ? 'Your bank is still confirming the payment. Refresh the status before trying to pay again.'
       : 'This checkout was not paid. Nothing has been charged. Your bag is still saved.'
 
   return (
@@ -104,7 +116,7 @@ function Summary({ order }: { order: OrderSummary }) {
           {order.items.map((i, n) => (
             <li key={n} className="flex justify-between gap-[12px] py-[10px] border-b border-[#ebe8db]">
               <span className={`${mono11} text-[#0a0d0b]`}>
-                {i.name} <span className="text-[#747875]">× {i.qty}</span>
+                {i.name}{i.variant ? ` — ${i.variant}` : ''} <span className="text-[#747875]">× {i.qty}</span>
               </span>
               <span className={`${mono11} font-bold text-[#0a0d0b]`}>{fmt(i.amount, order.currency)}</span>
             </li>

@@ -8,17 +8,18 @@ export type OrderSummary = {
   reference: string
   status: 'open' | 'complete' | 'expired' | null
   paymentStatus: 'paid' | 'unpaid' | 'no_payment_required'
-  email: string | null
   currency: string | null
   amountSubtotal: number | null
   amountDiscount: number
   amountShipping: number
   amountTotal: number | null
   shippingMethod: string | null
-  items: { name: string; qty: number; amount: number }[]
+  items: { productId: string | null; variant: string | null; name: string; qty: number; amount: number }[]
 }
 
 const UNAVAILABLE = 'Checkout is temporarily unavailable. Please try again in a moment.'
+const ATTEMPT_KEY = 'voxnaro.checkout-attempt'
+const SNAPSHOT_PREFIX = 'voxnaro.checkout-bag.'
 
 async function call<T>(path: string, init: RequestInit): Promise<T> {
   let res: Response
@@ -29,31 +30,64 @@ async function call<T>(path: string, init: RequestInit): Promise<T> {
   }
   const body = (await res.json().catch(() => null)) as (T & { error?: string }) | null
   if (!res.ok || !body) {
-    console.error(`[checkout] ${path} failed`, res.status, body)
+    if (res.status === 409 && path === '/api/checkout') sessionStorage.removeItem(ATTEMPT_KEY)
     throw new Error(body?.error ?? UNAVAILABLE)
   }
   return body
 }
 
 /** Creates a Stripe Checkout Session for the bag and sends the browser to Stripe's payment page. */
-export async function startCheckout(items: CartItem[], shipping: ShippingId, notes: string): Promise<void> {
-  // Link the order to the signed-in account when possible; never hold up checkout for it.
-  const token = await Promise.race([
-    currentIdToken().catch(() => undefined),
-    new Promise<undefined>((r) => window.setTimeout(() => r(undefined), 3000)),
-  ])
-  const { url } = await call<{ url: string }>('/api/checkout', {
+export async function startCheckout(uid: string, items: CartItem[], shipping: ShippingId): Promise<void> {
+  const token = await currentIdToken()
+  if (!token) throw new Error('Sign in to continue to checkout.')
+  const body = JSON.stringify({ items: items.map(({ productId, variant, qty }) => ({ productId, variant, qty })), shipping })
+  const saved = JSON.parse(sessionStorage.getItem(ATTEMPT_KEY) ?? 'null') as { id: string; uid: string; body: string; until: number } | null
+  const attempt = saved?.uid === uid && saved.body === body && saved.until > Date.now()
+    ? saved
+    : { id: crypto.randomUUID(), uid, body, until: Date.now() + 45 * 60_000 }
+  sessionStorage.setItem(ATTEMPT_KEY, JSON.stringify(attempt))
+  const { url, sessionId } = await call<{ url: string; sessionId: string }>('/api/checkout', {
     method: 'POST',
-    headers: { 'content-type': 'application/json', ...(token ? { authorization: `Bearer ${token}` } : {}) },
-    body: JSON.stringify({
-      items: items.map((i) => ({ productId: i.productId, variant: i.variant, qty: i.qty, image: i.image })),
-      shipping,
-      notes,
-    }),
+    headers: { 'content-type': 'application/json', authorization: `Bearer ${token}`, 'idempotency-key': attempt.id },
+    body,
   })
+  sessionStorage.setItem(SNAPSHOT_PREFIX + sessionId, JSON.stringify({ uid, lines: cartSnapshot(items) }))
   window.location.assign(url)
 }
 
+const cartSnapshot = (items: CartItem[]) => items.map(({ id, qty }) => `${id}:${qty}`).sort().join('\n')
+
+export function consumeCheckoutBag(sessionId: string, uid: string, items: CartItem[]) {
+  const key = SNAPSHOT_PREFIX + sessionId
+  const saved = JSON.parse(sessionStorage.getItem(key) ?? 'null') as { uid: string; lines: string } | null
+  if (saved?.uid !== uid) return false
+  sessionStorage.removeItem(key)
+  if (cartSnapshot(items) !== saved.lines) return false
+  sessionStorage.removeItem(ATTEMPT_KEY)
+  return true
+}
+
 export async function fetchOrder(sessionId: string): Promise<OrderSummary> {
-  return call<OrderSummary>(`/api/order?session_id=${encodeURIComponent(sessionId)}`, { method: 'GET' })
+  const token = await currentIdToken()
+  if (!token) throw new Error('Sign in to view your order.')
+  return call<OrderSummary>(`/api/order?session_id=${encodeURIComponent(sessionId)}`, {
+    method: 'GET', headers: { authorization: `Bearer ${token}` },
+  })
+}
+
+export type OrderHistoryItem = {
+  sessionId: string
+  reference: string
+  status: 'paid' | 'awaiting_payment' | 'payment_failed' | 'expired'
+  createdAt: string
+  amountRefunded: number
+}
+
+export async function fetchOrderHistory(signal: AbortSignal) {
+  const token = await currentIdToken()
+  if (!token) throw new Error('Sign in to view your orders.')
+  const result = await call<{ orders: OrderHistoryItem[] }>('/api/order', {
+    headers: { authorization: `Bearer ${token}` }, signal,
+  })
+  return result.orders
 }

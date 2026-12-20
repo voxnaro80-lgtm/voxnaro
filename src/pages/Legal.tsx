@@ -61,7 +61,7 @@ const PAGES: Record<LegalPageId, { title: string; kicker: string; body: () => Re
           ]}
         />
         <H>Dispatch times</H>
-        <P>Orders are usually dispatched within 1–2 business days (Monday to Friday, excluding UK bank holidays). You will receive an email confirmation when you order, and tracking details once your parcel is on its way. Made-to-order and limited pieces may take longer; any expected delay is shown on the product page.</P>
+        <P>Orders are usually dispatched within 1–2 business days (Monday to Friday, excluding UK bank holidays). Save the order reference from the confirmation page for any delivery questions. Made-to-order and limited pieces may take longer; any expected delay is shown on the product page.</P>
         <H>International orders, customs and duties</H>
         <P>We ship to the countries offered at checkout. Orders delivered outside the UK may be charged import duties, taxes or customs handling fees by the destination country. These are not included in our prices and are the responsibility of the recipient. If you refuse to pay them and the parcel is returned to us, we will refund the order minus the original delivery cost and any charges we incur.</P>
         <H>Delivery address</H>
@@ -139,7 +139,7 @@ const PAGES: Record<LegalPageId, { title: string; kicker: string; body: () => Re
         <H>What we collect</H>
         <UL
           items={[
-            <><b>Orders:</b> your name, email address, phone number, delivery and billing address, the items you bought, delivery notes you add, and payment status. Your card details are collected and processed by Stripe; we never receive your full card number.</>,
+            <><b>Orders:</b> your name, email address, phone number, delivery and billing address, the items you bought, and payment status. Your card details are collected and processed by Stripe; we never receive your full card number.</>,
             <><b>Accounts (optional):</b> if you create an account, your name, email address and password (stored securely by Google Firebase), or your Google profile name, email and photo if you sign in with Google.</>,
             <><b>Messages:</b> anything you send us by email.</>,
             <><b>Your device:</b> the contents of your bag are saved in your browser so they are still there when you come back, and if you sign in, your session is stored in your browser. These are strictly necessary for the site to work. We do not use advertising or analytics cookies.</>,
