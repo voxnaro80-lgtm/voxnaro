@@ -13,8 +13,12 @@ export const COMPANY = {
   number: '',
   /** Registered office address, one line, e.g. '1 Example Street, London, EC1A 1AA, United Kingdom'. */
   registeredOffice: '',
+  /** Postal address customers can write to (required for UK online sellers). */
+  address: '10 Tudor Road, Southall, UB1 1NX, United Kingdom',
+  /** Customer phone number, optional, e.g. '+44 20 1234 5678'. */
+  phone: '',
   /** Where customers send returns. Leave empty to say "we email you the address/label". */
   returnsAddress: '',
-} as const
+}
 
 export const LEGAL_UPDATED = '20 December 2026'

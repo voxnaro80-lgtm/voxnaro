@@ -25,6 +25,7 @@ const companyLine = () =>
     `${COMPANY.legalName}, a company registered in ${COMPANY.country}`,
     COMPANY.number && `(company number ${COMPANY.number})`,
     COMPANY.registeredOffice && `with its registered office at ${COMPANY.registeredOffice}`,
+    !COMPANY.registeredOffice && COMPANY.address && `of ${COMPANY.address}`,
   ]
     .filter(Boolean)
     .join(' ')
@@ -188,6 +189,8 @@ const PAGES: Record<LegalPageId, { title: string; kicker: string; body: () => Re
             <>{COMPANY.legalName}</>,
             <>Registered in {COMPANY.country}{COMPANY.number ? `, company number ${COMPANY.number}` : ''}</>,
             ...(COMPANY.registeredOffice ? [<>Registered office: {COMPANY.registeredOffice}</>] : []),
+            ...(COMPANY.address && COMPANY.address !== COMPANY.registeredOffice ? [<>Address: {COMPANY.address}</>] : []),
+            ...(COMPANY.phone ? [<>Phone: {COMPANY.phone}</>] : []),
             <>Director: {COMPANY.director}</>,
           ]}
         />
