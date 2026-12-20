@@ -35,7 +35,7 @@ export default function ShopByCategory() {
               className="group bg-white flex flex-col overflow-hidden shadow-[0px_1px_2px_0px_#0000000d]"
             >
               <div className="aspect-[4/5] bg-[#f0eee1] relative overflow-hidden w-full">
-                <img alt={c.title} src={c.image} className="absolute h-full left-[-64.69%] max-w-none top-0 w-[229.39%] transition-transform duration-500 group-hover:scale-[1.03]" />
+                <img loading="lazy" decoding="async" alt={c.title} src={c.image} className="absolute h-full left-[-64.69%] max-w-none top-0 w-[229.39%] transition-transform duration-500 group-hover:scale-[1.03]" />
                 <span className={`absolute ${c.badge} left-[16px] top-[16px] px-[4px] py-[2px] font-mono font-bold text-[9px] leading-[12px] text-white tracking-[0.45px] uppercase whitespace-nowrap`}>
                   {c.styles}
                 </span>
@@ -47,7 +47,7 @@ export default function ShopByCategory() {
               </div>
               <div className="bg-[#f6f4e6] flex items-center justify-between gap-[8px] p-[16px] w-full">
                 <p className="font-mono font-medium text-[#1c1c14] text-[9px] leading-[12px] tracking-[0.45px] uppercase">{c.spec}</p>
-                <img alt="" className="block size-[18px] shrink-0 transition-transform group-hover:translate-x-[3px]" src={imgArrow} />
+                <img loading="lazy" decoding="async" alt="" className="block size-[18px] shrink-0 transition-transform group-hover:translate-x-[3px]" src={imgArrow} />
               </div>
             </Link>
           ))}

@@ -125,7 +125,7 @@ export default function CartDrawer() {
               {items.map((it) => (
                 <li key={it.id} className="flex gap-[8px] p-[8px] min-h-[112px]">
                   <div className="shrink-0 w-[80px] h-[96px] bg-[#ebe8db] overflow-hidden">
-                    <img alt={it.name} src={it.image} className="block size-full object-cover" />
+                    <img loading="lazy" decoding="async" alt={it.name} src={it.image} className="block size-full object-cover" />
                   </div>
                   <div className="flex-1 min-w-0 flex flex-col justify-between">
                     <div className="flex flex-col">

@@ -240,7 +240,7 @@ export default function Bag() {
                     return (
                       <li key={i.id} className="border-b border-[#ebe8db] p-[16px] grid grid-cols-[80px_1fr_auto] md:grid-cols-[80px_1fr_140px_110px_110px_32px] gap-x-[16px] gap-y-[8px] items-center">
                         <Link to={ROUTES.hoodie} className="relative w-[80px] h-[96px] bg-[#ebe8db] row-span-2 md:row-span-1 block overflow-hidden">
-                          <img src={d.image} alt={i.name} className="absolute inset-0 size-full object-cover" />
+                          <img loading="lazy" decoding="async" src={d.image} alt={i.name} className="absolute inset-0 size-full object-cover" />
                           <span className={`${mono8} font-bold absolute left-[4px] top-[4px] h-[14px] px-[3px] flex items-center text-[#fcfaec] ${d.tagTone}`}>{d.tag}</span>
                         </Link>
                         <div className="min-w-0 flex flex-col gap-[2px]">
@@ -262,7 +262,7 @@ export default function Bag() {
                           onClick={() => cart.remove(i.id)}
                           className="md:hidden self-start size-[32px] flex items-center justify-center opacity-70 hover:opacity-100"
                         >
-                          <img src={imgTrash} alt="" className="block w-[16px] h-[24px]" />
+                          <img loading="lazy" decoding="async" src={imgTrash} alt="" className="block w-[16px] h-[24px]" />
                         </button>
                         <div className="col-start-2 col-span-2 md:col-span-1 md:col-start-auto flex md:justify-center items-center justify-between">
                           <div className="flex items-center h-[32px] bg-[#ebe8db] p-[4px] gap-[4px]">
@@ -280,7 +280,7 @@ export default function Bag() {
                           onClick={() => cart.remove(i.id)}
                           className="hidden md:flex justify-end opacity-70 hover:opacity-100"
                         >
-                          <img src={imgTrash} alt="" className="block w-[16px] h-[24px]" />
+                          <img loading="lazy" decoding="async" src={imgTrash} alt="" className="block w-[16px] h-[24px]" />
                         </button>
                       </li>
                     )

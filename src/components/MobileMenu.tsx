@@ -119,7 +119,7 @@ export default function MobileMenu({ open, onClose }: { open: boolean; onClose: 
         {/* quick search */}
         <form onSubmit={search} className="px-[16px] py-[16px] shrink-0">
           <div className="flex h-[38px] items-center bg-[#f6f4e6] shadow-[inset_0px_0px_0px_1px_#dcdacd] px-[8px]">
-            <img alt="" src={imgSearch} className="block size-[18px] mr-[8px]" />
+            <img loading="lazy" decoding="async" alt="" src={imgSearch} className="block size-[18px] mr-[8px]" />
             <input
               value={q}
               onChange={(e) => setQ(e.target.value)}
@@ -228,7 +228,7 @@ export default function MobileMenu({ open, onClose }: { open: boolean; onClose: 
             className="flex h-[44px] items-center justify-between bg-[#0a0d0b] px-[12px] shadow-[4px_4px_0px_0px_#ffb596]"
           >
             <span className="flex items-center gap-[8px]">
-              <img alt="" src={imgBag} className="block size-[20px] invert" />
+              <img loading="lazy" decoding="async" alt="" src={imgBag} className="block size-[20px] invert" />
               <span className="font-mono font-bold text-[#fcfaec] text-[11px] tracking-[0.55px] uppercase leading-[14px]">
                 VIEW BAG ({count})
               </span>

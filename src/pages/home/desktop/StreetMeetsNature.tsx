@@ -8,7 +8,7 @@ const imgArrow = '/assets/232ba3b3b14e2ae4.svg'
 export default function StreetMeetsNature() {
   return (
     <section id="street-meets-nature" className="relative h-[550px] overflow-hidden bg-[#202321]">
-      <img
+      <img loading="lazy" decoding="async"
         alt="VOXNARO Street Meets Nature — split composition from brutalist concrete to a misty river gorge"
         src={imgCampaign}
         className="absolute inset-0 size-full object-cover"
@@ -33,7 +33,7 @@ export default function StreetMeetsNature() {
               className="group inline-flex items-center justify-center gap-[8px] w-[229px] h-[50px] bg-[#fcfaec] text-[#0a0d0b] font-mono font-bold text-[11px] leading-[14px] tracking-[1.06px] uppercase shadow-[0_10px_15px_-3px_rgba(0,0,0,0.1),0_4px_6px_-4px_rgba(0,0,0,0.1)] hover:bg-white transition-colors"
             >
               DISCOVER VOXNARO
-              <img alt="" src={imgArrow} className="block size-[12px] transition-transform group-hover:translate-x-[3px]" />
+              <img loading="lazy" decoding="async" alt="" src={imgArrow} className="block size-[12px] transition-transform group-hover:translate-x-[3px]" />
             </Link>
           </div>
         </div>

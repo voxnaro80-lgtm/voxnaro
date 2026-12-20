@@ -141,7 +141,7 @@ export default function Profile() {
           <section className="md:col-span-5 bg-[#f6f4e6] border border-[#dcdacd] p-[24px] flex flex-col gap-[20px]">
             <div className="flex items-center gap-[16px]">
               {user.photoURL ? (
-                <img
+                <img loading="lazy" decoding="async"
                   src={user.photoURL}
                   alt={displayName}
                   referrerPolicy="no-referrer"

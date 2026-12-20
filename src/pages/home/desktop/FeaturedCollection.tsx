@@ -43,7 +43,7 @@ export default function FeaturedCollection() {
           <div className="grid grid-cols-2 gap-[16px]">
             {LOOKS.map((l) => (
               <figure key={l.label} className="relative aspect-square overflow-hidden bg-[#ebe8db] shadow-[0_1px_2px_rgba(0,0,0,0.05)]">
-                <img alt={l.alt} src={l.src} className="absolute inset-0 size-full object-cover transition-transform duration-700 hover:scale-[1.04]" />
+                <img loading="lazy" decoding="async" alt={l.alt} src={l.src} className="absolute inset-0 size-full object-cover transition-transform duration-700 hover:scale-[1.04]" />
                 <figcaption className="absolute left-[8px] bottom-[8px] h-[16px] px-[4px] flex items-center bg-[#0a0d0b]/80 backdrop-blur-sm font-mono text-[9px] leading-[12px] tracking-[1px] text-[#fcfaec] uppercase">
                   {l.label}
                 </figcaption>
@@ -67,7 +67,7 @@ export default function FeaturedCollection() {
                 onClick={() => setFitOpen((o) => !o)}
                 className="size-[32px] flex items-center justify-center hover:opacity-70 transition-opacity"
               >
-                <img alt="" src={imgTune} className="block size-[32px]" />
+                <img loading="lazy" decoding="async" alt="" src={imgTune} className="block size-[32px]" />
               </button>
             </div>
             {fitOpen && (
@@ -124,7 +124,7 @@ export default function FeaturedCollection() {
             className="mt-[16px] w-full h-[50px] bg-[#0a0d0b] text-[#fcfaec] flex items-center justify-center gap-[4px] font-mono font-bold text-[11px] leading-[14px] tracking-[1.05px] uppercase shadow-[0_4px_6px_-1px_rgba(0,0,0,0.1),0_2px_4px_-2px_rgba(0,0,0,0.1)] hover:bg-[#202321] active:scale-[0.99] transition"
           >
             BUY THE FULL LOOK (${BUNDLE_PRICE})
-            <img alt="" src={imgBag} className="block size-[18px]" />
+            <img loading="lazy" decoding="async" alt="" src={imgBag} className="block size-[18px]" />
           </button>
           <p className={`mt-[16px] text-center ${mono9} text-[#747875]`}>INCLUDES COMPLIMENTARY WATERPROOF DUFFEL</p>
         </div>

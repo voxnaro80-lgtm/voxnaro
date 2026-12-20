@@ -1,6 +1,6 @@
 import type { ShippingId } from '../../server/catalog'
 import type { CartItem } from './cart'
-import { auth } from './firebase'
+import { currentIdToken } from './auth'
 
 // Talks to the payment API in /api (Vercel Functions in production, the Vite dev server locally).
 
@@ -37,7 +37,11 @@ async function call<T>(path: string, init: RequestInit): Promise<T> {
 
 /** Creates a Stripe Checkout Session for the bag and sends the browser to Stripe's payment page. */
 export async function startCheckout(items: CartItem[], shipping: ShippingId, notes: string): Promise<void> {
-  const token = await auth.currentUser?.getIdToken().catch(() => undefined)
+  // Link the order to the signed-in account when possible; never hold up checkout for it.
+  const token = await Promise.race([
+    currentIdToken().catch(() => undefined),
+    new Promise<undefined>((r) => window.setTimeout(() => r(undefined), 3000)),
+  ])
   const { url } = await call<{ url: string }>('/api/checkout', {
     method: 'POST',
     headers: { 'content-type': 'application/json', ...(token ? { authorization: `Bearer ${token}` } : {}) },

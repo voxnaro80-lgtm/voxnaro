@@ -152,7 +152,7 @@ export default function Trending() {
             <article key={p.id} className="flex flex-col bg-white shadow-[0_1px_2px_rgba(0,0,0,0.05)]">
               <div className="relative h-[365px] overflow-hidden bg-[#ebe8db]">
                 <Link to={ROUTES.hoodie} aria-label={p.name}>
-                  <img alt={p.name} src={p.image} className="absolute inset-0 size-full object-cover transition-transform duration-500 hover:scale-[1.03]" />
+                  <img loading="lazy" decoding="async" alt={p.name} src={p.image} className="absolute inset-0 size-full object-cover transition-transform duration-500 hover:scale-[1.03]" />
                 </Link>
                 <button
                   type="button"
@@ -163,7 +163,7 @@ export default function Trending() {
                     liked[p.id] ? 'bg-[#ffb596]' : 'bg-[#f6f4e6]/90 hover:bg-[#f6f4e6]'
                   }`}
                 >
-                  <img alt="" src={imgHeart} className="block w-[24.02px] h-[24px]" />
+                  <img loading="lazy" decoding="async" alt="" src={imgHeart} className="block w-[24.02px] h-[24px]" />
                 </button>
                 <div className="absolute left-[8px] bottom-[8px] h-[16px] px-[4px] flex items-center gap-[4px] bg-[#fcfaec]/90">
                   <span className="font-mono font-bold text-[9px] leading-[12px] tracking-[0.72px] text-[#0a0d0b]">

@@ -1,20 +1,45 @@
-import { lazy, Suspense } from 'react'
+import { lazy, Suspense, useEffect } from 'react'
 import { Route, Routes } from 'react-router-dom'
 import SiteLayout from './components/SiteLayout'
 import ScrollToTop from './components/ScrollToTop'
 import Home from './pages/Home'
-import Shop from './pages/Shop'
-import Product from './pages/Product'
-import Bag from './pages/Bag'
-import CheckoutSuccess from './pages/CheckoutSuccess'
-import Legal from './pages/Legal'
-import About from './pages/About'
-import Auth from './pages/Auth'
-import Profile from './pages/Profile'
-// The admin console is internal: keep it out of the storefront bundle.
+
+// Each page is its own download, so a visitor only loads the page they open.
+// The rest are fetched in the background once the first page is showing (see prefetch below),
+// which keeps navigation instant.
+const pages = {
+  shop: () => import('./pages/Shop'),
+  product: () => import('./pages/Product'),
+  bag: () => import('./pages/Bag'),
+  checkoutSuccess: () => import('./pages/CheckoutSuccess'),
+  legal: () => import('./pages/Legal'),
+  about: () => import('./pages/About'),
+  auth: () => import('./pages/Auth'),
+  profile: () => import('./pages/Profile'),
+}
+const Shop = lazy(pages.shop)
+const Product = lazy(pages.product)
+const Bag = lazy(pages.bag)
+const CheckoutSuccess = lazy(pages.checkoutSuccess)
+const Legal = lazy(pages.legal)
+const About = lazy(pages.about)
+const Auth = lazy(pages.auth)
+const Profile = lazy(pages.profile)
+// The admin console is internal: keep it out of the storefront bundle (and out of the prefetch).
 const Admin = lazy(() => import('./pages/Admin'))
 
+function usePrefetchPages() {
+  useEffect(() => {
+    const order = [pages.shop, pages.product, pages.bag, pages.legal, pages.about, pages.checkoutSuccess, pages.auth, pages.profile]
+    const run = () => order.reduce((p, load) => p.then(() => load().then(() => undefined, () => undefined)), Promise.resolve())
+    const ric = 'requestIdleCallback' in window
+    const handle = ric ? window.requestIdleCallback(run, { timeout: 4000 }) : window.setTimeout(run, 1500)
+    return () => (ric ? window.cancelIdleCallback(handle) : window.clearTimeout(handle))
+  }, [])
+}
+
 export default function App() {
+  usePrefetchPages()
   return (
     <>
       <ScrollToTop />

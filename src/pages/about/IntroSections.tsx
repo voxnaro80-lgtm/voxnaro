@@ -106,14 +106,14 @@ const VoxChart = (
   <div className="h-[40px] overflow-clip relative shrink-0 w-full">
     <div className="absolute inset-[-38.77%_0_-39.75%_0]">
       <div className="absolute inset-[-1.53%_0_-1.54%_-0.12%]">
-        <img alt="" className="block max-w-none size-full" src={imgVector} />
+        <img loading="lazy" decoding="async" alt="" className="block max-w-none size-full" src={imgVector} />
       </div>
     </div>
     <div className="absolute inset-[87.5%_64.25%_-2.5%_34.25%]">
-      <img alt="" className="absolute block inset-0 max-w-none size-full" src={imgVector1} />
+      <img loading="lazy" decoding="async" alt="" className="absolute block inset-0 max-w-none size-full" src={imgVector1} />
     </div>
     <div className="absolute inset-[72.5%_29.25%_12.5%_69.25%]">
-      <img alt="" className="absolute block inset-0 max-w-none size-full" src={imgVector2} />
+      <img loading="lazy" decoding="async" alt="" className="absolute block inset-0 max-w-none size-full" src={imgVector2} />
     </div>
   </div>
 );
@@ -122,19 +122,19 @@ const NaroChart = (
   <div className="h-[40px] overflow-clip relative shrink-0 w-full">
     <div className="absolute bottom-1/4 left-0 right-0 top-1/4">
       <div className="absolute inset-[-5.48%_0_-5.47%_0]">
-        <img alt="" className="block max-w-none size-full" src={imgVector3} />
+        <img loading="lazy" decoding="async" alt="" className="block max-w-none size-full" src={imgVector3} />
       </div>
     </div>
     <div className="absolute inset-[12.5%_0]">
       <div className="absolute inset-[-1.83%_0]">
-        <img alt="" className="block max-w-none size-full" src={imgVector4} />
+        <img loading="lazy" decoding="async" alt="" className="block max-w-none size-full" src={imgVector4} />
       </div>
     </div>
     <div className="absolute inset-[67.5%_69.25%_17.5%_29.25%]">
-      <img alt="" className="absolute block inset-0 max-w-none size-full" src={imgVector5} />
+      <img loading="lazy" decoding="async" alt="" className="absolute block inset-0 max-w-none size-full" src={imgVector5} />
     </div>
     <div className="absolute inset-[30%_39.25%_55%_59.25%]">
-      <img alt="" className="absolute block inset-0 max-w-none size-full" src={imgVector6} />
+      <img loading="lazy" decoding="async" alt="" className="absolute block inset-0 max-w-none size-full" src={imgVector6} />
     </div>
   </div>
 );
@@ -220,7 +220,7 @@ export function DualityEtymology() {
                   </p>
                 </div>
                 <div className="bg-[#ebe8db] aspect-[406/320] lg:aspect-auto lg:h-[320px] overflow-clip relative w-full">
-                  <img alt="" className="absolute inset-0 size-full object-cover" src={c.img} />
+                  <img loading="lazy" decoding="async" alt="" className="absolute inset-0 size-full object-cover" src={c.img} />
                   <p className={`absolute ${c.overlayBg} ${c.overlayColor} bottom-[8px] left-[8px] px-[8px] py-[4px] font-mono font-medium leading-[12px] text-[9px] tracking-[0.9px] uppercase whitespace-nowrap`}>
                     {c.overlay}
                   </p>

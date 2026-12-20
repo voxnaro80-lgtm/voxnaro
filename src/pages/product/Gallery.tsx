@@ -16,7 +16,7 @@ const mono9 = 'font-mono text-[9px] leading-[12px] tracking-[0.72px] uppercase'
 
 function Slot({ view, zoom = false }: { view: GalleryView; zoom?: boolean }) {
   return (
-    <img
+    <img fetchPriority="high" decoding="async"
       src={view.src}
       alt={`C-03 Kinetic Hoodie — ${view.label}`}
       className={`block h-full w-full object-cover transition-transform duration-500 ${zoom ? 'scale-[1.6] cursor-zoom-out' : ''}`}
@@ -138,7 +138,7 @@ export default function Gallery({ active, onActive }: { active: number; onActive
             aria-current={i === active}
             className={`relative aspect-square border-2 p-0 bg-[#ebe8db] ${i === active ? 'border-[#0a0d0b]' : 'border-transparent opacity-80 hover:opacity-100'}`}
           >
-            <img src={v.thumb} alt="" className="block size-full object-cover" />
+            <img loading="lazy" decoding="async" src={v.thumb} alt="" className="block size-full object-cover" />
             <span className="absolute bottom-[2px] left-[2px] h-[12px] px-[4px] flex items-center bg-[#0a0d0b]/80 font-mono font-bold text-[8px] tracking-[0.5px] text-[#fcfaec]">
               {v.id}
             </span>

@@ -51,13 +51,13 @@ export default function Hero() {
                 <span className="font-mono font-bold text-[#fcfaec] text-[11px] leading-[14px] tracking-[1.1px] uppercase whitespace-nowrap">
                   SHOP THE COLLECTION
                 </span>
-                <img alt="" className="block size-[18px]" src={imgArrowDownRight} />
+                <img loading="lazy" decoding="async" alt="" className="block size-[18px]" src={imgArrowDownRight} />
               </Link>
               <Link
                 to={ROUTES.about}
                 className="border border-[#0a0d0b] flex gap-[4px] items-center px-[25px] py-[17px] hover:bg-[#ebe8db] transition-colors"
               >
-                <img alt="" className="block size-[18px]" src={imgWave} />
+                <img loading="lazy" decoding="async" alt="" className="block size-[18px]" src={imgWave} />
                 <span className="font-mono font-semibold text-[#0a0d0b] text-[11px] leading-[14px] tracking-[0.55px] uppercase whitespace-nowrap">
                   EXPLORE CAMPAIGN
                 </span>
@@ -69,7 +69,7 @@ export default function Hero() {
               {specs.map((s, i) => (
                 <li key={s.label} className="flex gap-[8px] items-center">
                   <span className="flex gap-[4px] items-center">
-                    <img alt="" className="block h-[14px] w-[14.02px]" src={s.icon} />
+                    <img loading="lazy" decoding="async" alt="" className="block h-[14px] w-[14.02px]" src={s.icon} />
                     <span className="font-mono font-medium text-[#747875] text-[9px] leading-[12px] tracking-[0.72px] uppercase whitespace-nowrap">
                       {s.label}
                     </span>
@@ -85,7 +85,7 @@ export default function Hero() {
 
         {/* Right: campaign visual */}
         <div className="col-[6/span_7] relative bg-[#f0eee1] overflow-hidden h-[400px] xl:h-[480.8px] shadow-[0px_20px_25px_-5px_#0000001a,0px_8px_10px_-6px_#0000001a]">
-          <img
+          <img fetchPriority="high" decoding="async"
             alt="Model in oversized hoodie on wet asphalt with steel bridge reflection"
             className="absolute inset-0 size-full object-cover"
             src={imgHero}
@@ -98,7 +98,7 @@ export default function Hero() {
             <span className="font-mono font-bold text-[#0a0d0b] text-[9px] leading-[12px] tracking-[0.45px] uppercase whitespace-nowrap">
               C-03 HOODIE • $165
             </span>
-            <img alt="" className="block h-[14px] w-[14.02px]" src={imgPlus} />
+            <img loading="lazy" decoding="async" alt="" className="block h-[14px] w-[14.02px]" src={imgPlus} />
           </Link>
           <div className="absolute bottom-[16px] left-[16px] max-w-[calc(100%-32px)] backdrop-blur-[12px] bg-[#202321e6] border-l-2 border-[#ffb596] flex gap-[16px] items-center pl-[10px] pr-[8px] py-[8px]">
             <div className="flex flex-col">

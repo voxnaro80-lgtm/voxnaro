@@ -29,7 +29,7 @@ const h2 = 'font-display font-bold text-[32px] leading-[32px] tracking-[-1.6px] 
 function Hero() {
   return (
     <section id="hero" className="relative h-[488px] md:h-[600px] overflow-hidden bg-[#0a0d0b]">
-      <img
+      <img fetchPriority="high" decoding="async"
         src="/assets/img/3897a49690c9.jpg"
         alt="Model in a charcoal zip hoodie on a city riverfront at dusk"
         className="absolute inset-0 size-full object-cover"
@@ -103,7 +103,7 @@ function Collections() {
             className="group snap-start shrink-0 w-[144px] md:w-auto md:flex-1 h-[208px] md:h-auto bg-white p-[4px] shadow-[0px_1px_2px_0px_#0000000d]"
           >
             <div className="relative h-[170px] md:h-auto md:aspect-[4/5] overflow-hidden bg-[#ebe8db]">
-              <img src={c.img} alt={c.name} className="absolute inset-0 size-full object-cover transition-transform duration-500 group-hover:scale-[1.04]" />
+              <img loading="lazy" decoding="async" src={c.img} alt={c.name} className="absolute inset-0 size-full object-cover transition-transform duration-500 group-hover:scale-[1.04]" />
               <span className={`${mono9} absolute bottom-[4px] right-0 bg-[#0a0d0b] text-white px-[4px] whitespace-nowrap`}>{c.styles}</span>
             </div>
             <p className={`${mono11} font-bold text-[#0a0d0b] mt-[4px] whitespace-nowrap`}>{c.name}</p>
@@ -204,7 +204,7 @@ function NewArrivals() {
           <article key={p.id} className="bg-white p-[4px] shadow-[0px_1px_2px_0px_#0000000d] flex flex-col">
             <div className="relative aspect-[167/223] overflow-hidden bg-[#ebe8db]">
               <Link to={ROUTES.hoodie} aria-label={p.name}>
-                <img src={p.img} alt={`${p.name} — ${p.color}`} className="absolute inset-0 size-full object-cover" />
+                <img loading="lazy" decoding="async" src={p.img} alt={`${p.name} — ${p.color}`} className="absolute inset-0 size-full object-cover" />
               </Link>
               <span className={`${mono9} ${p.badge.className} absolute left-[6px] top-[6px] px-[6px] py-[2px] flex items-center gap-[4px] whitespace-nowrap`}>
                 {p.badge.dot && <span className="size-[6px] rounded-full bg-[#ffb596]" />}
@@ -412,7 +412,7 @@ function TrendingEssentials() {
         {reviews.map((r) => (
           <article key={r.id} className="snap-start shrink-0 w-[288px] md:w-auto md:flex-1 bg-white p-[8px] shadow-[0px_1px_2px_0px_#0000000d]">
             <Link to={ROUTES.hoodie} className="relative block aspect-square overflow-hidden bg-[#ebe8db]">
-              <img src={r.img} alt={r.name} className="absolute inset-0 size-full object-cover" />
+              <img loading="lazy" decoding="async" src={r.img} alt={r.name} className="absolute inset-0 size-full object-cover" />
               <span className={`${mono9} ${r.badge.className} absolute left-[8px] top-[8px] px-[6px] py-[2px] whitespace-nowrap`}>{r.badge.label}</span>
             </Link>
             <div className="mt-[8px] flex items-center justify-between">

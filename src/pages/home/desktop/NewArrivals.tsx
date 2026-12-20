@@ -119,7 +119,7 @@ export default function NewArrivals() {
               <span className="font-mono font-bold text-[#0a0d0b] text-[11px] leading-[14px] tracking-[0.66px] uppercase whitespace-nowrap">
                 VIEW ALL
               </span>
-              <img alt="" src={imgViewAllArrow} className="block size-[16px]" />
+              <img loading="lazy" decoding="async" alt="" src={imgViewAllArrow} className="block size-[16px]" />
             </Link>
           </div>
         </div>
@@ -129,7 +129,7 @@ export default function NewArrivals() {
             <article key={p.id} className="group bg-white drop-shadow-[0px_1px_1px_#0000000d] flex flex-col justify-between">
               <div className="aspect-[4/5] bg-[#ebe8db] relative overflow-hidden w-full">
                 <Link to={ROUTES.hoodie} aria-label={p.name}>
-                  <img
+                  <img loading="lazy" decoding="async"
                     alt={p.name}
                     src={p.image}
                     className="absolute h-full left-[-64.69%] max-w-none top-0 w-[229.39%] transition-transform duration-500 group-hover:scale-[1.03]"
@@ -149,7 +149,7 @@ export default function NewArrivals() {
                   onClick={() => setLiked((l) => ({ ...l, [p.id]: !l[p.id] }))}
                   className={`absolute h-[38px] right-[12px] top-[12px] w-[32px] transition ${liked[p.id] ? 'opacity-100 [filter:invert(14%)_sepia(60%)_saturate(2500%)_hue-rotate(5deg)]' : ''}`}
                 >
-                  <img alt="" src={imgWishlist} className="block size-full" />
+                  <img loading="lazy" decoding="async" alt="" src={imgWishlist} className="block size-full" />
                 </button>
               </div>
               <div className="flex flex-col flex-1 justify-between gap-[24px] p-[16px]">
@@ -184,7 +184,7 @@ export default function NewArrivals() {
                       }}
                       className="h-[42px] w-[36px] shrink-0 hover:opacity-80 active:scale-95 transition"
                     >
-                      <img alt="" src={imgQuickAdd} className="block size-full" />
+                      <img loading="lazy" decoding="async" alt="" src={imgQuickAdd} className="block size-full" />
                     </button>
                   </div>
                 </div>

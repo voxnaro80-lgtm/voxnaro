@@ -21,7 +21,7 @@ export default function BackToTop() {
         show ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-[8px] pointer-events-none'
       }`}
     >
-      <img alt="" src={imgArrowUp} className="block size-[20px] invert" />
+      <img loading="lazy" decoding="async" alt="" src={imgArrowUp} className="block size-[20px] invert" />
     </button>
   )
 }

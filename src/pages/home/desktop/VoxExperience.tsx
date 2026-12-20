@@ -31,12 +31,12 @@ export default function VoxExperience() {
       id="vox-experience"
       className="bg-[#202321] border-b border-[#dcdacd] overflow-hidden pb-[65px] pt-[64px] px-[32px] relative"
     >
-      <img alt="" src={imgRiverCurve} className="absolute inset-y-0 left-[64px] right-[64px] h-full w-[calc(100%-128px)] pointer-events-none" />
+      <img loading="lazy" decoding="async" alt="" src={imgRiverCurve} className="absolute inset-y-0 left-[64px] right-[64px] h-full w-[calc(100%-128px)] pointer-events-none" />
       <div className="relative mx-auto max-w-[1440px] grid grid-cols-12 gap-[40px] items-center">
         <div className="col-span-7 flex flex-col gap-[16px] pt-[2px]">
           <div className="self-start bg-[#fcfaec1a] flex gap-[4px] items-center px-[4px] py-[2px]">
             <span className="relative h-[14px] w-[14.02px] shrink-0">
-              <img alt="" src={imgSoundIcon} className="absolute inset-[8.33%_12.62%_8.33%_12.48%] block size-auto max-w-none" />
+              <img loading="lazy" decoding="async" alt="" src={imgSoundIcon} className="absolute inset-[8.33%_12.62%_8.33%_12.48%] block size-auto max-w-none" />
             </span>
             <p className="font-mono font-medium text-[#ffb596] text-[9px] leading-[12px] tracking-[0.9px] uppercase whitespace-nowrap">
               {'SONIC FLUVIAL ARCHIVE // FREQ 108.4'}
@@ -88,7 +88,7 @@ export default function VoxExperience() {
           </div>
           <div className="flex gap-[16px] items-center pt-[16px]">
             <div className="bg-[#ebe8db] flex items-center justify-center shrink-0 size-[64px]">
-              <img alt="" src={imgDisc} className={`block size-[32px] ${playing ? 'animate-spin [animation-duration:3s]' : ''}`} />
+              <img loading="lazy" decoding="async" alt="" src={imgDisc} className={`block size-[32px] ${playing ? 'animate-spin [animation-duration:3s]' : ''}`} />
             </div>
             <div className="flex flex-col pb-[3px] min-w-0">
               <h4 className="font-display font-bold text-[#fcfaec] text-[18px] leading-[24px] uppercase">CURRENT FREQUENCY 03</h4>
@@ -115,7 +115,7 @@ export default function VoxExperience() {
           </div>
           <div className="flex items-center justify-between pt-[20px]">
             <button type="button" onClick={() => setPlaying((p) => !p)} className="flex gap-[4px] items-center hover:opacity-80">
-              <img alt="" src={imgPlay} className="block h-[24px] w-[24.02px]" />
+              <img loading="lazy" decoding="async" alt="" src={imgPlay} className="block h-[24px] w-[24.02px]" />
               <span className="font-mono font-bold text-[#fcfaec] text-[9px] leading-[12px] tracking-[0.72px] uppercase whitespace-nowrap">
                 {playing ? 'PAUSE TRACK' : 'STREAM TRACK'}
               </span>
