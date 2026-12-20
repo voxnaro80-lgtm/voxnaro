@@ -119,7 +119,7 @@ export function PairedEnsemble({ hoodieImage }: { hoodieImage: string }) {
   const add = (p: (typeof PAIRED)[number]) => cart.add({ productId: p.id, variant: 'PAIRED ENSEMBLE', image: p.image })
   const bundle = () => {
     // $165 hoodie + $195 + $85 + $75 = $520 → $480.00. Added at regular prices; the $40 look saving
-    // is applied in the bag (functions/src/catalog.ts BUNDLES).
+    // is applied in the bag (server/catalog.ts BUNDLES).
     cart.add({ productId: 'c03-kinetic-hoodie', variant: 'LOOK BUNDLE', image: hoodieImage })
     PAIRED.forEach((p) => add(p))
     cart.open()

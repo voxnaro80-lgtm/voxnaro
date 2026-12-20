@@ -7,6 +7,7 @@ import Shop from './pages/Shop'
 import Product from './pages/Product'
 import Bag from './pages/Bag'
 import CheckoutSuccess from './pages/CheckoutSuccess'
+import Legal from './pages/Legal'
 import About from './pages/About'
 import Auth from './pages/Auth'
 import Profile from './pages/Profile'
@@ -24,6 +25,11 @@ export default function App() {
           <Route path="product/:slug" element={<Product />} />
           <Route path="bag" element={<Bag />} />
           <Route path="checkout/success" element={<CheckoutSuccess />} />
+          <Route path="shipping" element={<Legal page="shipping" />} />
+          <Route path="returns" element={<Legal page="returns" />} />
+          <Route path="terms" element={<Legal page="terms" />} />
+          <Route path="privacy" element={<Legal page="privacy" />} />
+          <Route path="contact" element={<Legal page="contact" />} />
           <Route path="about" element={<About />} />
           <Route path="auth" element={<Auth />} />
           <Route path="login" element={<Auth initialMode="login" />} />

@@ -22,11 +22,11 @@ const COLUMNS: Column[] = [
   {
     title: 'CUSTOMER SERVICE',
     links: [
-      { label: 'Shipping & Global Delivery', to: ROUTES.bag },
-      { label: 'Returns & Exchanges', to: ROUTES.bag },
+      { label: 'Shipping & Global Delivery', to: ROUTES.shipping },
+      { label: 'Returns & Exchanges', to: ROUTES.returns },
       { label: 'Size Guide', to: ROUTES.hoodie },
-      { label: 'Order Tracking', to: ROUTES.bag },
-      { label: 'Contact Concierge', to: ROUTES.about },
+      { label: 'Order Help', to: ROUTES.contact },
+      { label: 'Contact Us', to: ROUTES.contact },
     ],
   },
   {
@@ -182,7 +182,13 @@ function DesktopFooter() {
 
         {/* 1:695 */}
         <div className="mt-[63px] flex justify-between">
-          <p className={`${mono9} text-[#dcdacd]`}>© 2025 VOXNARO ARCHIVE. ALL RIGHTS RESERVED.</p>
+          <p className={`${mono9} text-[#dcdacd] flex flex-wrap gap-x-[12px]`}>
+            <span>© 2026 VOXNARO LTD. ALL RIGHTS RESERVED.</span>
+            <Link to={ROUTES.terms} className="underline hover:text-white">TERMS</Link>
+            <Link to={ROUTES.privacy} className="underline hover:text-white">PRIVACY</Link>
+            <Link to={ROUTES.returns} className="underline hover:text-white">RETURNS</Link>
+            <Link to={ROUTES.contact} className="underline hover:text-white">CONTACT</Link>
+          </p>
           <p className={`${mono9} text-[#dcdacd]`}>DESIGNED UNDER CONCEPT 03 // METROPOLITAN FLUVIAL SPECIFICATION</p>
         </div>
       </div>
@@ -278,13 +284,14 @@ function MobileFooter() {
       {/* 1:1330 legal */}
       <div className="mt-[16px] pt-[4px]">
         <div className={`${m9} text-[#444845] flex justify-between gap-[8px]`}>
-          <span>© 2024 VOXNARO LABS CORP.</span>
+          <span>© 2026 VOXNARO LTD.</span>
           <span>ALL RIGHTS RESERVED.</span>
         </div>
         <div className={`${m9} mt-[4px] text-[#444845] flex flex-wrap gap-x-[8px]`}>
-          <Link to={ROUTES.about} className="underline">TERMS OF TRANSIT</Link>
-          <Link to={ROUTES.about} className="underline">DATA VAULT PRIVACY</Link>
-          <Link to={ROUTES.about} className="underline">ACCESSIBILITY</Link>
+          <Link to={ROUTES.terms} className="underline">TERMS OF SALE</Link>
+          <Link to={ROUTES.privacy} className="underline">PRIVACY</Link>
+          <Link to={ROUTES.returns} className="underline">RETURNS</Link>
+          <Link to={ROUTES.contact} className="underline">CONTACT</Link>
         </div>
       </div>
     </footer>

@@ -1,7 +1,7 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
-import { PRODUCTS, resolveProductId } from '../../functions/src/catalog'
+import { PRODUCTS, resolveProductId } from '../../server/catalog'
 
-// Prices always come from the shared catalog (functions/src/catalog.ts), the same list
+// Prices always come from the shared catalog (server/catalog.ts), the same list
 // the payment server charges from, so the bag can never show a different amount.
 
 export type CartItem = {
@@ -96,7 +96,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
       add: (item, qty = 1) => {
         const line = makeLine(item.productId, item.variant, item.image, qty)
         if (!line) {
-          console.error(`[cart] "${item.productId}" is not in functions/src/catalog.ts — it cannot be sold.`)
+          console.error(`[cart] "${item.productId}" is not in server/catalog.ts — it cannot be sold.`)
           return
         }
         setItems((prev) => {

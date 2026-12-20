@@ -26,7 +26,7 @@ export default function FeaturedCollection() {
   const [fitOpen, setFitOpen] = useState(false)
 
   const buyAll = () => {
-    // Added at regular prices; the $40 full-look saving is applied in the bag (functions/src/catalog.ts BUNDLES).
+    // Added at regular prices; the $40 full-look saving is applied in the bag (server/catalog.ts BUNDLES).
     BUNDLE.forEach((b) => cart.add({ productId: b.id, variant: 'HYDRO-ASPHALT SUITE', image: b.image }))
     cart.open()
   }

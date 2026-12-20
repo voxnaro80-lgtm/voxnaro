@@ -1,18 +1,8 @@
-import { FirebaseError } from 'firebase/app'
-import { connectFunctionsEmulator, getFunctions, httpsCallable } from 'firebase/functions'
-import type { ShippingId } from '../../functions/src/catalog'
+import type { ShippingId } from '../../server/catalog'
 import type { CartItem } from './cart'
-import { app } from './firebase'
+import { auth } from './firebase'
 
-const functions = getFunctions(app, 'us-central1')
-if (import.meta.env.VITE_USE_FUNCTIONS_EMULATOR === 'true') {
-  connectFunctionsEmulator(functions, '127.0.0.1', 5001)
-}
-
-const createSession = httpsCallable<
-  { items: { productId: string; variant: string; qty: number; image: string }[]; shipping: ShippingId; notes: string },
-  { url: string }
->(functions, 'createCheckoutSession')
+// Talks to the payment API in /api (Vercel Functions in production, the Vite dev server locally).
 
 export type OrderSummary = {
   reference: string
@@ -28,37 +18,38 @@ export type OrderSummary = {
   items: { name: string; qty: number; amount: number }[]
 }
 
-const getSession = httpsCallable<{ sessionId: string }, OrderSummary>(functions, 'getCheckoutSession')
+const UNAVAILABLE = 'Checkout is temporarily unavailable. Please try again in a moment.'
 
-const friendly = (e: unknown) => {
-  if (e instanceof FirebaseError) {
-    // invalid-argument / permission-denied / unavailable carry a message written for customers.
-    if (['functions/invalid-argument', 'functions/permission-denied', 'functions/unavailable', 'functions/not-found'].includes(e.code)) {
-      return e.message
-    }
+async function call<T>(path: string, init: RequestInit): Promise<T> {
+  let res: Response
+  try {
+    res = await fetch(path, init)
+  } catch {
+    throw new Error('Could not connect. Check your internet connection and try again.')
   }
-  return 'Checkout is temporarily unavailable. Please try again in a moment.'
+  const body = (await res.json().catch(() => null)) as (T & { error?: string }) | null
+  if (!res.ok || !body) {
+    console.error(`[checkout] ${path} failed`, res.status, body)
+    throw new Error(body?.error ?? UNAVAILABLE)
+  }
+  return body
 }
 
 /** Creates a Stripe Checkout Session for the bag and sends the browser to Stripe's payment page. */
 export async function startCheckout(items: CartItem[], shipping: ShippingId, notes: string): Promise<void> {
-  try {
-    const res = await createSession({
+  const token = await auth.currentUser?.getIdToken().catch(() => undefined)
+  const { url } = await call<{ url: string }>('/api/checkout', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', ...(token ? { authorization: `Bearer ${token}` } : {}) },
+    body: JSON.stringify({
       items: items.map((i) => ({ productId: i.productId, variant: i.variant, qty: i.qty, image: i.image })),
       shipping,
       notes,
-    })
-    window.location.assign(res.data.url)
-  } catch (e) {
-    console.error('[checkout]', e)
-    throw new Error(friendly(e))
-  }
+    }),
+  })
+  window.location.assign(url)
 }
 
 export async function fetchOrder(sessionId: string): Promise<OrderSummary> {
-  try {
-    return (await getSession({ sessionId })).data
-  } catch (e) {
-    throw new Error(friendly(e))
-  }
+  return call<OrderSummary>(`/api/order?session_id=${encodeURIComponent(sessionId)}`, { method: 'GET' })
 }

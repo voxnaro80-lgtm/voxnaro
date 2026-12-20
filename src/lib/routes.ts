@@ -12,4 +12,9 @@ export const ROUTES = {
   login: '/login',
   signup: '/signup',
   profile: '/profile',
+  shipping: '/shipping',
+  returns: '/returns',
+  terms: '/terms',
+  privacy: '/privacy',
+  contact: '/contact',
 } as const

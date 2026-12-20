@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { CartError, FREE_SHIPPING_THRESHOLD, SHIPPING, priceCart, type PricedCart, type ShippingId } from '../../functions/src/catalog'
+import { CartError, FREE_SHIPPING_THRESHOLD, SHIPPING, priceCart, type PricedCart, type ShippingId } from '../../server/catalog'
 import { money, useCart, type CartItem } from '../lib/cart'
 import { startCheckout } from '../lib/checkout'
 import { ROUTES } from '../lib/routes'
@@ -430,6 +430,10 @@ export default function Bag() {
                   {paying ? 'OPENING SECURE PAYMENT…' : <>PROCEED TO SECURE PAYMENT <IconArrowRight size={18} /></>}
                 </button>
                 <p className={`${mono8} text-center text-[#444845]`}>GUARANTEED SPOT RESERVATION FOR {timer} MIN</p>
+                <p className={`${mono8} text-center text-[#444845]`}>
+                  BY PAYING YOU AGREE TO OUR <Link to={ROUTES.terms} className="underline">TERMS OF SALE</Link>. SEE{' '}
+                  <Link to={ROUTES.returns} className="underline">RETURNS</Link> &amp; <Link to={ROUTES.privacy} className="underline">PRIVACY</Link>.
+                </p>
               </div>
 
               <ul className="bg-[#f6f4e6] p-[12px] flex flex-col gap-[10px]">
