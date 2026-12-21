@@ -30,6 +30,7 @@ import App from './App.tsx'
 import { AuthProvider } from './lib/auth.tsx'
 import { CartProvider } from './lib/cart.tsx'
 import { InventoryProvider } from './lib/InventoryProvider.tsx'
+import CheckoutHoldWatcher from './components/CheckoutHoldWatcher.tsx'
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
@@ -38,6 +39,7 @@ createRoot(document.getElementById('root')!).render(
         <InventoryProvider>
           <CartProvider>
             <App />
+            <CheckoutHoldWatcher />
           </CartProvider>
         </InventoryProvider>
       </AuthProvider>

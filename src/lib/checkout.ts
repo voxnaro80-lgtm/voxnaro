@@ -22,6 +22,8 @@ export type OrderSummary = {
 
 const UNAVAILABLE = 'Checkout is temporarily unavailable. Please try again in a moment.'
 const ATTEMPT_KEY = 'voxnaro.checkout-attempt'
+// Matches HOLD_SECONDS on the server: unpaid pieces go back on sale after 5 minutes.
+const HOLD_MS = 5 * 60_000
 const SNAPSHOT_PREFIX = 'voxnaro.checkout-bag.'
 
 async function call<T>(path: string, init: RequestInit): Promise<T> {
@@ -47,7 +49,7 @@ export async function startCheckout(uid: string, items: CartItem[], shipping: Sh
   const saved = JSON.parse(sessionStorage.getItem(ATTEMPT_KEY) ?? 'null') as { id: string; uid: string; body: string; until: number } | null
   const attempt = saved?.uid === uid && saved.body === body && saved.until > Date.now()
     ? saved
-    : { id: crypto.randomUUID(), uid, body, until: Date.now() + 45 * 60_000 }
+    : { id: crypto.randomUUID(), uid, body, until: Date.now() + HOLD_MS }
   sessionStorage.setItem(ATTEMPT_KEY, JSON.stringify(attempt))
   const { url, sessionId } = await call<{ url: string; sessionId: string }>('/api/checkout', {
     method: 'POST',
@@ -56,6 +58,46 @@ export async function startCheckout(uid: string, items: CartItem[], shipping: Sh
   })
   sessionStorage.setItem(SNAPSHOT_PREFIX + sessionId, JSON.stringify({ uid, lines: cartSnapshot(items) }))
   window.location.assign(url)
+}
+
+type SavedAttempt = { id: string; uid: string; body: string; until: number }
+const savedAttempt = () => {
+  try {
+    return JSON.parse(sessionStorage.getItem(ATTEMPT_KEY) ?? 'null') as SavedAttempt | null
+  } catch {
+    return null
+  }
+}
+const lines = (items: { productId: string; variant: string; qty: number }[]) =>
+  items.map(({ productId, variant, qty }) => `${productId}:${variant}:${qty}`).sort().join('|')
+
+/** True when this customer has stock held for a checkout and the bag no longer matches it. */
+export function heldBagChanged(uid: string, items: CartItem[]) {
+  const saved = savedAttempt()
+  if (!saved || saved.uid !== uid) return false
+  try {
+    return lines(JSON.parse(saved.body).items) !== lines(items)
+  } catch {
+    return true
+  }
+}
+
+/** Gives back the pieces held for this customer's last checkout (bag changed or payment page left). */
+export async function releaseHeldStock(uid: string) {
+  const saved = savedAttempt()
+  if (!saved || saved.uid !== uid) return
+  sessionStorage.removeItem(ATTEMPT_KEY)
+  if (saved.until < Date.now()) return // the server has already put them back
+  const token = await currentIdToken()
+  if (!token) return
+  try {
+    await storefrontFetch('/api/checkout-release', {
+      method: 'POST',
+      headers: { authorization: `Bearer ${token}`, 'idempotency-key': saved.id },
+    })
+  } catch {
+    // Offline: the server releases the hold by itself after 5 minutes.
+  }
 }
 
 const cartSnapshot = (items: CartItem[]) => items.map(({ id, qty }) => `${id}:${qty}`).sort().join('\n')

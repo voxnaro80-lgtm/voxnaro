@@ -2,7 +2,8 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { CartError, priceCart, productVariants, type PricedCart } from '../../server/catalog'
 import { money, useCart, type CartItem } from '../lib/cart'
-import { startCheckout } from '../lib/checkout'
+import { releaseHeldStock, startCheckout } from '../lib/checkout'
+import { useInventory } from '../lib/inventory'
 import { useAuth } from '../lib/auth'
 import { ROUTES } from '../lib/routes'
 import { STORE_PRODUCTS } from '../lib/products'
@@ -55,6 +56,14 @@ export default function Bag() {
     params.get('checkout') === 'cancelled' ? { text: 'YOU LEFT THE PAYMENT PAGE. YOUR BAG IS SAVED.', tone: 'ok' } : null,
   )
   const [paying, setPaying] = useState(false)
+  const inventory = useInventory()
+  // Came back from Stripe without paying: give the held pieces back straight away.
+  const [leftPayment] = useState(() => params.get('checkout') === 'cancelled')
+  const uid = user?.uid
+  const refreshStock = inventory.refresh
+  useEffect(() => {
+    if (leftPayment && uid) void releaseHeldStock(uid).then(refreshStock)
+  }, [leftPayment, uid, refreshStock])
   const [stockProblem, setStockProblem] = useState<{ itemId: string; text: string }>()
   const [address, setAddress] = useState<ShippingAddress>(() => ({ ...EMPTY_ADDRESS, ...loadSavedAddress() }))
   const [checkAddress, setCheckAddress] = useState(false)

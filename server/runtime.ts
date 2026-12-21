@@ -106,7 +106,7 @@ export async function storefrontInventory(): Promise<Record<string, number>> {
 
 export async function reserveCheckout(uid: string, attempt: string, origin: string, priced: PricedCart, address: ShippingAddress) {
   const db = getFirestore(admin())
-  const reservationId = createHash('sha256').update(JSON.stringify([uid, attempt])).digest('hex')
+  const reservationId = reservationIdFor(uid, attempt)
   const reservation = db.collection('checkoutReservations').doc(reservationId)
   const now = Math.floor(Date.now() / 1000)
   const limit = db.collection('checkoutLimits').doc(uid)
@@ -116,7 +116,7 @@ export async function reserveCheckout(uid: string, attempt: string, origin: stri
   return db.runTransaction(async (transaction) => {
     const previous = (await transaction.get(reservation)).data()
     if (previous) {
-      if (previous.fingerprint !== fingerprint || previous.released || previous.expiresAt <= now) {
+      if (previous.fingerprint !== fingerprint || previous.released || previous.expiresAt <= now || Number(previous.holdUntil ?? Infinity) <= now) {
         throw new CheckoutEndedError()
       }
       return { reservationId, expiresAt: Number(previous.expiresAt), sessionId: previous.sessionId as string | undefined }
@@ -131,15 +131,89 @@ export async function reserveCheckout(uid: string, attempt: string, origin: stri
         throw new CheckoutInputError(`${line.name} (${line.variant}) does not have enough stock for this order.`)
       }
     }
-    const expiresAt = now + 45 * 60
+    // Stripe keeps a payment page open for at least 30 minutes, but the stock is only held for
+    // HOLD_SECONDS: after that releaseExpiredHolds() closes the page and puts the pieces back.
+    const expiresAt = now + 31 * 60
+    const holdUntil = now + HOLD_SECONDS
     transaction.set(limit, { bucket, count: count + 1 })
-    transaction.create(reservation, { uid, items, fingerprint, expiresAt, released: false, address })
+    transaction.create(reservation, { uid, items, fingerprint, expiresAt, holdUntil, createdAt: now, released: false, address })
     for (const [index, item] of items.entries()) {
       transaction.update(stock[index].ref, { available: FieldValue.increment(-item.qty) })
     }
     return { reservationId, expiresAt, sessionId: undefined }
   })
 }
+
+/** How long pieces stay held for a customer who went to the payment page but has not paid. */
+export const HOLD_SECONDS = 5 * 60
+
+/** Puts a reservation's pieces back into stock, once. Returns false if it was already released. */
+async function returnStock(reservationId: string) {
+  const db = getFirestore(admin())
+  const ref = db.collection('checkoutReservations').doc(reservationId)
+  return db.runTransaction(async (transaction) => {
+    const data = (await transaction.get(ref)).data()
+    if (!data || data.released) return false
+    for (const item of data.items as { id: string; qty: number }[]) {
+      transaction.update(db.collection('inventory').doc(item.id), { available: FieldValue.increment(item.qty) })
+    }
+    transaction.update(ref, { released: true, holdUntil: FieldValue.delete() })
+    return true
+  })
+}
+
+export type ReleaseResult = 'released' | 'paid' | 'pending' | 'missing'
+
+/**
+ * Ends a hold: closes its Stripe payment page so it can no longer be paid, then returns the stock.
+ * A page that was already paid is left alone (the order keeps its pieces).
+ */
+export async function releaseReservation(reservationId: string, uid?: string, provider?: Stripe): Promise<ReleaseResult> {
+  const db = getFirestore(admin())
+  const ref = db.collection('checkoutReservations').doc(reservationId)
+  const data = (await ref.get()).data()
+  if (!data || (uid !== undefined && data.uid !== uid)) return 'missing'
+  if (data.released) return 'released'
+  const sessionId = data.sessionId as string | undefined
+  if (!sessionId) {
+    // The payment page is still being created; releasing now could sell the same pieces twice.
+    if (Math.floor(Date.now() / 1000) - Number(data.createdAt ?? 0) < 120) return 'pending'
+  } else {
+    const payments = provider ?? stripe()
+    let session = await payments.checkout.sessions.retrieve(sessionId)
+    if (session.status === 'open') {
+      try {
+        session = await payments.checkout.sessions.expire(sessionId)
+      } catch {
+        session = await payments.checkout.sessions.retrieve(sessionId)
+      }
+    }
+    if (session.status !== 'expired') {
+      // Paid (or being paid): keep the stock with the order and stop checking this hold.
+      await ref.update({ holdUntil: FieldValue.delete() })
+      return 'paid'
+    }
+  }
+  await returnStock(reservationId)
+  return 'released'
+}
+
+/** Releases holds older than HOLD_SECONDS. Runs whenever the shop reads its stock. */
+export async function releaseExpiredHolds(limit = 10, provider?: Stripe) {
+  const db = getFirestore(admin())
+  const now = Math.floor(Date.now() / 1000)
+  const stale = await db.collection('checkoutReservations').where('holdUntil', '<=', now).orderBy('holdUntil').limit(limit).get()
+  for (const doc of stale.docs) {
+    try {
+      await releaseReservation(doc.id, undefined, provider)
+    } catch (e) {
+      console.error('Releasing an expired hold failed', e instanceof Error ? e.name : 'Unknown error')
+    }
+  }
+}
+
+/** The reservation id for a customer's checkout attempt (the same one /api/checkout uses). */
+export const reservationIdFor = (uid: string, attempt: string) => createHash('sha256').update(JSON.stringify([uid, attempt])).digest('hex')
 
 export async function attachCheckoutSession(reservationId: string, sessionId: string) {
   const db = getFirestore(admin())
@@ -185,8 +259,12 @@ export const orderStore: OrderStore = {
           for (const item of data.items as { id: string; qty: number }[]) {
             transaction.update(db.collection('inventory').doc(item.id), { available: FieldValue.increment(item.qty) })
           }
-          transaction.update(reservation, { released: true })
+          transaction.update(reservation, { released: true, holdUntil: FieldValue.delete() })
         }
+      }
+      if (order.status === 'paid' && order.reservationId) {
+        const reservation = db.collection('checkoutReservations').doc(order.reservationId)
+        if ((await transaction.get(reservation)).exists) transaction.update(reservation, { holdUntil: FieldValue.delete() })
       }
       transaction.set(ref, { ...order, dispatchNotes: FieldValue.delete(), updatedAt: FieldValue.serverTimestamp() }, { merge: true })
     })

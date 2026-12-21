@@ -10,7 +10,7 @@ import Stripe from 'stripe'
 import { getApps, initializeApp } from 'firebase-admin/app'
 import { getFirestore } from 'firebase-admin/firestore'
 import { CartError, inventoryId, priceCart, productVariants, resolveProductId } from '../catalog.js'
-import { listCustomerOrders, orderStore, reserveCheckout } from '../runtime.js'
+import { attachCheckoutSession, listCustomerOrders, orderStore, releaseExpiredHolds, releaseReservation, reserveCheckout } from '../runtime.js'
 import {
   CheckoutInputError,
   buildSessionParams,
@@ -365,6 +365,58 @@ describe('webhook', () => {
     await handleWebhook(paidProvider, secret, completed, sign(completed), orderStore)
     assert.ok((await listCustomerOrders(uid)).some((order) => order.sessionId === paid.id && order.status === 'paid'))
     assert.ok(!(await listCustomerOrders(randomUUID())).some((order) => order.sessionId === paid.id))
+    await stock.delete()
+  })
+
+  it('gives held stock back when the bag changes, and after 5 minutes unpaid, but never for a paid order', { skip: !useEmulators }, async () => {
+    const app = getApps()[0] ?? initializeApp({ projectId: process.env.VITE_FIREBASE_PROJECT_ID })
+    const db = getFirestore(app)
+    const item = { productId: 'voxnaro-og-tracksuit', variant: 'XS', qty: 2 }
+    const stock = db.collection('inventory').doc(inventoryId(item.productId, item.variant))
+    await stock.set({ available: 5 })
+    const priced = priceCart([item], 'standard')
+    const sessions = new Map<string, string>()
+    const expired: string[] = []
+    const provider = { checkout: { sessions: {
+      retrieve: async (id: string) => ({ id, status: sessions.get(id) }),
+      expire: async (id: string) => {
+        if (sessions.get(id) !== 'open') throw new Error('not open')
+        sessions.set(id, 'expired')
+        expired.push(id)
+        return { id, status: 'expired' }
+      },
+    } } } as unknown as Stripe
+    const hold = async (status: string) => {
+      const uid = randomUUID()
+      const r = await reserveCheckout(uid, uid, context.origin, priced, address)
+      const sessionId = 'cs_test_' + randomUUID().replaceAll('-', '')
+      sessions.set(sessionId, status)
+      await attachCheckoutSession(r.reservationId, sessionId)
+      return { uid, reservationId: r.reservationId, sessionId }
+    }
+
+    // 1. Customer removes the item from the bag: released at once, payment page closed.
+    const changed = await hold('open')
+    assert.equal((await stock.get()).get('available'), 3)
+    assert.equal(await releaseReservation(changed.reservationId, 'someone-else', provider), 'missing')
+    assert.equal(await releaseReservation(changed.reservationId, changed.uid, provider), 'released')
+    assert.equal(await releaseReservation(changed.reservationId, changed.uid, provider), 'released')
+    assert.equal((await stock.get()).get('available'), 5)
+    assert.deepEqual(expired, [changed.sessionId])
+
+    // 2. Nobody pays within 5 minutes: the sweep releases it; a paid one keeps its stock.
+    const forgotten = await hold('open')
+    const paid = await hold('complete')
+    assert.equal((await stock.get()).get('available'), 1)
+    await releaseExpiredHolds(10, provider)
+    assert.equal((await stock.get()).get('available'), 1, 'holds younger than 5 minutes stay')
+    const past = Math.floor(Date.now() / 1000) - 1
+    for (const r of [forgotten, paid]) await db.collection('checkoutReservations').doc(r.reservationId).update({ holdUntil: past })
+    await releaseExpiredHolds(10, provider)
+    assert.equal((await stock.get()).get('available'), 3)
+    assert.equal(sessions.get(forgotten.sessionId), 'expired')
+    assert.equal(sessions.get(paid.sessionId), 'complete')
+    assert.equal((await db.collection('checkoutReservations').doc(paid.reservationId).get()).get('holdUntil'), undefined)
     await stock.delete()
   })
 })
