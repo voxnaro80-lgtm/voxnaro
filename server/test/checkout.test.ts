@@ -1,7 +1,9 @@
 import { randomUUID } from 'node:crypto'
-import { POST as checkoutPost } from '../../api/checkout.js'
+import { GET as checkoutGet, POST as checkoutPost } from '../../api/checkout.js'
 import { GET as orderGet } from '../../api/order.js'
 import { GET as inventoryGet } from '../../api/inventory.js'
+import { GET as webhookGet, POST as webhookPost } from '../../api/stripe-webhook.js'
+import { STOREFRONT_HEADER } from '../storefront-request.js'
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import Stripe from 'stripe'
@@ -30,6 +32,13 @@ const context = {
 const line = (productId: string, qty = 1) => ({
   productId, qty, variant: productVariants(resolveProductId(productId) ?? '')[0] ?? 'M',
 })
+const shopOrigin = 'https://shop.example'
+const storefrontHeaders = {
+  [STOREFRONT_HEADER]: '1',
+  'sec-fetch-site': 'same-origin',
+  'sec-fetch-mode': 'same-origin',
+  'sec-fetch-dest': 'empty',
+}
 
 describe('priceCart', () => {
   it('prices lines from the catalog, ignoring any price the browser might send', () => {
@@ -115,11 +124,28 @@ describe('request validation', () => {
   })
 
   it('requires a signed-in customer for checkout and receipts', async () => {
-    const origin = 'https://shop.example'
-    assert.equal((await checkoutPost(new Request(origin + '/api/checkout', {
-      method: 'POST', headers: { origin }, body: '{}',
+    assert.equal((await checkoutPost(new Request(shopOrigin + '/api/checkout', {
+      method: 'POST', headers: { ...storefrontHeaders, origin: shopOrigin }, body: '{}',
     }))).status, 401)
-    assert.equal((await orderGet(new Request(origin + '/api/order'))).status, 401)
+    assert.equal((await orderGet(new Request(shopOrigin + '/api/order', { headers: storefrontHeaders }))).status, 401)
+  })
+
+  it('denies storefront API navigations and cross-origin requests before calling providers', async () => {
+    const navigation = { 'sec-fetch-mode': 'navigate', 'sec-fetch-site': 'none', 'sec-fetch-dest': 'document' }
+    for (const [path, handler] of [['/api/inventory', inventoryGet], ['/api/order', orderGet]] as const) {
+      for (const headers of [undefined, navigation, { ...storefrontHeaders, ...navigation },
+        { ...storefrontHeaders, 'sec-fetch-site': 'same-site' }, { ...storefrontHeaders, 'sec-fetch-site': 'cross-site' }]) {
+        const response = await handler(new Request(shopOrigin + path, { headers }))
+        assert.equal(response.status, 403)
+        assert.equal(response.headers.get('cache-control'), 'no-store')
+      }
+    }
+    assert.equal(checkoutGet().status, 405)
+    assert.equal((await checkoutPost(new Request(shopOrigin + '/api/checkout', {
+      method: 'POST', headers: { ...navigation, origin: shopOrigin }, body: '{}',
+    }))).status, 403)
+    assert.equal(webhookGet().status, 405)
+    assert.equal((await webhookPost(new Request(shopOrigin + '/api/stripe-webhook', { method: 'POST' }))).status, 400)
   })
 
   it('builds return URLs and delivers only to supported countries', () => {
@@ -249,8 +275,10 @@ describe('webhook', () => {
     for (const [id, available] of fixtures) batch.set(inventory.doc(id), { available, internal: 'private' })
     await batch.commit()
     try {
-      const response = await inventoryGet()
+      const response = await inventoryGet(new Request(shopOrigin + '/api/inventory', { headers: storefrontHeaders }))
       assert.equal(response.status, 200)
+      assert.equal(response.headers.get('cache-control'), 'no-store')
+      assert.equal((await inventoryGet(new Request(shopOrigin + '/api/inventory'))).status, 403)
       const { stock } = await response.json()
       assert.equal(stock['hydro-tech-storm-shell--s'], 2)
       assert.equal(stock['tectonic-ribbed-beanie--one-size'], 10)

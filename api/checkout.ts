@@ -1,8 +1,15 @@
 // POST /api/checkout — creates a Stripe Checkout Session for the bag and returns its payment page URL.
 import { allowedOrigins, attachCheckoutSession, CheckoutEndedError, customerFromToken, errorResponse, json, stripe, reserveCheckout, webhookSecret } from '../server/runtime.js'
 import { checkOrigin, createCheckoutSession, prepareCheckout } from '../server/stripe-checkout.js'
+import { storefrontDenial } from '../server/storefront-request.js'
+
+export function GET(): Response {
+  return new Response('Method not allowed.', { status: 405, headers: { allow: 'POST', 'cache-control': 'no-store' } })
+}
 
 export async function POST(request: Request): Promise<Response> {
+  const denial = storefrontDenial(request)
+  if (denial) return denial
   const origin = checkOrigin(request.headers.get('origin') ?? undefined, allowedOrigins(request))
   if (!origin) return json(403, { error: 'Checkout is not available from this site address.' })
   try {

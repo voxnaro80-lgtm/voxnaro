@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { InventoryContext, type InventoryState } from './inventory'
+import { storefrontFetch } from './storefront-fetch'
 
 export function InventoryProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<InventoryState>({ status: 'loading' })
@@ -8,7 +9,7 @@ export function InventoryProvider({ children }: { children: ReactNode }) {
     if (pending.current) return pending.current
     pending.current = (async () => {
       try {
-        const res = await fetch('/api/inventory', { signal: AbortSignal.timeout(8000) })
+        const res = await storefrontFetch('/api/inventory', { signal: AbortSignal.timeout(8000) })
         if (!res.ok) throw new Error('Inventory request failed')
         const { stock } = await res.json()
         if (!stock || typeof stock !== 'object' || Array.isArray(stock)) throw new Error('Invalid inventory response')

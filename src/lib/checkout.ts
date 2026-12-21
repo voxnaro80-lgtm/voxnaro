@@ -1,6 +1,7 @@
 import type { ShippingId } from '../../server/catalog'
 import type { CartItem } from './cart'
 import { currentIdToken } from './auth'
+import { storefrontFetch } from './storefront-fetch'
 
 // Talks to the payment API in /api (Vercel Functions in production, the Vite dev server locally).
 
@@ -24,7 +25,7 @@ const SNAPSHOT_PREFIX = 'voxnaro.checkout-bag.'
 async function call<T>(path: string, init: RequestInit): Promise<T> {
   let res: Response
   try {
-    res = await fetch(path, init)
+    res = await storefrontFetch(path, init)
   } catch {
     throw new Error('Could not connect. Check your internet connection and try again.')
   }

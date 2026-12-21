@@ -2,8 +2,11 @@
 import Stripe from 'stripe'
 import { customerFromToken, errorResponse, json, listCustomerOrders, stripe } from '../server/runtime.js'
 import { getOrderSummary } from '../server/stripe-checkout.js'
+import { storefrontDenial } from '../server/storefront-request.js'
 
 export async function GET(request: Request): Promise<Response> {
+  const denial = storefrontDenial(request)
+  if (denial) return denial
   try {
     const customer = await customerFromToken(request)
     if (!customer) return json(401, { error: 'Sign in to view your order.' })

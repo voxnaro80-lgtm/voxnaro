@@ -21,6 +21,8 @@ Use Node.js 26. Run `npm ci`, copy `.env.example` to `.env.local`, and use crede
 
 The storefront reads availability from `GET /api/inventory`. Missing, zero, or invalid stock is sold out, with a product card marked out of stock only once all variants are unavailable. The storefront refreshes stock periodically and checkout confirms it again before reserving inventory.
 
+Inventory, checkout, and order lookups are called by the storefront in the background. Visiting their API URLs directly is blocked. The signed Stripe webhook remains a separate server-to-server endpoint. Check storefront inventory from a product page and check webhook deliveries in Stripe.
+
 Fulfill from a paid order in Firestore after checking `paymentReview` for refunds or disputes. Stripe may take time to deliver events. Reconcile with Stripe when fulfillment records are missing or disagree.
 
 Checkout holds inventory for the Stripe Session. Expired and failed sessions release stock from the signed webhook. If a provider or deployment failure left a reservation without a Session ID, use its reservation ID to reconcile with Stripe Session metadata before restoring stock. Missing local Session linkage alone cannot establish that Stripe never created the session.
