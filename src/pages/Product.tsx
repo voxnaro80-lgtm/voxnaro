@@ -118,7 +118,7 @@ function Hoodie() {
             <Link to={ROUTES.shop} className={`${crumb} hover:text-[#0a0d0b]`}>HOODIES &amp; SWEATS</Link>
             <span className={sep}>/</span>
             <span aria-current="page" className="font-mono font-bold text-[#0a0d0b] text-[9px] tracking-[0.45px] uppercase leading-[12px] whitespace-nowrap">
-              C-03 KINETIC HOODIE
+              C-01 KINETIC HOODIE
             </span>
           </nav>
           <div className="hidden sm:flex items-center gap-[16px]">
@@ -176,9 +176,9 @@ function Hoodie() {
       <div className="fixed inset-x-0 bottom-[64px] z-30 border-t border-[#e5e3d6] bg-[#fcf9ec]/95 backdrop-blur px-5 py-[8px] lg:hidden">
         <div className="flex items-center gap-[12px]">
           <div className="min-w-0 flex-1">
-            <p className="truncate font-mono font-bold text-[#0a0d0b] text-[11px] tracking-[0.66px] uppercase leading-[14px]">C-03 KINETIC HOODIE</p>
+            <p className="truncate font-mono font-bold text-[#0a0d0b] text-[11px] tracking-[0.66px] uppercase leading-[14px]">C-01 KINETIC HOODIE</p>
             <p className="truncate font-mono font-medium text-[#444845] text-[9px] tracking-[0.72px] uppercase leading-[12px]">
-              {color.name} / {size ?? 'SELECT SIZE'} · ${(PRICE * qty).toFixed(2)}
+              {color.name} / {size ?? 'SELECT SIZE'} · £{(PRICE * qty).toFixed(2)}
             </p>
           </div>
           <button

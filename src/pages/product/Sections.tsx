@@ -30,16 +30,16 @@ const TABS: { label: string; features: Feature[] }[] = [
     label: '01 ARCHITECTURAL SPECS',
     features: [
       { n: '01', icon: 'compass', title: 'ARTICULATED RAGLAN SWING', body: 'Patterned with three-dimensional curved arm seams designed for active pedestrian locomotion without torso hem lift or resistance.', check: 'KINETIC MOBILITY CERTIFIED' },
-      { n: '02', icon: 'umbrella', title: 'STORM-COLLAR DOUBLE HOOD', body: 'Dual-ply 480 GSM hood shell with an integrated high-stance throat guard. Retains structural form against heavy river headwinds and torrential rain.', check: 'HEADWIND DEFLECTING FORM' },
+      { n: '02', icon: 'umbrella', title: 'STORM-COLLAR DOUBLE HOOD', body: 'Dual-ply 350 GSM hood shell with an integrated high-stance throat guard. Retains structural form against heavy river headwinds and torrential rain.', check: 'HEADWIND DEFLECTING FORM' },
       { n: '03', icon: 'nfc', title: 'SUB-SURFACE TRANSIT VAULT', body: 'Concealed reverse-coil YKK zipper compartment engineered along the left forearm seam for low-friction contactless subway and RFID gate passes.', check: 'RAPID COMMUTER ACCESS' },
     ],
   },
   {
     label: '02 TEXTILE & COMPOSITION',
     features: [
-      { n: '01', icon: 'layers', title: '480 GSM LOOPBACK TERRY', body: 'Heavy loopback terry with a dense, structured hand that holds its silhouette through long days in metropolitan transit.', check: 'DENSMETRIC 480G' },
+      { n: '01', icon: 'layers', title: '350 GSM · 80% COTTON, 20% POLYESTER', body: 'Heavyweight 80% cotton, 20% polyester fleece with a dense, structured hand that holds its silhouette through long days in metropolitan transit.', check: 'DENSMETRIC 350G' },
       { n: '02', icon: 'umbrella', title: 'HYDRO-DWR FINISH', body: 'Fluorocarbon-free water-deflect shielding that beads off downpours without coating the cotton in forever chemicals.', check: 'FLUOROCARBON-FREE FINISH' },
-      { n: '03', icon: 'nfc', title: 'PDX VAULT BATCH 03/500', body: 'Each piece is numbered within a limited batch of 500, finished and inspected at the PDX vault before dispatch.', check: 'NUMBERED ARCHIVE PIECE' },
+      { n: '03', icon: 'nfc', title: 'PDX VAULT BATCH 01/50', body: 'Each piece is numbered within a limited batch of 50, finished and inspected at the PDX vault before dispatch.', check: 'NUMBERED ARCHIVE PIECE' },
     ],
   },
   {
@@ -53,8 +53,8 @@ const TABS: { label: string; features: Feature[] }[] = [
   {
     label: '04 EXPEDITION & RETURNS',
     features: [
-      { n: '01', icon: 'truck', title: 'FREE GLOBAL FREIGHT', body: 'Free express shipping on all orders over $150. See the shipping policy for dispatch and transit times.', check: 'TRACKED DELIVERY' },
-      { n: '02', icon: 'layers', title: '30-DAY ARCHIVE RETURN', body: 'Changed your mind? Return within 30 days using the complimentary return label included with every dispatch.', check: 'COMPLIMENTARY RETURN LABEL' },
+      { n: '01', icon: 'truck', title: 'FREE GLOBAL FREIGHT', body: 'Free express shipping on all orders over £150. See the shipping policy for dispatch and transit times.', check: 'TRACKED DELIVERY' },
+      { n: '02', icon: 'layers', title: '7-DAY RETURNS', body: 'Changed your mind? Return within 7 days of placing your order. Refunds go back to your original bank account within 30 days of the return arriving.', check: 'SEE RETURNS POLICY' },
       { n: '03', icon: 'compass', title: 'LIFETIME SEAM PLEDGE', body: 'Every seam is backed by the tectonic repair guarantee — if a seam fails, we repair it.', check: 'TECTONIC REPAIR GUARANTEE' },
     ],
   },
@@ -110,9 +110,9 @@ export function Dossier() {
 }
 
 const PAIRED = [
-  { id: 'ballistic-cargo-pants', badge: 'SYSTEM GEAR', badgeTone: 'bg-[#0a0d0b] text-[#fcfaec]', image: '/assets/product/pair-cargo.jpg', name: 'BALLISTIC CARGO PANTS', price: 195, body: 'Heavyweight 320 GSM Cordura blend with articulated knee accordion ribs.', stock: 'CHECK SIZE OPTIONS', stockTone: 'text-[#4f644f]' },
+  { id: 'ballistic-cargo-pants', badge: 'SYSTEM GEAR', badgeTone: 'bg-[#0a0d0b] text-[#fcfaec]', image: '/assets/product/pair-cargo.jpg', name: 'BALLISTIC CARGO PANTS', price: 195, body: 'Heavyweight Cordura blend with articulated knee accordion ribs.', stock: 'CHECK SIZE OPTIONS', stockTone: 'text-[#4f644f]' },
   { id: 'modular-chest-rig', badge: 'ACCESSORY', badgeTone: 'bg-[#4f644f] text-[#fcfaec]', image: '/assets/product/pair-rig.jpg', name: 'MODULAR CHEST RIG', price: 85, body: 'Weather-sealed Fidlock closure with weather-shielded internal sleeve.', stock: 'CHECK SIZE OPTIONS', stockTone: 'text-[#444845]' },
-  { id: 'river-contour-tee', badge: 'BASE LAYER', badgeTone: 'bg-[#0a0d0b] text-[#fcfaec]', image: '/assets/product/pair-tee.jpg', name: 'RIVER CONTOUR TEE', price: 75, body: '300 GSM combed cotton jersey in raw ecru pigment wash with drop-shoulder cut.', stock: 'CHECK SIZE OPTIONS', stockTone: 'text-[#4f644f]' },
+  { id: 'river-contour-tee', badge: 'BASE LAYER', badgeTone: 'bg-[#0a0d0b] text-[#fcfaec]', image: '/assets/product/pair-tee.jpg', name: 'RIVER CONTOUR TEE', price: 75, body: '350 GSM jersey (80% cotton, 20% polyester) in raw ecru pigment wash with drop-shoulder cut.', stock: 'CHECK SIZE OPTIONS', stockTone: 'text-[#4f644f]' },
 ]
 
 export function PairedEnsemble() {
@@ -138,7 +138,7 @@ export function PairedEnsemble() {
               <div className="p-[16px] flex-1 flex flex-col">
                 <div className="flex items-start justify-between gap-[8px]">
                   <h3 className="font-display font-bold text-[16px] lg:text-[18px] leading-[24px] tracking-[-0.025em] text-[#0a0d0b] uppercase">{p.name}</h3>
-                  <span className="font-display font-bold text-[16px] lg:text-[18px] leading-[24px] text-[#0a0d0b]">${p.price.toFixed(2)}</span>
+                  <span className="font-display font-bold text-[16px] lg:text-[18px] leading-[24px] text-[#0a0d0b]">£{p.price.toFixed(2)}</span>
                 </div>
                 <p className="mt-[4px] font-sans text-[12px] leading-[18px] text-[#444845]">{p.body}</p>
                 <div className="mt-auto pt-[12px] flex items-center justify-between gap-[8px]">
@@ -162,8 +162,8 @@ export function PairedEnsemble() {
 
 export function CorePrinciple() {
   const stats = [
-    ['480', 'GSM DENSITY'],
-    ['100%', 'ORGANIC COTTON'],
+    ['350', 'GSM DENSITY'],
+    ['80/20', 'COTTON / POLYESTER'],
     ['0.00', 'FLUOROCARBONS'],
   ]
   return (
@@ -171,9 +171,9 @@ export function CorePrinciple() {
       <div className="mx-auto max-w-[1216px] flex flex-col lg:flex-row lg:items-center lg:justify-between gap-[24px]">
         <div className="max-w-[640px]">
           <p className={eyebrow}>VOXNARO CORE PRINCIPLE</p>
-          <h2 className={`mt-[4px] ${h2} text-[#fcfaec]`}>BORN FROM CHAOS. MADE TO MOVE.</h2>
+          <h2 className={`mt-[4px] ${h2} text-[#fcfaec]`}>BORN FROM CHAOS. THE VOICE OF A NEW GENERATION.</h2>
           <p className="mt-[4px] font-sans text-[12px] leading-[18px] text-[#dcdacd]">
-            Every garment from Drop 03 is stress-tested along Pacific Northwest river spillways and midnight concrete
+            Every garment from Drop 01 is stress-tested along Pacific Northwest river spillways and midnight concrete
             thoroughfares to guarantee thermal regulation and structural defiance.
           </p>
         </div>

@@ -144,7 +144,7 @@ export default function Auth({ initialMode }: { initialMode?: Mode }) {
           <div className="lg:col-span-5 flex flex-col gap-[20px]">
             <div className="flex items-center gap-[8px]">
               <span className={`${mono9} font-bold h-[18px] px-[6px] flex items-center bg-[#0a0d0b] text-[#fcfaec]`}>
-                URBAN CURRENT 03
+                COLLECTION 01
               </span>
               <span className={`${mono9} text-[#444845]`}>LIVE IDENTITY</span>
             </div>

@@ -10,7 +10,7 @@ const mono9 = 'font-mono text-[9px] leading-[12px] tracking-[0.72px] uppercase'
 const mono11 = 'font-mono text-[11px] leading-[14px] tracking-[0.66px] uppercase'
 
 const fmt = (cents: number | null | undefined, currency: string | null) =>
-  new Intl.NumberFormat('en-US', { style: 'currency', currency: (currency ?? 'usd').toUpperCase() }).format((cents ?? 0) / 100)
+  new Intl.NumberFormat('en-GB', { style: 'currency', currency: (currency ?? 'gbp').toUpperCase() }).format((cents ?? 0) / 100)
 
 type State =
   | { kind: 'loading' }

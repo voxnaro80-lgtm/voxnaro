@@ -17,7 +17,7 @@ export default function StreetMeetsNature() {
       <div className="relative max-w-[1280px] mx-auto h-full px-[32px] pt-[113px]">
         <div className="w-[576px] flex flex-col">
           <p className="pt-[7px] font-mono text-[11px] leading-[14px] tracking-[0.88px] text-[#d2e9ce] uppercase">
-            CONCEPT 03 // VISUAL ESSAY • 45°28'N 09°11'E
+            COLLECTION 01 // VISUAL ESSAY • 45°28'N 09°11'E
           </p>
           <h2 className="mt-[16px] font-display font-bold text-[48px] leading-[61.5px] tracking-[-1.2px] uppercase">
             <span className="block text-[#fcfaec]">FOLLOW YOUR</span>

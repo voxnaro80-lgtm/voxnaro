@@ -21,21 +21,21 @@ export type ShopItem = {
 
 export const CATALOG: ShopItem[] = [
   {
-    id: 'c-03-kinetic-hoodie', sku: 'C03-HD-01', name: 'C-03 KINETIC HOODIE', trait: 'HEAVY FLEECE', price: 165,
-    note: 'READY TO DISPATCH', overlay: '480 GSM // ASPHALT BLACK', image: '/assets/img/50325edd8590.jpg',
+    id: 'c-03-kinetic-hoodie', sku: 'C03-HD-01', name: 'C-01 KINETIC HOODIE', trait: 'HEAVY FLEECE', price: 165,
+    note: 'READY TO DISPATCH', overlay: '350 GSM // ASPHALT BLACK', image: '/assets/img/50325edd8590.jpg',
     badges: [{ label: 'NEW DROP', tone: 'dark' }, { label: 'BESTSELLER', tone: 'light' }],
     category: 'HOODIES', pigment: 'ASPH', status: 'READY',
   },
   {
     id: 'river-contour-relaxed-tee', sku: 'C03-TEE-04', name: 'RIVER CONTOUR RELAXED TEE', trait: 'STONE SAND', price: 75,
-    note: 'ECO-COTTON', overlay: 'STONE SAND // FLUVIAL PRINT', image: '/assets/img/b2bc980bb053.jpg',
-    badges: [{ label: 'ORGANIC 280 GSM', tone: 'moss' }],
+    note: '80% COTTON', overlay: 'STONE SAND // FLUVIAL PRINT', image: '/assets/img/b2bc980bb053.jpg',
+    badges: [{ label: '350 GSM COTTON-POLY', tone: 'moss' }],
     category: 'TEES', pigment: 'STONE', status: 'READY',
   },
   {
     id: 'chaos-thermal-mockneck', sku: 'C03-MKN-08', name: 'CHAOS THERMAL MOCKNECK', trait: 'WAFFLE KNIT', price: 140,
-    note: 'LIMITED ALLOCATION', noteTone: 'alert', overlay: 'DEEP MOSS // 420 GSM THERMAL', image: '/assets/img/33f5b73d8c71.jpg',
-    badges: [{ label: '420 GSM THERMAL', tone: 'moss' }],
+    note: 'LIMITED ALLOCATION', noteTone: 'alert', overlay: 'DEEP MOSS // 350 GSM', image: '/assets/img/33f5b73d8c71.jpg',
+    badges: [{ label: '350 GSM', tone: 'moss' }],
     category: 'TEES', pigment: 'MOSS', status: 'LIMITED',
   },
   {
@@ -58,7 +58,7 @@ export const CATALOG: ShopItem[] = [
   },
   {
     id: 'archive-oversized-crewneck', sku: 'C03-CRW-03', name: 'ARCHIVE OVERSIZED CREWNECK', trait: 'DISTRESSED FINISH', price: 130,
-    note: 'BOXY FIT', overlay: 'WASHED RUST // 460 GSM', image: '/assets/img/66ea0b98ddc4.jpg',
+    note: 'BOXY FIT', overlay: 'WASHED RUST // 350 GSM', image: '/assets/img/66ea0b98ddc4.jpg',
     badges: [{ label: 'ARCHIVE WASH', tone: 'dark' }],
     category: 'TEES', pigment: 'RUST', status: 'LIMITED',
   },
@@ -70,7 +70,7 @@ export const CATALOG: ShopItem[] = [
   },
   {
     id: 'heavyweight-tee-soundwave', sku: 'C03-TEE-11', name: "HEAVYWEIGHT TEE 'SOUNDWAVE'", trait: 'HIGH DENSITY SCREEN', price: 80,
-    note: 'LIMITED RUN', overlay: 'OFF-WHITE // 320 GSM COMBED', image: '/assets/img/4a816096b15f.jpg',
+    note: 'LIMITED RUN', overlay: 'OFF-WHITE // 350 GSM', image: '/assets/img/4a816096b15f.jpg',
     badges: [{ label: 'SOUND ARCHIVE', tone: 'peach' }],
     category: 'TEES', pigment: 'STONE', status: 'MTO',
   },
@@ -96,7 +96,7 @@ export const PIGMENTS: { key: Pigment; hex: string }[] = [
   { key: 'RUST', hex: '#b5643f' },
 ]
 
-export const SPECS = ['480 GSM THERMAL KNIT', 'HYDRO-REPELLENT (20,000MM)', 'BALLISTIC CORDURA 1000D', 'RAW EDGE RIBBING']
+export const SPECS = ['350 GSM · 80% COTTON, 20% POLYESTER', 'HYDRO-REPELLENT (20,000MM)', 'BALLISTIC CORDURA 1000D', 'RAW EDGE RIBBING']
 
 export const STATUSES: { key: Status; label: string }[] = [
   { key: 'READY', label: 'READY TO SHIP (38)' },

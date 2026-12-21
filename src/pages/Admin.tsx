@@ -34,7 +34,7 @@ export default function Admin() {
       rows
         .filter((r) => r.status.tone === 'crit' || r.status.tone === 'critSolid')
         .sort((a, b) => b.onHand - a.onHand)
-        .map((r) => ({ name: r.id === 'c03-hd-01' ? 'C-03 Kinetic Hoodie (Asphalt)' : r.id === 'c03-crg-20' ? 'Ballistic Cargo (Concrete)' : r.name, left: r.onHand })),
+        .map((r) => ({ name: r.id === 'c03-hd-01' ? 'C-01 Kinetic Hoodie (Asphalt)' : r.id === 'c03-crg-20' ? 'Ballistic Cargo (Concrete)' : r.name, left: r.onHand })),
     [rows],
   )
 
@@ -62,7 +62,7 @@ export default function Admin() {
     a.download = 'voxnara-drop03-manifest.csv'
     a.click()
     URL.revokeObjectURL(a.href)
-    log('Exported Drop 03 inventory manifest (CSV).')
+    log('Exported Drop 01 inventory manifest (CSV).')
   }
 
   return (
@@ -77,13 +77,13 @@ export default function Admin() {
           <div className="pt-[24px] pb-[16px] flex flex-col xl:flex-row xl:items-end xl:justify-between gap-[20px]">
             <div className="max-w-[460px]">
               <p className={`${mono10} md:text-[11px] text-[#444845]`}>
-                ARCHIVE DIRECTIVE 03 / SYSTEM MATRIX / <b className="text-[#0a0d0b]">LIVE TELEMETRY</b>
+                ARCHIVE DIRECTIVE 01 / SYSTEM MATRIX / <b className="text-[#0a0d0b]">LIVE TELEMETRY</b>
               </p>
               <h1 className="mt-[4px] font-display font-bold text-[26px] leading-[32px] md:text-[32px] md:leading-[40px] tracking-[-0.025em] uppercase">
                 INVENTORY MATRIX // STOCK VELOCITY
               </h1>
               <p className="mt-[8px] font-sans text-[13px] md:text-[14px] leading-[20px] text-[#444845]">
-                Drop 03: Urban Current Allocations, Regional Warehouse Depletion, and Real-Time Replenishment Triggers.
+                Drop 01: Urban Current Allocations, Regional Warehouse Depletion, and Real-Time Replenishment Triggers.
               </p>
             </div>
             <div className="flex flex-col items-start xl:items-end gap-[8px] xl:w-[437px]">

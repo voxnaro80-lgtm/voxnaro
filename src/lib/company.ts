@@ -6,15 +6,15 @@
 export const COMPANY = {
   legalName: 'VOXNARO LTD',
   brand: 'VOXNARO',
-  director: 'Aaron Gleison Rebelo',
-  email: 'russferns95@gmail.com',
+  director: 'Aaron Rebelo',
+  email: 'info@voxnaro.co.uk',
   country: 'England and Wales',
   /** Companies House registration number, e.g. '12345678'. */
   number: '',
   /** Registered office address, one line, e.g. '1 Example Street, London, EC1A 1AA, United Kingdom'. */
   registeredOffice: '',
   /** Postal address customers can write to (required for UK online sellers). */
-  address: '10 Tudor Road, Southall, UB1 1NX, United Kingdom',
+  address: 'Unit 2, Parkway Point, Parkway Trading Estate, Hounslow TW5 9QA',
   /** Customer phone number, optional, e.g. '+44 20 1234 5678'. */
   phone: '',
   /** Where customers send returns. Leave empty to say "we email you the address/label". */

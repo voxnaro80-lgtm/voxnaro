@@ -9,9 +9,9 @@ const imgArrow = "/assets/4d006f290a1d55be.svg";
 type Category = { title: string; styles: string; badge: string; kicker: string; spec: string; image: string }
 
 const categories: Category[] = [
-  { title: 'T-SHIRTS', styles: '14 STYLES', badge: 'bg-[#4f644f]', kicker: 'CURRENT GRAPH TEES & BOX CUTS', spec: '280 GSM • RAW SEAM CONSTRUCTION', image: imgTees },
-  { title: 'HOODIES', styles: '09 STYLES', badge: 'bg-[#411400]', kicker: 'SOUNDWAVE & ASPHALT FLEECE', spec: '480 GSM THERMAL FLEECE • DOUBLE-LINED', image: imgHoodies },
-  { title: 'SWEATSHIRTS', styles: '08 STYLES', badge: 'bg-[#4f644f]', kicker: 'RIVER CONTOUR FRENCH TERRY', spec: '420 GSM FRENCH TERRY • RIB REINFORCED', image: imgSweats },
+  { title: 'T-SHIRTS', styles: '14 STYLES', badge: 'bg-[#4f644f]', kicker: 'CURRENT GRAPH TEES & BOX CUTS', spec: '350 GSM • 80% COTTON, 20% POLYESTER', image: imgTees },
+  { title: 'HOODIES', styles: '09 STYLES', badge: 'bg-[#411400]', kicker: 'SOUNDWAVE & ASPHALT FLEECE', spec: '350 GSM • 80% COTTON, 20% POLYESTER', image: imgHoodies },
+  { title: 'SWEATSHIRTS', styles: '08 STYLES', badge: 'bg-[#4f644f]', kicker: 'RIVER CONTOUR FRENCH TERRY', spec: '350 GSM • 80% COTTON, 20% POLYESTER', image: imgSweats },
 ]
 
 export default function ShopByCategory() {
@@ -20,12 +20,8 @@ export default function ShopByCategory() {
       <div className="mx-auto max-w-[1440px] px-[32px] flex flex-col gap-[16px]">
         <div className="border-b border-[#dcdacd] flex items-end justify-between gap-[16px] pb-[25px]">
           <div className="flex flex-col gap-[3px] pt-[9px] uppercase">
-            <p className="font-mono font-medium text-[#747875] text-[9px] leading-[12px] tracking-[0.9px]">TAXONOMY 03</p>
-            <h2 className="font-display font-semibold text-[#0a0d0b] text-[32px] leading-[38px] tracking-[-0.8px] whitespace-nowrap">SHOP BY CATEGORY</h2>
+            <h2 className="font-display font-semibold text-[#0a0d0b] text-[32px] leading-[38px] tracking-[-0.8px] whitespace-nowrap">CHOOSE YOUR PICK</h2>
           </div>
-          <p className="font-mono font-medium text-[#444845] text-[11px] leading-[14px] tracking-[0.55px] uppercase text-right">
-            SYSTEMATIC ARCHETYPES / ENGINEERED CUTS
-          </p>
         </div>
         <div className="grid grid-cols-3 gap-[24px]">
           {categories.map((c) => (

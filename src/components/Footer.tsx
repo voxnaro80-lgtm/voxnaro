@@ -58,18 +58,15 @@ function DesktopFooter() {
         <div className="flex justify-between h-[262px]">
           <div className="w-[438px] flex flex-col">
             <div className="flex items-center gap-[8px] h-[30px]">
-              <Link
-                to={ROUTES.home}
-                className="font-display font-bold text-[#fcfaec] text-[24px] tracking-[-0.6px] uppercase leading-[30px]"
-              >
-                VOXNARO
+              <Link to={ROUTES.home} aria-label="VOXNARO home" className="flex items-center">
+                <img loading="lazy" src="/assets/brand/logo-wordmark-light.png" alt="VOXNARO" width={686} height={133} className="block h-[26px] w-auto" />
               </Link>
               <span className="h-[16px] px-[4px] flex items-center bg-[#f0eee1] text-[#0a0d0b] font-mono font-bold text-[9px] tracking-[0.72px] uppercase leading-[12px]">
-                CONCEPT 03
+                COLLECTION 01
               </span>
             </div>
             <p className="mt-[16px] font-mono font-medium text-[#dcdacd] text-[11px] tracking-[0.55px] uppercase leading-[14px]">
-              BORN FROM CHAOS. MADE TO MOVE.
+              BORN FROM CHAOS. THE VOICE OF A NEW GENERATION.
             </p>
             <div className="mt-[16px] flex items-center gap-[4px] h-[48px]">
               {BARS.map(([h, c], i) => (
@@ -125,7 +122,7 @@ function DesktopFooter() {
             <Link to={ROUTES.returns} className="underline hover:text-white">RETURNS</Link>
             <Link to={ROUTES.contact} className="underline hover:text-white">CONTACT</Link>
           </p>
-          <p className={`${mono9} text-[#dcdacd]`}>DESIGNED UNDER CONCEPT 03 // METROPOLITAN FLUVIAL SPECIFICATION</p>
+          <p className={`${mono9} text-[#dcdacd]`}>DESIGNED UNDER COLLECTION 01 // METROPOLITAN FLUVIAL SPECIFICATION</p>
         </div>
       </div>
     </footer>
@@ -147,8 +144,8 @@ function MobileFooter() {
       {/* 1:1294 brand metadata header */}
       <div className="h-[40px] flex items-start justify-between gap-[12px]">
         <div>
-          <Link to={ROUTES.home} className="font-display font-bold text-[20px] leading-[24px] tracking-[-1px] uppercase">
-            VOXNARO
+          <Link to={ROUTES.home} aria-label="VOXNARO home" className="inline-flex items-center h-[24px]">
+            <img loading="lazy" src="/assets/brand/logo-wordmark-dark.png" alt="VOXNARO" width={686} height={133} className="block h-[20px] w-auto" />
           </Link>
           <p className={`${m9} text-[#444845]`}>ARCHITECTURAL METROPOLITAN WEAR</p>
         </div>
@@ -195,7 +192,7 @@ function MobileFooter() {
 
       {/* 1:1319 region & currency */}
       <div className="mt-[16px] h-[32px] flex items-end justify-between">
-        <p className={m9}>Prices in USD</p>
+        <p className={m9}>Prices in GBP</p>
         <span className={`${m9} text-[#444845] flex items-center gap-[4px] mb-[8px]`}>
           <span className="size-[8px] rounded-full bg-[#d2e9ce]" />
           SSL SECURED 256-BIT

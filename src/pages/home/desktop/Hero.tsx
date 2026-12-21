@@ -6,13 +6,12 @@ const imgPlus = "/assets/995237a83f575df0.svg";
 const imgArrowDownRight = "/assets/2b79cd16aa00970e.svg";
 const imgWave = "/assets/08aec6a9339b34da.svg";
 const imgCheck = "/assets/0e15928f0e4d99d1.svg";
-const imgDrop = "/assets/3f3d1f1732033b7d.svg";
 const imgStar = "/assets/3c4102d3942c7103.svg";
 
 const specs = [
-  { icon: imgCheck, label: '100% HEAVYWEIGHT ORGANIC 480GSM COTTON' },
-  { icon: imgDrop, label: 'WATER-REPELLENT MEMBRANE' },
-  { icon: imgStar, label: 'LIMITED RUN 500 UNITS' },
+  { icon: imgCheck, label: '350 GSM' },
+  { icon: imgCheck, label: '80% COTTON, 20% POLYESTER' },
+  { icon: imgStar, label: 'LIMITED RUN 50 UNITS' },
 ]
 
 export default function Hero() {
@@ -24,7 +23,7 @@ export default function Hero() {
           <div className="flex gap-[4px] items-center">
             <div className="bg-[#411400] size-[10px]" />
             <p className="font-mono font-bold text-[#411400] text-[11px] leading-[14px] tracking-[1.1px] uppercase whitespace-nowrap">
-              COLLECTION 03 // URBAN CURRENT
+              COLLECTION 01 // URBAN CURRENT
             </p>
           </div>
           <h1 className="pt-[16px] font-display font-bold text-[#0a0d0b] text-[56px] leading-[58px] tracking-[-2.8px] xl:text-[72px] xl:leading-[72px] xl:tracking-[-3.6px] uppercase">
@@ -35,7 +34,7 @@ export default function Hero() {
           <div className="pt-[16px] w-full">
             <div className="bg-[#ebe8db] border-l-2 border-[#0a0d0b] flex flex-col gap-[4px] pl-[10px] pr-[8px] py-[8px] w-full">
               <p className="font-mono font-semibold text-[#0a0d0b] text-[11px] leading-[14px] tracking-[0.55px] uppercase">
-                BORN FROM CHAOS. MADE TO MOVE.
+                BORN FROM CHAOS. THE VOICE OF A NEW GENERATION.
               </p>
               <p className="font-sans font-normal text-[#444845] text-[14px] leading-[21px]">
                 Metropolitan pavement colliding with fluvial geomorphology. Tectonic garments engineered for unpredictable urban density.
@@ -96,7 +95,7 @@ export default function Hero() {
           >
             <span className="bg-[#411400] rounded-full size-[8px]" />
             <span className="font-mono font-bold text-[#0a0d0b] text-[9px] leading-[12px] tracking-[0.45px] uppercase whitespace-nowrap">
-              C-03 HOODIE • $165
+              C-01 HOODIE • £165
             </span>
             <img loading="lazy" decoding="async" alt="" className="block h-[14px] w-[14.02px]" src={imgPlus} />
           </Link>

@@ -9,12 +9,12 @@
 // It must stay dependency-free and use only erasable TypeScript (no enums, no imports).
 // All amounts are in the smallest currency unit (cents).
 
-export const CURRENCY = 'usd'
+export const CURRENCY = 'gbp'
 
 export type Product = { name: string; price: number }
 
 export const PRODUCTS: Record<string, Product> = {
-  'c03-kinetic-hoodie': { name: 'C-03 KINETIC HOODIE', price: 16500 },
+  'c03-kinetic-hoodie': { name: 'C-01 KINETIC HOODIE', price: 16500 },
   'river-contour-relaxed-tee': { name: 'RIVER CONTOUR RELAXED TEE', price: 7500 },
   'chaos-thermal-mockneck': { name: 'CHAOS THERMAL MOCKNECK', price: 14000 },
   'ballistic-cargo-pant': { name: 'BALLISTIC CARGO PANT', price: 19500 },
@@ -57,7 +57,7 @@ export const SHIPPING: Record<ShippingId, ShippingOption> = {
   express: { label: 'URBAN EXPRESS (PRIORITY DISPATCH)', amount: 1500, collectAddress: true },
 }
 
-// Site-wide promise (announcement bar, product page, bag): free express shipping on orders over $150.
+// Site-wide promise (announcement bar, product page, bag): free express shipping on orders over £150.
 export const FREE_SHIPPING_THRESHOLD = 15000
 
 export const isShippingId =(v: unknown): v is ShippingId => typeof v === 'string' && Object.prototype.hasOwnProperty.call(SHIPPING, v)
@@ -72,13 +72,13 @@ export const BUNDLES: { id: string; label: string; productIds: string[]; amountO
   },
   {
     id: 'kinetic-look',
-    label: 'C-03 Kinetic Look Bundle',
+    label: 'C-01 Kinetic Look Bundle',
     productIds: ['c03-kinetic-hoodie', 'ballistic-cargo-pant', 'modular-chest-rig', 'river-contour-relaxed-tee'],
     amountOff: 4000,
   },
 ]
 
-// Bag-level offer shown on the Dispatch Bag: 3 or more different pieces take $30 off.
+// Bag-level offer shown on the Dispatch Bag: 3 or more different pieces take £30 off.
 export const MULTI_PIECE = { label: 'Bundle Discount (Urban Current)', minLines: 3, amountOff: 3000 }
 
 export const MAX_QTY_PER_LINE = 10

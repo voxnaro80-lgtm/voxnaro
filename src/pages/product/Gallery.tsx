@@ -18,7 +18,7 @@ function Slot({ view, zoom = false }: { view: GalleryView; zoom?: boolean }) {
   return (
     <img fetchPriority="high" decoding="async"
       src={view.src}
-      alt={`C-03 Kinetic Hoodie — ${view.label}`}
+      alt={`C-01 Kinetic Hoodie — ${view.label}`}
       className={`block h-full w-full object-cover transition-transform duration-500 ${zoom ? 'scale-[1.6] cursor-zoom-out' : ''}`}
     />
   )
@@ -27,8 +27,8 @@ function Slot({ view, zoom = false }: { view: GalleryView; zoom?: boolean }) {
 function Badges() {
   return (
     <div className="absolute left-[16px] top-[16px] flex flex-col items-start gap-[4px] pointer-events-none">
-      <span className={`${mono9} font-bold h-[16px] px-[4px] flex items-center bg-[#0a0d0b] text-[#fcfaec]`}>SPECIMEN 03 // ARCHIVE</span>
-      <span className={`${mono9} font-medium h-[16px] px-[4px] flex items-center bg-[#ebe8db] text-[#0a0d0b]`}>METRIC: 480 GSM</span>
+      <span className={`${mono9} font-bold h-[16px] px-[4px] flex items-center bg-[#0a0d0b] text-[#fcfaec]`}>SPECIMEN 01 // ARCHIVE</span>
+      <span className={`${mono9} font-medium h-[16px] px-[4px] flex items-center bg-[#ebe8db] text-[#0a0d0b]`}>METRIC: 350 GSM</span>
     </div>
   )
 }
@@ -160,7 +160,7 @@ export default function Gallery({ active, onActive, overlay }: { active: number;
           <IconGraphicEq size={24} />
           DENSMETRIC 480G
         </span>
-        <span className={`${mono9} text-[#444845]`}>PDX VAULT BATCH: 03/500</span>
+        <span className={`${mono9} text-[#444845]`}>PDX VAULT BATCH: 01/50</span>
       </div>
     </div>
   )

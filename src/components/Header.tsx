@@ -15,8 +15,7 @@ const imgBagM = '/assets/2a436b56d6800ec7.svg'
 
 const NAV = [
   { label: 'SHOP', to: ROUTES.shop, end: true },
-  { label: 'NEW ARRIVALS', to: '/#new-arrivals', end: false },
-  { label: 'COLLECTIONS', to: '/#collections', end: false },
+  { label: 'COLLECTIONS', to: '/#categories', end: false },
   { label: 'ABOUT', to: ROUTES.about, end: true },
 ]
 
@@ -46,7 +45,7 @@ export default function Header({ onOpenMenu }: { onOpenMenu: () => void }) {
       <header className="lg:hidden fixed inset-x-0 top-0 z-40 flex flex-col backdrop-blur-[24px] bg-[#fcfaeccc] shadow-[0px_1px_8px_0px_#0000000a]">
         <div className="bg-[#202321] flex items-center justify-between gap-[8px] px-[16px] py-[4px] overflow-hidden">
           <p className="font-mono font-medium text-[#fcfaec] text-[9px] tracking-[0.9px] uppercase leading-[12px] whitespace-nowrap truncate">
-            GLOBAL TRANSIT / SS-24 DROP 03
+            UK DISPATCH / COLLECTION 01
           </p>
           <p className="font-mono font-medium text-[#ffb596] text-[9px] tracking-[0.9px] uppercase leading-[12px] whitespace-nowrap shrink-0">
             [COORD 40.7128° N]
@@ -62,11 +61,8 @@ export default function Header({ onOpenMenu }: { onOpenMenu: () => void }) {
             >
               <img alt="" src={imgMenu} className="block h-[24px] w-[24.02px]" />
             </button>
-            <Link
-              to={ROUTES.home}
-              className="font-display font-bold text-[#0a0d0b] text-[24px] tracking-[-1.2px] uppercase leading-[30px] whitespace-nowrap"
-            >
-              VOXNARO
+            <Link to={ROUTES.home} aria-label="VOXNARO home" className="flex items-center">
+              <img src="/assets/brand/logo-wordmark-dark.png" alt="VOXNARO" width={686} height={133} className="block h-[22px] w-auto" />
             </Link>
           </div>
           <div className="flex gap-[4px] items-center">
@@ -112,24 +108,18 @@ export default function Header({ onOpenMenu }: { onOpenMenu: () => void }) {
           <div className="flex gap-[8px] items-center min-w-0">
             <span className="bg-[#ffb596] rounded-[9999px] shrink-0 size-[6px]" />
             <p className="font-mono font-medium text-[#e5e3d6] text-[9px] tracking-[0.9px] uppercase leading-[12px] whitespace-nowrap truncate">
-              {'NEW DROP: URBAN CURRENT 03 // FREE EXPRESS SHIPPING WORLDWIDE ON ORDERS OVER $150 // BORN FROM CHAOS.'}
+              {'NEW DROP: COLLECTION 01 // FREE SHIPPING ACROSS THE UK // BORN FROM CHAOS.'}
             </p>
           </div>
           <div className="flex gap-[16px] items-center shrink-0 font-mono font-medium text-[9px] tracking-[0.9px] uppercase leading-[12px] whitespace-nowrap">
             <span className="text-[#dcdacd]">DISPATCH STATUS: ACTIVE</span>
-            <span className="text-[#747875]">|</span>
-            <span className="text-[#dcdacd]">GLOBAL EXPEDITION</span>
           </div>
         </div>
         <div className="backdrop-blur-[24px] bg-[#fcfaece6] flex flex-col h-[80px] justify-center px-[32px] shadow-[0px_1px_8px_0px_#0000000a]">
           <div className="flex gap-[24px] items-center max-w-[1440px] w-full mx-auto">
             <div className="flex gap-[40px] items-center shrink-0">
-              <Link to={ROUTES.home} className="flex gap-[8px] items-center">
-                {/* "VOXNARO Brand Mark" slot (1:717) is empty in the design; keeps its width at xl */}
-                <span className="hidden xl:block h-[32px] w-[186.95px]" aria-hidden />
-                <span className="font-display font-semibold text-[#1c1c14] text-[18px] tracking-[-0.45px] uppercase leading-[24px] whitespace-nowrap">
-                  VOXNARO
-                </span>
+              <Link to={ROUTES.home} aria-label="VOXNARO home" className="flex items-center">
+                <img src="/assets/brand/logo-wordmark-dark.png" alt="VOXNARO" width={686} height={133} className="block h-[26px] xl:h-[30px] w-auto" />
               </Link>
               <nav className="flex gap-[16px] items-center" aria-label="Primary">
                 {NAV.map((n) => (
@@ -163,12 +153,12 @@ export default function Header({ onOpenMenu }: { onOpenMenu: () => void }) {
                 <img alt="" src={imgSearch} className="block size-[15px]" />
               </span>
               <span className="pointer-events-none absolute right-[8px] top-[6px] bg-[#ebe8db] px-[4px] py-[2px] font-mono font-medium text-[#444845] text-[9px] tracking-[0.72px] uppercase leading-[12px] whitespace-nowrap">
-                DROP 03
+                DROP 01
               </span>
             </form>
 
             <div className="flex gap-[16px] items-center shrink-0 ml-auto">
-              <span className="font-mono text-[11px]">USD</span>
+              <span className="font-mono text-[11px]">GBP</span>
               <button
                 type="button"
                 onClick={open}

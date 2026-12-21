@@ -17,7 +17,7 @@ const LINKS = [
 ]
 
 const COLLECTIONS = [
-  { name: 'URBAN CURRENT 03', tag: 'LIVE', dot: 'bg-[#ffb596]' },
+  { name: 'COLLECTION 01', tag: 'LIVE', dot: 'bg-[#ffb596]' },
   { name: 'RIVER CONTOUR', tag: 'SS-24', dot: 'bg-[#4f644f]' },
   { name: 'ASPHALT CORE', tag: 'CORE', dot: 'bg-[#747875]' },
 ]
@@ -78,8 +78,8 @@ export default function MobileMenu({ open, onClose }: { open: boolean; onClose: 
         >
           ←
         </button>
-        <h1 className="font-display font-bold text-[#0a0d0b] text-[24px] tracking-[-1.2px] uppercase leading-[24px]">
-          VOXNARO
+        <h1 className="flex items-center">
+          <img src="/assets/brand/logo-wordmark-dark.png" alt="VOXNARO" width={686} height={133} className="block h-[22px] w-auto" />
         </h1>
       </div>
 
@@ -150,7 +150,7 @@ export default function MobileMenu({ open, onClose }: { open: boolean; onClose: 
             <span className="flex items-center gap-[8px]">
               NEW IN
               <span className="bg-[#411400] text-[#ffdbcd] px-[6px] py-[2px] font-mono font-bold text-[9px] tracking-[0.72px] leading-[12px]">
-                DROP 03
+                DROP 01
               </span>
             </span>
             <span className="font-mono text-[16px] text-[#444845]">›</span>
@@ -211,7 +211,7 @@ export default function MobileMenu({ open, onClose }: { open: boolean; onClose: 
               </span>
               <span className="flex flex-col">
                 <span className={`${label} text-[#ffb596]`}>NOW STREAMING</span>
-                <span className={`${label} text-[#e5e3d6]`}>URBAN CURRENT // FIELD REC. 03</span>
+                <span className={`${label} text-[#e5e3d6]`}>URBAN CURRENT // FIELD REC. 01</span>
               </span>
             </Link>
           </div>
@@ -262,7 +262,7 @@ export default function MobileMenu({ open, onClose }: { open: boolean; onClose: 
           <div className="flex justify-between">
             <span className={`${label} text-[#747875]`}>40.7128° N</span>
             <Link to={ROUTES.about} className={`${label} text-[#ffb596]`}>
-              GLOBAL EXPEDITION →
+              OUR STORY →
             </Link>
           </div>
         </div>

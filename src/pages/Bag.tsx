@@ -16,7 +16,7 @@ const FREE_FREIGHT = FREE_SHIPPING_THRESHOLD / 100
 
 // Per-garment details shown on this screen (keyed by catalog product id).
 const DETAILS: Record<string, { sku: string; tag: string; tagTone: string; image: string }> = {
-  'c03-kinetic-hoodie': { sku: 'C-03-HOOD', tag: 'C-03', tagTone: 'bg-[#0a0d0b]', image: '/assets/product/bag-hoodie.jpg' },
+  'c03-kinetic-hoodie': { sku: 'C-01-HOOD', tag: 'C-01', tagTone: 'bg-[#0a0d0b]', image: '/assets/product/bag-hoodie.jpg' },
   'river-contour-relaxed-tee': { sku: 'RIV-TEE-01', tag: 'RIV-01', tagTone: 'bg-[#0a0d0b]', image: '/assets/product/bag-tee.jpg' },
   'ballistic-cargo-pant': { sku: 'BLS-CRG-20', tag: 'CRG-20', tagTone: 'bg-[#0a0d0b]', image: '/assets/product/bag-cargo.jpg' },
 }
@@ -198,7 +198,7 @@ export default function Bag() {
                   {unlocked ? 'FREE GLOBAL EXPEDITION UNLOCKED!' : `${money(FREE_FREIGHT - subtotal)} AWAY FROM FREE EXPEDITION`}
                 </p>
                 <span className={`${mono8} lg:text-[9px] text-[#444845]`}>
-                  {unlocked ? 'THRESHOLD REACHED: $150.00+ QUALIFIED' : 'THRESHOLD: $150.00'}
+                  {unlocked ? 'THRESHOLD REACHED: £150.00+ QUALIFIED' : 'THRESHOLD: £150.00'}
                 </span>
               </div>
               <div className="h-[8px] bg-[#ebe8db]">
@@ -206,7 +206,7 @@ export default function Bag() {
               </div>
               <div className={`${mono8} flex justify-between text-[#444845]`}>
                 <span>TRANSIT TIER: {unlocked ? 'AIR PRIORITY' : 'STANDARD'}</span>
-                <span>{money(subtotal)} OF $150.00 GOAL</span>
+                <span>{money(subtotal)} OF £150.00 GOAL</span>
               </div>
             </div>
 
@@ -346,7 +346,7 @@ export default function Bag() {
                 ))}
                 <Row
                   label={route === 'express' ? 'Priority delivery' : 'Standard delivery'}
-                  value={freight ? money(freight) : 'FREE ($0.00)'}
+                  value={freight ? money(freight) : 'FREE (£0.00)'}
                   tone={freight ? 'text-[#0a0d0b]' : 'text-[#4f644f]'}
                   valueClass="font-medium"
                 />
@@ -359,7 +359,7 @@ export default function Bag() {
                     <dt className="font-display font-bold text-[18px] leading-[24px] tracking-[-0.025em] text-[#0a0d0b] uppercase">ESTIMATED TOTAL</dt>
                     <dd className="font-display font-bold text-[26px] leading-[30px] tracking-[-0.025em] text-[#0a0d0b]">{total === null ? 'Review bag' : money(total)}</dd>
                   </div>
-                  <p className={`${mono8} text-[#444845]`}>CURRENCY LOCKED: USD</p>
+                  <p className={`${mono8} text-[#444845]`}>CURRENCY LOCKED: GBP</p>
                 </div>
               </dl>
 
@@ -389,7 +389,7 @@ export default function Bag() {
                 {[
                   { i: <IconLock size={16} />, t: '256-BIT SSL ENCRYPTION', d: 'Bank-grade vault checkout protocol.' },
                   { i: svg(<path d="M7 19l-3-5 3-5M17 5l3 5-3 5M9 4h6l-3 5zM12 20l-3-5h6z" />), t: 'CARBON-NEUTRAL GUARANTEE', d: '100% biodegradable ballistic parchment packaging.' },
-                  { i: svg(<path d="M4 12a8 8 0 0 1 14-5.3M20 4v4h-4M20 12a8 8 0 0 1-14 5.3M4 20v-4h4M9 12l2 2 4-4" />), t: '30-DAY EFFORTLESS RETURNS', d: 'Pre-printed dispatch label included in every parcel.' },
+                  { i: svg(<path d="M4 12a8 8 0 0 1 14-5.3M20 4v4h-4M20 12a8 8 0 0 1-14 5.3M4 20v-4h4M9 12l2 2 4-4" />), t: '7-DAY RETURNS', d: 'Return within 7 days of ordering. Refunds within 30 days of the return arriving.' },
                 ].map((r) => (
                   <li key={r.t} className="flex items-start gap-[8px] text-[#0a0d0b]">
                     <span className="pt-[2px]">{r.i}</span>
@@ -411,7 +411,7 @@ export default function Bag() {
             <div className="relative overflow-hidden bg-[#ebe8db] p-[16px] flex flex-col gap-[8px]">
               <span aria-hidden className="absolute -right-[16px] -bottom-[40px] size-[144px] rounded-full border border-[#0a0d0b]/10 shadow-[0_0_0_12px_rgba(235,232,219,1),0_0_0_13px_rgba(10,13,11,0.08),0_0_0_26px_rgba(235,232,219,1),0_0_0_27px_rgba(10,13,11,0.06)]" />
               <div className="relative flex items-center justify-between">
-                <p className={`${mono8} font-bold text-[#0a0d0b]`}>DROP 03 // ARCHIVE PAIRING</p>
+                <p className={`${mono8} font-bold text-[#0a0d0b]`}>DROP 01 // ARCHIVE PAIRING</p>
                 {svg(<><circle cx="12" cy="12" r="9" /><path d="M15.5 8.5l-2 5-5 2 2-5z" /></>)}
               </div>
               <p className="relative font-sans text-[12px] leading-[18px] text-[#0a0d0b] max-w-[352px]">
@@ -424,7 +424,7 @@ export default function Bag() {
                 }
                 className={`${mono8} font-bold relative self-start h-[20px] px-[8px] bg-[#0a0d0b] text-[#fcfaec] hover:bg-[#202321]`}
               >
-                {cart.items.some((i) => i.productId === 'fluvial-waist-pack') ? '✓ PACK ADDED' : '+ ADD PACK ($45.00)'}
+                {cart.items.some((i) => i.productId === 'fluvial-waist-pack') ? '✓ PACK ADDED' : '+ ADD PACK (£45.00)'}
               </button>
               {packProblem && <p role="alert" className="relative text-sm text-[#93000a]">{packProblem}</p>}
             </div>

@@ -10,9 +10,9 @@ import { ROUTES } from '../lib/routes'
 export type LegalPageId = 'shipping' | 'returns' | 'terms' | 'privacy' | 'contact'
 
 const mono9 = 'font-mono text-[9px] leading-[12px] tracking-[0.72px] uppercase'
-const usd = (cents: number) => `$${(cents / 100).toFixed(2)}`
-const FREE_OVER = usd(FREE_SHIPPING_THRESHOLD)
-const EXPRESS = usd(SHIPPING.express.amount)
+const gbp = (cents: number) => `£${(cents / 100).toFixed(2)}`
+const FREE_OVER = gbp(FREE_SHIPPING_THRESHOLD)
+const EXPRESS = gbp(SHIPPING.express.amount)
 
 const Mail = () => (
   <a href={`mailto:${COMPANY.email}`} className="underline underline-offset-2 hover:text-[#0a0d0b]">
@@ -77,8 +77,8 @@ const PAGES: Record<LegalPageId, { title: string; kicker: string; body: () => Re
     kicker: 'CUSTOMER SERVICE',
     body: () => (
       <>
-        <H>30-day returns</H>
-        <P>If you change your mind, you can return any item within <b>30 days of delivery</b> for a full refund of the item price. This is longer than, and in addition to, your legal right to cancel (below). Items must be unworn, unwashed and in their original condition with tags attached.</P>
+        <H>7-day returns</H>
+        <P>If you change your mind, you can return any item within <b>7 days of placing your order</b> for a refund of the item price. Items must be unworn, unwashed and in their original condition.</P>
         <H>How to return</H>
         <UL
           items={[
@@ -90,7 +90,7 @@ const PAGES: Record<LegalPageId, { title: string; kicker: string; body: () => Re
         <H>Exchanges</H>
         <P>Need a different size or colour? Return the original item for a refund and place a new order, so you are not waiting for the return to arrive. If you prefer, email us and we will help arrange the exchange.</P>
         <H>Refunds</H>
-        <P>We refund to your original payment method within 14 days of receiving the returned items (or of you giving us proof of sending them, if earlier). If you return your whole order within the cancellation period, we also refund the standard delivery cost. If the items come back worn, washed or damaged, we may reduce the refund to reflect the loss in value.</P>
+        <P>We refund to the original bank account or card you paid with within <b>30 days of receiving the returned items</b>. If you return your whole order within the cancellation period, we also refund the standard delivery cost. If the items come back worn, washed or damaged, we may reduce the refund to reflect the loss in value.</P>
         <H>Your legal right to cancel</H>
         <P>Under the Consumer Contracts (Information, Cancellation and Additional Charges) Regulations 2013 you may cancel your order for any reason within 14 days of the day you receive the goods, by telling us clearly (for example by email to <Mail />). You then have 14 days to send the goods back.</P>
         <H>Faulty or incorrect items</H>
@@ -111,13 +111,13 @@ const PAGES: Record<LegalPageId, { title: string; kicker: string; body: () => Re
         <H>3. Placing an order</H>
         <P>When you pay at checkout you make an offer to buy the items in your bag. Our acceptance, and the contract between us, takes place when we email you to confirm your order. We may decline an order, for example if an item is out of stock or a price was shown in error; if so, we will tell you and refund any payment in full.</P>
         <H>4. Prices and payment</H>
-        <P>Prices are shown in US dollars (USD) and include any applicable VAT. Delivery charges are shown before you pay. Your card or bank may apply its own currency conversion fees. Payments are processed securely by Stripe; we never see or store your full card details. If we discover a pricing error before dispatch, we will contact you and you may choose to proceed at the correct price or cancel for a full refund.</P>
+        <P>Prices are shown in pounds sterling (GBP) and include any applicable VAT. Delivery charges are shown before you pay. Your card or bank may apply its own currency conversion fees. Payments are processed securely by Stripe; we never see or store your full card details. If we discover a pricing error before dispatch, we will contact you and you may choose to proceed at the correct price or cancel for a full refund.</P>
         <H>5. Products</H>
         <P>We try to display our products accurately, but colours may vary slightly depending on your screen, and sizes may vary slightly between styles; please check the size guide. All items are subject to availability.</P>
         <H>6. Delivery</H>
         <P>Delivery options, timings and costs are set out in our <Link to={ROUTES.shipping} className="underline">Shipping policy</Link>. Ownership of and responsibility for the goods pass to you when they are delivered to the address you give us.</P>
         <H>7. Cancellations, returns and faulty goods</H>
-        <P>Your right to cancel, our 30-day returns policy and your rights for faulty goods are explained in our <Link to={ROUTES.returns} className="underline">Returns policy</Link>.</P>
+        <P>Your right to cancel, our 7-day returns policy and your rights for faulty goods are explained in our <Link to={ROUTES.returns} className="underline">Returns policy</Link>.</P>
         <H>8. Our liability</H>
         <P>We are responsible for loss or damage you suffer that is a foreseeable result of us breaking these terms or failing to use reasonable care and skill. We do not exclude or limit our liability where it would be unlawful to do so, including for death or personal injury caused by our negligence, for fraud, or for breach of your rights under the Consumer Rights Act 2015. We are not liable for business losses; our products are for domestic and private use.</P>
         <H>9. Events outside our control</H>
@@ -177,7 +177,7 @@ const PAGES: Record<LegalPageId, { title: string; kicker: string; body: () => Re
     kicker: 'CUSTOMER SERVICE',
     body: () => (
       <>
-        <P>For questions about an order, returns, sizing or anything else, email us and we will reply within 2 business days (Monday to Friday).</P>
+        <P>For questions about an order, returns, sizing or anything else, email us and we will reply within 2 days (Monday to Sunday).</P>
         <div className="bg-[#f6f4e6] p-[20px] flex flex-col gap-[8px]">
           <p className={`${mono9} text-[#444845]`}>EMAIL</p>
           <p className="font-display font-bold text-[18px] leading-[24px] text-[#0a0d0b] break-all"><Mail /></p>

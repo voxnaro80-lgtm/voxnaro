@@ -53,7 +53,7 @@ describe('priceCart', () => {
     assert.equal(p.total, 19500)
   })
 
-  it('makes express free over $150, as the site promises', () => {
+  it('makes express free over £150, as the site promises', () => {
     assert.equal(priceCart([line('c03-kinetic-hoodie', 1)], 'express').shipping.amount, 0)
     assert.equal(priceCart([line('fluvial-waist-pack', 3)], 'express').shipping.amount, 1500)
   })
@@ -189,7 +189,7 @@ describe('webhook', () => {
     livemode: false,
     amount_subtotal: 16500,
     amount_total: 16500,
-    currency: 'usd',
+    currency: 'gbp',
     created: 1_800_000_000,
     payment_intent: 'pi_123',
     total_details: { amount_discount: 0, amount_shipping: 0, amount_tax: 0 },
@@ -203,7 +203,7 @@ describe('webhook', () => {
       sessions: {
         retrieve: async () => session,
         listLineItems: async function* () {
-          yield { description: 'C-03 KINETIC HOODIE', quantity: 1, amount_total: 16500, price: { unit_amount: 16500, product: { name: 'C-03 KINETIC HOODIE', metadata: { product_id: 'c03-kinetic-hoodie', variant: 'ASPHALT / L' } } } }
+          yield { description: 'C-01 KINETIC HOODIE', quantity: 1, amount_total: 16500, price: { unit_amount: 16500, product: { name: 'C-01 KINETIC HOODIE', metadata: { product_id: 'c03-kinetic-hoodie', variant: 'ASPHALT / L' } } } }
         },
       },
     },
@@ -223,7 +223,7 @@ describe('webhook', () => {
     assert.equal(saved[0].customer.email, 'buyer@example.com')
     assert.equal(saved[0].shipping.address?.city, 'Portland')
     assert.equal(saved[0].reservationId, 'checkout-test')
-    assert.deepEqual(saved[0].items[0], { productId: 'c03-kinetic-hoodie', name: 'C-03 KINETIC HOODIE', variant: 'ASPHALT / L', qty: 1, unitAmount: 16500, amount: 16500 })
+    assert.deepEqual(saved[0].items[0], { productId: 'c03-kinetic-hoodie', name: 'C-01 KINETIC HOODIE', variant: 'ASPHALT / L', qty: 1, unitAmount: 16500, amount: 16500 })
   })
 
   it('rejects forged or missing signatures without saving anything', async () => {
@@ -355,8 +355,8 @@ describe('Stripe test mode (live API)', { skip: !liveKey?.startsWith('sk_test_')
     assert.equal(s.amount_total, expected.total)
     assert.equal(s.total_details?.amount_discount, expected.discountTotal)
     assert.equal(s.total_details?.amount_shipping, expected.shipping.amount)
-    assert.equal(expected.shipping.amount, 0) // over $150: express is free
-    assert.equal(s.currency, 'usd')
+    assert.equal(expected.shipping.amount, 0) // over £150: express is free
+    assert.equal(s.currency, 'gbp')
     assert.equal(s.payment_status, 'unpaid')
     await stripe.checkout.sessions.expire(sessionId)
   })

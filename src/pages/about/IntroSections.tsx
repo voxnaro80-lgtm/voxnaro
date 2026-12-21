@@ -30,7 +30,7 @@ export function CoordinatesBar() {
             {`GEO-TOPOGRAPHY // SONIC PROTOCOL`}
           </p>
           <p className="bg-[#0a0d0b] px-[4px] py-[2px] font-mono font-bold leading-[12px] text-[#fcfaec] text-[9px] tracking-[0.72px] uppercase whitespace-nowrap">
-            CONCEPT 03 ARCHIVE
+            COLLECTION 01 ARCHIVE
           </p>
         </div>
       </div>
@@ -46,7 +46,7 @@ export function HeroHeader() {
         <div className="flex flex-col gap-[16px] max-w-[896px] min-w-0">
           <div className="flex gap-[8px] items-center flex-wrap">
             <p className="font-mono font-medium leading-[14px] text-[#4f644f] text-[11px] tracking-[0.55px] uppercase whitespace-nowrap">
-              ARCHIVE MANIFESTO VOL. 03
+              ARCHIVE MANIFESTO VOL. 01
             </p>
             <span className="bg-[#c4c7c3] h-px shrink-0 w-[48px]" />
             <p className="font-mono font-medium leading-[12px] text-[#747875] text-[9px] tracking-[0.72px] uppercase whitespace-nowrap">
@@ -67,13 +67,13 @@ export function HeroHeader() {
         <aside className="bg-[#f0eee1] drop-shadow-[0px_1px_1px_#0000000d] flex flex-col justify-end p-[24px] shrink-0 w-full lg:w-[320px]">
           <div className="flex items-baseline justify-between text-[9px] tracking-[0.72px] uppercase w-full whitespace-nowrap">
             <p className="font-mono font-medium leading-[12px] text-[#747875]">FOUNDATION</p>
-            <p className="font-mono font-bold leading-[12px] text-[#0a0d0b]">03.CURRENT</p>
+            <p className="font-mono font-bold leading-[12px] text-[#0a0d0b]">01.CURRENT</p>
           </div>
           <blockquote className="pt-[16px] font-sans font-normal leading-[18px] text-[#1c1c14] text-[12px] tracking-[0.12px] lg:pr-[22px]">
             “Water does not surrender to rock; it routes around, cuts through, and carves monoliths over time.”
           </blockquote>
           <p className="pt-[20px] font-mono font-bold leading-[12px] text-[#4f644f] text-[9px] tracking-[0.9px] uppercase">
-            TACTICAL SPEC 480GSM
+            TACTICAL SPEC 350GSM
           </p>
         </aside>
       </div>

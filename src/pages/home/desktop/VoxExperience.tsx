@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react'
 
 // Figma 1:257 — Section D: The Vox Experience (voice, sound & expression)
 const imgRiverCurve = '/assets/59b86691638d1d02.svg'
-const imgSoundIcon = '/assets/9b4b4b14261514c5.svg'
 const imgDisc = '/assets/5dd06db39b4334cd.svg'
 const imgPlay = '/assets/f1e8464de067d2d2.svg'
 
@@ -34,14 +33,6 @@ export default function VoxExperience() {
       <img loading="lazy" decoding="async" alt="" src={imgRiverCurve} className="absolute inset-y-0 left-[64px] right-[64px] h-full w-[calc(100%-128px)] pointer-events-none" />
       <div className="relative mx-auto max-w-[1440px] grid grid-cols-12 gap-[40px] items-center">
         <div className="col-span-7 flex flex-col gap-[16px] pt-[2px]">
-          <div className="self-start bg-[#fcfaec1a] flex gap-[4px] items-center px-[4px] py-[2px]">
-            <span className="relative h-[14px] w-[14.02px] shrink-0">
-              <img loading="lazy" decoding="async" alt="" src={imgSoundIcon} className="absolute inset-[8.33%_12.62%_8.33%_12.48%] block size-auto max-w-none" />
-            </span>
-            <p className="font-mono font-medium text-[#ffb596] text-[9px] leading-[12px] tracking-[0.9px] uppercase whitespace-nowrap">
-              {'SONIC FLUVIAL ARCHIVE // FREQ 108.4'}
-            </p>
-          </div>
           <h2 className="pt-[4px] font-display font-bold text-[#fcfaec] text-[48px] leading-[52px] tracking-[-1.2px] uppercase">
             MAKE SOME
             <br />
@@ -83,7 +74,7 @@ export default function VoxExperience() {
               <p className="font-mono font-medium text-[#d2e9ce] text-[9px] leading-[12px] tracking-[0.72px] uppercase whitespace-nowrap">LIVE STREAM</p>
             </div>
             <p className="font-mono font-medium text-[#dcdacd] text-[9px] leading-[12px] tracking-[0.72px] uppercase whitespace-nowrap">
-              VOX RUNWAY ARCHIVE #03
+              VOX RUNWAY ARCHIVE #01
             </p>
           </div>
           <div className="flex gap-[16px] items-center pt-[16px]">
@@ -91,10 +82,7 @@ export default function VoxExperience() {
               <img loading="lazy" decoding="async" alt="" src={imgDisc} className={`block size-[32px] ${playing ? 'animate-spin [animation-duration:3s]' : ''}`} />
             </div>
             <div className="flex flex-col pb-[3px] min-w-0">
-              <h4 className="font-display font-bold text-[#fcfaec] text-[18px] leading-[24px] uppercase">CURRENT FREQUENCY 03</h4>
-              <p className="pb-[9px] font-mono font-medium text-[#dcdacd] text-[9px] leading-[12px] tracking-[0.72px] uppercase">
-                {'124 BPM // MIXED BY TECTONIC SOUND LAB'}
-              </p>
+              <h4 className="pb-[6px] font-display font-bold text-[#fcfaec] text-[18px] leading-[24px] uppercase">CURRENT FREQUENCY 01</h4>
               <p className="font-mono font-medium text-[#d2e9ce] text-[9px] leading-[12px] tracking-[0.72px]">45:12 / 60:00 • HIGH FIDELITY STEREO</p>
             </div>
           </div>

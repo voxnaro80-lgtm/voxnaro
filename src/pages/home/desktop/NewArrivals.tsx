@@ -26,7 +26,7 @@ type Product = {
 const products: Product[] = [
   {
     id: 'c03-kinetic-hoodie',
-    name: 'C-03 KINETIC HOODIE',
+    name: 'C-01 KINETIC HOODIE',
     sub: 'Asphalt Black • 480 GSM Thermal',
     price: 165,
     stock: '480 GSM',
@@ -173,7 +173,7 @@ export default function NewArrivals() {
                 <div className="pt-[16px]">
                   <div className="border-t border-[#dcdacd] flex items-center justify-between pt-[9px]">
                     <div className="flex flex-col gap-[0.5px] whitespace-nowrap">
-                      <p className="font-display font-bold text-[#0a0d0b] text-[18px] leading-[24px]">${p.price.toFixed(2)}</p>
+                      <p className="font-display font-bold text-[#0a0d0b] text-[18px] leading-[24px]">£{p.price.toFixed(2)}</p>
                       <p className={`font-mono font-semibold ${p.stockColor} text-[9px] leading-[12px] tracking-[0.72px] uppercase`}>{p.stock}</p>
                     </div>
                     <button

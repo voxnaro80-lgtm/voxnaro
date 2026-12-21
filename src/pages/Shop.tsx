@@ -12,19 +12,11 @@ import {
   type Pigment,
   type ShopItem,
 } from './shop/catalog'
-import { IconArrowRight, IconChevronDown, IconClose, IconGrid, IconTune, IconViewAgenda } from './home/mobile/icons'
+import { IconArrowRight, IconClose, IconGrid, IconTune, IconViewAgenda } from './home/mobile/icons'
 
 // Shop & Catalog — Figma 1:1569 (export: Input/Main2.png)
 const imgHeart = '/assets/62ba24381c5f2fd4.svg'
 const mono9 = 'font-mono text-[9px] leading-[12px] tracking-[0.72px] uppercase'
-
-const SORTS = {
-  featured: 'FEATURED VELOCITY',
-  priceAsc: 'PRICE: LOW → HIGH',
-  priceDesc: 'PRICE: HIGH → LOW',
-  name: 'ALPHABETICAL (A–Z)',
-} as const
-type SortKey = keyof typeof SORTS
 
 type Criteria = {
   pigment: Pigment | null
@@ -52,7 +44,6 @@ export default function Shop() {
   const [draft, setDraft] = useState<Criteria>(NO_CRITERIA)
   const [applied, setApplied] = useState<Criteria>(NO_CRITERIA)
   const [chips, setChips] = useState<Chip[]>([])
-  const [sort, setSort] = useState<SortKey>('featured')
   const [dense, setDense] = useState(false)
   const [page, setPage] = useState(1)
   const [liked, setLiked] = useState<Record<string, boolean>>({})
@@ -63,12 +54,8 @@ export default function Shop() {
   }
 
   const items = useMemo(() => {
-    const list = CATALOG.filter((i) => matches(i, category, applied) && searchable(i).includes(query))
-    if (sort === 'priceAsc') list.sort((a, b) => a.price - b.price)
-    if (sort === 'priceDesc') list.sort((a, b) => b.price - a.price)
-    if (sort === 'name') list.sort((a, b) => a.name.localeCompare(b.name))
-    return list
-  }, [category, applied, sort, query])
+    return CATALOG.filter((i) => matches(i, category, applied) && searchable(i).includes(query))
+  }, [category, applied, query])
 
   const pageCount = Math.max(1, Math.ceil(items.length / PAGE_SIZE))
   const currentPage = Math.min(page, pageCount)
@@ -96,7 +83,7 @@ export default function Shop() {
     const next: Chip[] = []
     if (draft.pigment) next.push({ key: 'pigment', label: `PIGMENT: ${draft.pigment}` })
     if (draft.size) next.push({ key: 'size', label: `SIZE: ${draft.size}` })
-    if (draft.min > 0 || draft.max < 10000) next.push({ key: 'price', label: `PRICE: $${draft.min}–$${draft.max}` })
+    if (draft.min > 0 || draft.max < 10000) next.push({ key: 'price', label: `PRICE: £${draft.min}–£${draft.max}` })
     setChips(next)
     setPage(1)
     setFiltersOpen(false)
@@ -147,7 +134,7 @@ export default function Shop() {
             <span>/</span>
             <span>CATALOG</span>
             <span>/</span>
-            <span className="font-bold text-[#0a0d0b]">CONCEPT 03: URBAN CURRENT</span>
+            <span className="font-bold text-[#0a0d0b]">COLLECTION 01: URBAN CURRENT</span>
           </nav>
           <div className={`${mono9} hidden md:flex items-center gap-[16px] text-[#444845] whitespace-nowrap`}>
             <span className="flex items-center gap-[4px]">
@@ -216,23 +203,6 @@ export default function Shop() {
             >
               <IconTune size={14} /> FILTERS
             </button>
-            <label className="flex items-center gap-[4px]">
-              <span className={`${mono9} text-[#444845]`}>SORT:</span>
-              <span className="relative w-[160px] lg:w-[189px] h-[24px] bg-[#f6f4e6] flex items-center pl-[8px]">
-                <span className={`${mono9} font-bold text-[#0a0d0b] truncate pr-[24px]`}>{SORTS[sort]}</span>
-                <IconChevronDown size={16} className="absolute right-[4px] text-[#444845] pointer-events-none" />
-                <select
-                  aria-label="Sort products"
-                  value={sort}
-                  onChange={(e) => setSort(e.target.value as SortKey)}
-                  className="absolute inset-0 opacity-0 cursor-pointer"
-                >
-                  {Object.entries(SORTS).map(([k, v]) => (
-                    <option key={k} value={k}>{v}</option>
-                  ))}
-                </select>
-              </span>
-            </label>
             <div className="hidden lg:flex items-center gap-[4px] pl-[12px]">
               <span className={`${mono9} text-[#444845] pr-[4px]`}>GRID:</span>
               <button
@@ -447,7 +417,7 @@ function Sidebar({
 
       {/* 04 price range */}
       <div className="flex flex-col gap-[8px]">
-        <p className={label}>04 // PRICE RANGE ($USD)</p>
+        <p className={label}>04 // PRICE RANGE (£GBP)</p>
         <div className="flex flex-col gap-[10px] pt-[14px]">
           <div className="relative h-[4px] bg-[#ebe8db]">
             <span
@@ -477,7 +447,7 @@ function Sidebar({
 function PriceInput({ label, value, onChange }: { label: string; value: number; onChange: (v: number) => void }) {
   return (
     <label className="flex-1 h-[24px] bg-[#fcfaec] flex items-center justify-center font-mono text-[9px] text-[#0a0d0b]">
-      <span aria-hidden>$</span>
+      <span aria-hidden>£</span>
       <input
         aria-label={label}
         inputMode="numeric"
@@ -538,7 +508,7 @@ function ProductCard({ p, dense, liked, onLike }: { p: ShopItem; dense: boolean;
           <Link to={ROUTES.product(p.id)} className="hover:underline underline-offset-4">{p.name}</Link>
         </h3>
         <div className="mt-auto pt-[4px] flex flex-wrap items-center justify-between gap-x-[8px]">
-          <span className="font-mono font-bold text-[12px] md:text-[13px] leading-[20px] tracking-[0.3px] text-[#0a0d0b]">${p.price.toFixed(2)}</span>
+          <span className="font-mono font-bold text-[12px] md:text-[13px] leading-[20px] tracking-[0.3px] text-[#0a0d0b]">£{p.price.toFixed(2)}</span>
           <span className={`${mono9} ${p.noteTone === 'alert' ? 'text-[#ba1a1a] font-bold' : 'text-[#444845]'}`}>{p.note === 'READY TO DISPATCH' || p.note === 'LIMITED ALLOCATION' ? '' : p.note}</span>
         </div>
       </div>
@@ -558,7 +528,7 @@ function Lookbook() {
             BORN FROM CHAOS. BUILT FOR MOVEMENT.
           </h2>
           <p className="mt-[15px] font-sans text-[14px] leading-[23px] text-[#444845]">
-            Every garment in Concept 03 is manufactured under tectonic parameters: heavy gauge combed Peruvian cottons,
+            Every garment in Collection 01 is manufactured under tectonic parameters: 350 GSM fabric of 80% cotton and 20% polyester,
             20,000mm hydrostatic waterproof shells, and ballistic Cordura reinforcements designed to withstand asphalt
             wear and metropolitan flux.
           </p>

@@ -11,7 +11,7 @@ const LOOKS = [
 ]
 
 const BUNDLE = [
-  { id: 'c03-kinetic-hoodie', name: 'C-03 Kinetic Hoodie (Asphalt)', price: 165, image: '/assets/img/a5fab672fa39.jpg' },
+  { id: 'c03-kinetic-hoodie', name: 'C-01 Kinetic Hoodie (Asphalt)', price: 165, image: '/assets/img/a5fab672fa39.jpg' },
   { id: 'river-contour-relaxed-tee', name: 'River Contour Relaxed Tee (Stone)', price: 75, image: '/assets/img/70fe4c630f04.jpg' },
   { id: 'current-ballistic-cargo', name: 'Current Ballistic Cargo (Concrete)', price: 195, image: '/assets/img/5f4d45ebd76c.jpg' },
   { id: 'modular-crossbody-bag', name: 'Modular Tactical Crossbody Bag', price: 85, image: '/assets/img/fe65f2a72f4f.jpg' },
@@ -32,7 +32,7 @@ export default function FeaturedCollection() {
         <div className="flex-[0_0_693px] flex flex-col gap-[16px]">
           <div className="h-[21px] border-b border-[#dcdacd] flex justify-between">
             <span className={`${mono9} text-[#747875]`}>TECTONIC LOOKBOOK ARCHIVE</span>
-            <span className={`${mono9} font-bold text-[#0a0d0b]`}>SERIES 03.4 SPECIFICATION</span>
+            <span className={`${mono9} font-bold text-[#0a0d0b]`}>SERIES 01.4 SPECIFICATION</span>
           </div>
           <div className="grid grid-cols-2 gap-[16px]">
             {LOOKS.map((l) => (
@@ -89,7 +89,7 @@ export default function FeaturedCollection() {
               THE HYDRO-ASPHALT SUITE
             </h3>
             <p className="mt-[4px] font-sans text-[14px] leading-[21px] tracking-[-0.2px] text-[#444845]">
-              The core complete outfit worn during the Concept 03 visual expedition. 3 calibrated garments purchased
+              The core complete outfit worn during the Collection 01 visual expedition. 3 calibrated garments purchased
               together.
             </p>
           </div>
@@ -97,15 +97,15 @@ export default function FeaturedCollection() {
             {BUNDLE.map((b) => (
               <li key={b.id} className="h-[18px] flex items-center justify-between">
                 <Link to={ROUTES.product(b.id)} className="font-sans text-sm underline">1× {b.name}</Link>
-                <span className="font-mono text-[10px] leading-[12px] text-[#747875]">${b.price.toFixed(2)}</span>
+                <span className="font-mono text-[10px] leading-[12px] text-[#747875]">£{b.price.toFixed(2)}</span>
               </li>
             ))}
           </ul>
           <div className="mt-[16px] border-t border-[#dcdacd] pt-[16px] h-[55px] flex items-end justify-between">
             <p className="flex items-end gap-[14px]">
-              <span className={`${mono9} line-through text-[#747875] pb-[6px]`}>${REGULAR.toFixed(2)} REGULAR</span>
+              <span className={`${mono9} line-through text-[#747875] pb-[6px]`}>£{REGULAR.toFixed(2)} REGULAR</span>
               <span className="font-display font-bold text-[32px] leading-[38px] tracking-[-0.8px] text-[#0a0d0b]">
-                ${BUNDLE_PRICE.toFixed(2)}
+                £{BUNDLE_PRICE.toFixed(2)}
               </span>
             </p>
             <span className={`${mono9} font-medium h-[16px] px-[8px] flex items-center bg-[#d2e9ce] text-[#0a0d0b] mb-[3px]`}>

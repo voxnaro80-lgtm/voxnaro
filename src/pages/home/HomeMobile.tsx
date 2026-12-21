@@ -2,15 +2,14 @@ import StockOverlay from '../../components/StockOverlay'
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { ROUTES } from '../../lib/routes'
+import { PILLARS } from '../../lib/pillars'
 import {
   IconArrowRight,
   IconArrowUpRight,
   IconBag,
-  IconGraphicEq,
   IconPause,
   IconPlay,
   IconPlus,
-  IconStar,
   IconTune,
   IconWaves,
 } from './mobile/icons'
@@ -36,11 +35,11 @@ function Hero() {
       <div className="absolute inset-0 bg-gradient-to-b from-[#0a0d0b00] from-45% via-[#0a0d0bb3] via-70% to-[#0a0d0b]" />
       <div className="absolute left-[16px] right-[16px] top-[16px] flex flex-wrap items-center justify-between gap-[4px]">
         <span className={`${mono9} backdrop-blur-[8px] bg-[#0a0d0bcc] text-[#fcfaec] px-[4px] py-[2px] whitespace-nowrap shadow-[0px_1px_2px_0px_#0000000d]`}>
-          {'SS-24 // RELEASE 03'}
+          {'SS-24 // RELEASE 01'}
         </span>
         <span className="flex gap-[4px]">
-          <span className={`${mono9} bg-[#d2e9ce] text-[#0c1f10] px-[4px] py-[2px] w-[100px] text-center whitespace-nowrap`}>480 GSM THERMAL</span>
-          <span className={`${mono9} bg-[#411400] text-[#ffb596] px-[4px] py-[2px] w-[100px] text-center whitespace-nowrap`}>HYDRO REPELLENT</span>
+          <span className={`${mono9} bg-[#d2e9ce] text-[#0c1f10] px-[4px] py-[2px] w-[100px] text-center whitespace-nowrap`}>350 GSM</span>
+          <span className={`${mono9} bg-[#411400] text-[#ffb596] px-[4px] py-[2px] w-[100px] text-center whitespace-nowrap`}>80% COTTON</span>
         </span>
       </div>
       <div className="absolute inset-x-0 bottom-0 px-[16px] pb-[16px]">
@@ -79,7 +78,7 @@ function Hero() {
 const collections = [
   { name: 'HOODIES', sub: 'HEAVY FLEECE', styles: '26 STYLES', img: '/assets/img/1be13aece18d.jpg' },
   { name: 'CARGO & PANTS', sub: 'BALLISTIC WEAVE', styles: '14 STYLES', img: '/assets/img/1c36dacbbd17.jpg' },
-  { name: 'T-SHIRTS', sub: '280 GSM JERSEY', styles: '34 STYLES', img: '/assets/img/41f5c1dd1344.jpg' },
+  { name: 'T-SHIRTS', sub: '350 GSM COTTON-POLY', styles: '34 STYLES', img: '/assets/img/41f5c1dd1344.jpg' },
   { name: 'SWEATSHIRTS', sub: 'MOCKNECK & CREW', styles: '08 STYLES', img: '/assets/img/64ebc740b78f.jpg' },
 ]
 
@@ -130,10 +129,10 @@ type Arrival = {
 const arrivals: Arrival[] = [
   {
     id: 'c03-kinetic-hoodie',
-    sku: 'SKU: C-03-HOOD',
+    sku: 'SKU: C-01-HOOD',
     status: '',
     statusClass: 'text-[#4f644f]',
-    name: 'C-03 KINETIC HOODIE',
+    name: 'C-01 KINETIC HOODIE',
     color: 'Asphalt Black',
     price: 165,
     sizes: ['S', 'M', 'L', 'XL'],
@@ -143,7 +142,7 @@ const arrivals: Arrival[] = [
   {
     id: 'river-contour-tee',
     sku: 'SKU: RIV-TEE-01',
-    status: '280 GSM',
+    status: '350 GSM',
     statusClass: 'text-[#444845]',
     name: 'RIVER CONTOUR TEE',
     color: 'Stone Sand',
@@ -223,7 +222,7 @@ function NewArrivals() {
             </h3>
             <p className="font-sans text-[12px] leading-[18px] text-[#444845]">{p.color}</p>
             <div className="mt-[6px] mb-[0px] h-[22px] bg-[#f6f4e6] px-[6px] flex items-center justify-between">
-              <span className={`${mono11} font-bold text-[#0a0d0b]`}>${p.price.toFixed(2)}</span>
+              <span className={`${mono11} font-bold text-[#0a0d0b]`}>£{p.price.toFixed(2)}</span>
               <span className={`${mono9} text-[#444845] flex gap-[4px]`}>
                 {p.sizes.map((s) => (
                   <span key={s}>{s}</span>
@@ -237,7 +236,7 @@ function NewArrivals() {
         to={ROUTES.shop}
         className={`${mono11} font-bold mt-[19px] h-[30px] bg-[#e5e3d6] text-[#1c1c14] flex items-center justify-center hover:bg-[#dcdacd] transition`}
       >
-        VIEW ALL 28 PIECES [DROP 03]
+        VIEW ALL 28 PIECES [DROP 01]
       </Link>
     </section>
   )
@@ -259,20 +258,13 @@ function BrandFrequency() {
 
   return (
     <section id="frequency" className="bg-[#0a0d0b] px-[16px] pt-[24px] pb-[24px]">
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-[6px] text-[#ffb596]">
-          <IconGraphicEq size={14} />
-          <span className={`${mono9} tracking-[0.9px]`}>VOX ACOUSTIC RADAR</span>
-        </div>
-        <span className={`${mono9} text-[#dcdacd]`}>{'LIVE // 124 BPM'}</span>
-      </div>
-      <h2 className={`${h2} mt-[16px] text-[#fcfaec]`}>
+      <h2 className={`${h2} text-[#fcfaec]`}>
         Make some
         <br />
         noise.
       </h2>
       <p className="mt-[4px] font-sans text-[12px] leading-[18px] text-[#dcdacd] md:max-w-[520px]">
-        Sub-bass frequencies synced to city river currents. Stream the soundscape composed exclusively for Drop 03.
+        Sub-bass frequencies synced to city river currents. Stream the soundscape composed exclusively for Drop 01.
       </p>
       <div className="mt-[16px] bg-[#202321] p-[16px] shadow-[0px_10px_15px_-3px_#0000001a]">
         <div className="flex items-center gap-[4px]">
@@ -285,8 +277,7 @@ function BrandFrequency() {
             {playing ? <IconPause size={20} /> : <IconPlay size={20} />}
           </button>
           <div className="flex-1 min-w-0">
-            <p className={`${mono11} font-bold text-[#fcfaec]`}>CURRENT FREQ 03</p>
-            <p className={`${mono9} text-[#747875]`}>PROD. VOX LABS</p>
+            <p className={`${mono11} font-bold text-[#fcfaec]`}>CURRENT FREQ 01</p>
           </div>
           <span className={`${mono9} text-[#ffb596]`}>{time}</span>
         </div>
@@ -343,11 +334,11 @@ function EditorialManifest() {
       </Link>
       <p className="mt-[16px] font-sans text-[14px] leading-[21px] text-[#444845] md:max-w-[620px]">
         Water cuts stone not by raw force, but by unrelenting persistence. Our SS-24 technical textiles fuse water-deflecting membrane
-        laminates with softened 480 GSM biological ring-spun cotton.
+        laminates with a 350 GSM blend of 80% cotton and 20% polyester.
       </p>
       <div className="mt-[12px] grid grid-cols-2 gap-[4px]">
         {[
-          ['100%', 'ORGANIC RAW COTTON'],
+          ['80%', 'COTTON, 20% POLYESTER'],
           ['ZERO', 'PLASTIC PACKAGING'],
         ].map(([big, small]) => (
           <div key={big} className="bg-white p-[8px] shadow-[0px_1px_2px_0px_#0000000d]">
@@ -363,24 +354,14 @@ function EditorialManifest() {
 /* ───────────────────────── 1:1188 Trending essentials ───────────────────────── */
 const reviews = [
   {
-    id: 'vox-modular-chest-bag',
-    name: 'VOX MODULAR CHEST BAG',
-    price: 85,
+    id: 'c03-kinetic-hoodie',
+    name: 'C-01 KINETIC HOODIE',
+    price: 165,
     rating: 5,
-    count: 142,
-    quote: '"The waterproof seal survived downpours in Tokyo. Pocket orientation is unmatched."',
-    badge: { label: 'MODULAR GEAR', className: 'bg-[#0a0d0b] text-white' },
-    img: '/assets/img/3bd8e70f8856.jpg',
-  },
-  {
-    id: 'tectonic-ribbed-beanie',
-    name: 'TECTONIC RIBBED BEANIE',
-    price: 45,
-    rating: 4.5,
-    count: 89,
-    quote: '"Unbelievably snug fit without stretching out after weeks of everyday commute."',
-    badge: { label: 'ARCHIVE ESSENTIAL', className: 'bg-[#d2e9ce] text-[#4f644f]' },
-    img: '/assets/img/d6e50b011053.jpg',
+    count: 0,
+    quote: '350 GSM · 80% cotton, 20% polyester. Limited run of 50 units.',
+    badge: { label: 'COLLECTION 01', className: 'bg-[#0a0d0b] text-white' },
+    img: '/assets/img/a5fab672fa39.jpg',
   },
 ]
 
@@ -390,34 +371,23 @@ function TrendingEssentials() {
     <section id="trending" className="bg-[#fcfaec] pt-[24px] pb-[24px]">
       <div className="px-[16px] flex flex-wrap items-end justify-between gap-x-[8px] gap-y-[8px]">
         <div>
-          <p className={`${mono9} text-[#4f644f] tracking-[0.9px]`}>VERIFIED ARCHIVE</p>
+          <p className={`${mono9} text-[#4f644f] tracking-[0.9px]`}>POPULAR VELOCITY</p>
           <h2 className="font-display font-bold text-[26px] leading-[30px] tracking-[-1.3px] uppercase text-[#0a0d0b] whitespace-nowrap">
-            Community ratings
+            Trending piece
           </h2>
         </div>
-        <span className={`${mono11} bg-[#f0eee1] text-[#0a0d0b] h-[24px] px-[8px] flex items-center gap-[4px] whitespace-nowrap mb-[9px]`}>
-          <IconStar size={16} /> 4.9 / 5.0
-        </span>
       </div>
-      <div className="mt-[16px] flex gap-[16px] overflow-x-auto snap-x snap-mandatory [scrollbar-width:none] [&::-webkit-scrollbar]:hidden md:px-[16px]">
+      <div className="mt-[16px] px-[16px]">
         {reviews.map((r) => (
-          <article key={r.id} className="snap-start shrink-0 w-[288px] md:w-auto md:flex-1 bg-white p-[8px] shadow-[0px_1px_2px_0px_#0000000d]">
+          <article key={r.id} className="w-full md:max-w-[480px] md:mx-auto bg-white p-[8px] shadow-[0px_1px_2px_0px_#0000000d]">
             <Link to={ROUTES.product(r.id)} className="relative block aspect-square overflow-hidden bg-[#ebe8db]">
               <img loading="lazy" decoding="async" src={r.img} alt={r.name} className="absolute inset-0 size-full object-cover" />
               <StockOverlay productId={r.id} />
               <span className={`${mono9} ${r.badge.className} absolute left-[8px] top-[8px] px-[6px] py-[2px] whitespace-nowrap`}>{r.badge.label}</span>
             </Link>
-            <div className="mt-[8px] flex items-center justify-between">
-              <span className="flex text-[#0a0d0b]" aria-label={`${r.rating} out of 5 stars`}>
-                {[1, 2, 3, 4, 5].map((n) => (
-                  <IconStar key={n} size={14} half={r.rating < n && r.rating > n - 1} className={r.rating < n - 0.5 ? 'opacity-20' : ''} />
-                ))}
-              </span>
-              <span className={`${mono9} text-[#444845]`}>({r.count} REVIEWS)</span>
-            </div>
-            <div className="mt-[4px] flex items-center justify-between gap-[8px]">
+            <div className="mt-[8px] flex items-center justify-between gap-[8px]">
               <h3 className={`${mono11} font-bold text-[#0a0d0b] truncate`}>{r.name}</h3>
-              <span className={`${mono11} font-bold text-[#0a0d0b]`}>${r.price}</span>
+              <span className={`${mono11} font-bold text-[#0a0d0b]`}>£{r.price}</span>
             </div>
             <p className="mt-[4px] font-sans text-[12px] leading-[18px] text-[#444845] min-h-[36px]">{r.quote}</p>
             <button
@@ -431,21 +401,45 @@ function TrendingEssentials() {
             </button>
           </article>
         ))}
-        <span className="shrink-0 w-[1px] md:hidden" aria-hidden />
       </div>
     </section>
   )
 }
+
+/* ───────────────────────── Five pillars (matches desktop Manifesto) ───────────────────────── */
+function Pillars() {
+  return (
+    <section id="pillars" className="bg-[#ebe8db] px-[16px] pt-[24px] pb-[24px] text-center">
+      <p className={`${mono9} text-[#747875] tracking-[0.9px]`}>VOXNARO PHILOSOPHY</p>
+      <h2 className="mt-[12px] flex justify-center">
+        <img loading="lazy" src="/assets/brand/logo-dark.png" alt="VOXNARO — Born from chaos" width={698} height={207} className="block h-[64px] w-auto" />
+      </h2>
+      <div className="mt-[16px] grid grid-cols-1 md:grid-cols-2 gap-[4px] text-left">
+        {PILLARS.map((p) => (
+          <div key={p.n} className="bg-white border-t-[2px] border-[#0a0d0b] p-[12px] shadow-[0px_1px_2px_0px_#0000000d]">
+            <p className={`${mono9} text-[#747875]`}>PILLAR {p.n}</p>
+            <p className="font-display font-bold text-[18px] leading-[24px] uppercase text-[#0a0d0b]">{p.title}</p>
+            <p className="font-sans text-[12px] leading-[18px] text-[#444845]">{p.body}</p>
+          </div>
+        ))}
+      </div>
+      <p className="mt-[16px] font-sans italic text-[14px] leading-[21px] text-[#0a0d0b]">The voice of a new generation.</p>
+    </section>
+  )
+}
+
+// Hidden for now (kept for later): NewArrivals and EditorialManifest ("Follow your own current").
+void NewArrivals
+void EditorialManifest
 
 export default function HomeMobile() {
   return (
     <div className="mx-auto w-full">
       <Hero />
       <Collections />
-      <NewArrivals />
       <BrandFrequency />
-      <EditorialManifest />
       <TrendingEssentials />
+      <Pillars />
     </div>
   )
 }

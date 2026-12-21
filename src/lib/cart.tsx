@@ -148,4 +148,4 @@ export function useCart() {
 }
 
 // eslint-disable-next-line react-refresh/only-export-components
-export const money = (n: number) => `$${n.toFixed(2)}`
+export const money = (n: number) => `£${n.toFixed(2)}`

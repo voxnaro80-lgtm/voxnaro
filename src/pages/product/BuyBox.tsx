@@ -24,8 +24,8 @@ const SIZES = APPAREL_SIZES
 export type Size = (typeof SIZES)[number]
 
 const BADGES = [
-  { icon: imgTruck, title: 'FREE GLOBAL FREIGHT', body: 'On all orders over $150' },
-  { icon: imgReturn, title: '30-DAY ARCHIVE RETURN', body: 'Complimentary return label' },
+  { icon: imgTruck, title: 'FREE GLOBAL FREIGHT', body: 'On all orders over £150' },
+  { icon: imgReturn, title: '7-DAY RETURNS', body: 'Within 7 days of ordering' },
   { icon: imgShield, title: 'ENCRYPTED CHECKOUT', body: 'Level-1 PCI DSS Shield' },
   { icon: imgWrench, title: 'LIFETIME SEAM PLEDGE', body: 'Tectonic repair guarantee' },
 ]
@@ -54,29 +54,29 @@ export default function BuyBox({ color, onColor, size, onSize, qty, maxQty, sold
     <div className="flex flex-col gap-[16px] w-full">
       {/* Concept tag & SKU */}
       <div className="border-[#e5e3d6] border-b flex flex-wrap gap-x-4 gap-y-1 items-center justify-between pb-[5px] w-full">
-        <p className={`${tag} text-[#c47653] tracking-[0.45px]`}>CONCEPT 03 // HYDRO-DEFLECT // SS-24</p>
+        <p className={`${tag} text-[#c47653] tracking-[0.45px]`}>COLLECTION 01 // HYDRO-DEFLECT // SS-24</p>
         <p className="font-mono font-medium text-[#747875] text-[9px] tracking-[0.72px] uppercase leading-[12px] whitespace-nowrap">SKU: VX-HK03-GRY</p>
       </div>
 
       {/* Name & short description */}
       <div className="flex flex-col gap-[4px] w-full">
         <h1 className="font-display font-bold text-[#0a0d0b] text-[36px] leading-[40px] tracking-[-0.9px] lg:text-[48px] lg:leading-[52px] lg:tracking-[-1.2px] uppercase">
-          C-03 KINETIC HOODIE
+          C-01 KINETIC HOODIE
         </h1>
         <p className="font-sans font-normal text-[#444845] text-[14px] leading-[21px] lg:max-w-[460px]">
-          Articulated tectonic pullover engineered with 480 GSM heavy loopback terry and fluorocarbon-free water-deflect shielding for metropolitan downpours.
+          Articulated tectonic pullover engineered with 350 GSM fleece (80% cotton, 20% polyester) and fluorocarbon-free water-deflect shielding for metropolitan downpours.
         </p>
       </div>
 
       {/* Price & installments */}
       <div className="bg-white drop-shadow-[0px_1px_1px_#0000000d] flex flex-col gap-[4px] p-[16px] w-full">
         <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-1">
-          <p className="font-display font-bold text-[#0a0d0b] text-[32px] leading-[38px] tracking-[-0.64px] whitespace-nowrap">$165.00</p>
-          <span className={`bg-[#d2e9ce] px-[4px] py-[2px] text-[#0d1f0f] mb-[1px] ${tag}`}>USD // DUTIES MAY APPLY</span>
+          <p className="font-display font-bold text-[#0a0d0b] text-[32px] leading-[38px] tracking-[-0.64px] whitespace-nowrap">£165.00</p>
+          <span className={`bg-[#d2e9ce] px-[4px] py-[2px] text-[#0d1f0f] mb-[1px] ${tag}`}>GBP // VAT INCLUDED</span>
         </div>
         <div className="flex flex-wrap gap-[4px] items-center w-full">
           <p className="font-sans font-normal text-[#444845] text-[12px] leading-[18px] tracking-[0.12px]">
-            Or 4 interest-free payments of <span className="font-semibold text-[#0a0d0b]">$41.25</span> with
+            Or 4 interest-free payments of <span className="font-semibold text-[#0a0d0b]">£41.25</span> with
           </p>
           <span className={`bg-[#f0eee1] px-[4px] text-[#0a0d0b] ${tag}`}>KLARNA</span>
           <img alt="or" src={imgOr} width={11.95} height={18} className="block h-[18px] w-[11.95px] shrink-0" />
@@ -183,7 +183,7 @@ export default function BuyBox({ color, onColor, size, onSize, qty, maxQty, sold
           >
             <img alt="" src={imgBag} width={20} height={20} className="block size-[20px] shrink-0" />
             <span className="font-mono font-bold text-[13px] text-center text-white tracking-[0.65px] uppercase leading-[16px] whitespace-nowrap">
-              {added ? 'ADDED TO DISPATCH BAG' : `ADD TO DISPATCH BAG — $${(PRICE * qty).toFixed(2)}`}
+              {added ? 'ADDED TO DISPATCH BAG' : `ADD TO DISPATCH BAG — £${(PRICE * qty).toFixed(2)}`}
             </span>
           </button>
         </div>

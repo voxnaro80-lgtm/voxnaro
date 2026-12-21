@@ -2,6 +2,7 @@ import { useState, type FormEvent, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { ROUTES } from '../../lib/routes'
 import { IconArrowRight, IconArrowUpRight } from '../home/mobile/icons'
+import { PILLARS, PILLARS_TAGLINE } from '../../lib/pillars'
 
 // About & Brand Manifesto — sections 1:3423, 1:3454, 1:3543, 1:3626 (export: Input/About.png)
 const mono9 = 'font-mono text-[9px] leading-[12px] tracking-[0.72px] uppercase'
@@ -56,12 +57,13 @@ export function CinematicBanner() {
   )
 }
 
-/* 1:3454 — Four core architectural pillars */
-const PILLARS = [
-  { n: '01', title: 'RESILIENCE', icon: ICON.shield, iconTone: 'text-[#0a0d0b]', numTone: 'text-[#c4c7c3]', body: 'Engineered with 480 GSM dense-weave loopback fleece, ballistic 500D Cordura reinforcement at abrasion vertices, and double-needle lockstitching rated for extreme drag.', metric: 'ABRASION SPEC', value: '45,000 RUBS', pct: 92, bar: 'bg-[#0a0d0b]', valueTone: 'text-[#0a0d0b]' },
-  { n: '02', title: 'FLUIDITY', icon: ICON.fit, iconTone: 'text-[#4f644f]', numTone: 'text-[#c4c7c3]', body: 'Zero restriction. Anatomical knee and elbow darts mimic riparian water displacement, allowing seamless agility through cramped transit coaches and open terrain.', metric: 'FLEX ANGLE', value: '140° ARREST', pct: 87, bar: 'bg-[#4f644f]', valueTone: 'text-[#0a0d0b]' },
-  { n: '03', title: 'RESPONSIBILITY', icon: ICON.leaf, iconTone: 'text-[#c47653]', numTone: 'text-[#e8c6b3]', body: '100% GOTS certified organic raw cotton, closed-loop ozone wash circuits reducing clean-water demand by 64%, and compostable botanical packaging standard.', metric: 'WATER REDUCTION', value: '-64% SYSTEM', pct: 64, bar: 'bg-[#c47653]', valueTone: 'text-[#c47653]' },
-  { n: '04', title: 'COMMUNITY', icon: ICON.people, iconTone: 'text-[#0a0d0b]', numTone: 'text-[#c4c7c3]', body: 'Independent drop mechanics designed to defeat algorithmic bots. VIP archive keys allocated directly to real creators, sound artists, and loyal supporters worldwide.', metric: 'BOT INTERCEPTION', value: '99.4% BLOCKED', pct: 99.4, bar: 'bg-[#0a0d0b]', valueTone: 'text-[#0a0d0b]' },
+/* 1:3454 — The five pillars of VOXNARO (shared copy in src/lib/pillars.ts) */
+const PILLAR_STYLE = [
+  { icon: ICON.shield, iconTone: 'text-[#0a0d0b]', numTone: 'text-[#c4c7c3]' },
+  { icon: ICON.fit, iconTone: 'text-[#4f644f]', numTone: 'text-[#c4c7c3]' },
+  { icon: ICON.people, iconTone: 'text-[#c47653]', numTone: 'text-[#e8c6b3]' },
+  { icon: ICON.compass, iconTone: 'text-[#0a0d0b]', numTone: 'text-[#c4c7c3]' },
+  { icon: ICON.leaf, iconTone: 'text-[#4f644f]', numTone: 'text-[#c4c7c3]' },
 ]
 
 export function CorePillars() {
@@ -70,32 +72,20 @@ export function CorePillars() {
       <div className="max-w-[1216px] mx-auto">
         <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-[12px]">
           <div>
-            <p className={`${mono8} md:text-[9px] font-medium text-[#c47653]`}>STRUCTURAL ETHOS</p>
-            <h2 className={`mt-[8px] ${h2} text-[#0a0d0b]`}>FOUR CORE PILLARS</h2>
+            <p className={`${mono8} md:text-[9px] font-medium text-[#c47653]`}>VOXNARO // BORN FROM CHAOS</p>
+            <h2 className={`mt-[8px] ${h2} text-[#0a0d0b]`}>THE FIVE PILLARS</h2>
           </div>
-          <p className="md:w-[448px] font-sans text-[12px] leading-[18px] text-[#444845]">
-            Every silhouette in the Urban Current catalog is strictly audited against our four-dimensional design criteria
-            prior to numbered archive dispatch.
-          </p>
+          <p className="md:w-[448px] font-sans italic text-[14px] leading-[21px] text-[#444845]">{PILLARS_TAGLINE}</p>
         </div>
-        <div className="mt-[32px] md:mt-[64px] grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-[16px] lg:gap-[24px]">
-          {PILLARS.map((p) => (
+        <div className="mt-[32px] md:mt-[64px] grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-[16px] lg:gap-[24px]">
+          {PILLARS.map((p, i) => (
             <article key={p.n} className="group bg-[#f6f4e6] p-[24px] flex flex-col hover:bg-[#f0eee1] transition-colors">
               <div className="h-[48px] flex items-center justify-between">
-                <span className={`font-display font-bold text-[48px] leading-[48px] tracking-[-0.025em] ${p.numTone}`}>{p.n}</span>
-                <span className={p.iconTone}>{p.icon}</span>
+                <span className={`font-display font-bold text-[48px] leading-[48px] tracking-[-0.025em] ${PILLAR_STYLE[i].numTone}`}>{p.n}</span>
+                <span className={PILLAR_STYLE[i].iconTone}>{PILLAR_STYLE[i].icon}</span>
               </div>
-              <h3 className="mt-[16px] font-display font-bold text-[18px] leading-[24px] tracking-[-0.025em] text-[#0a0d0b] uppercase">{p.title}</h3>
-              <p className="mt-[16px] font-sans text-[12px] leading-[18px] text-[#444845] lg:min-h-[90px]">{p.body}</p>
-              <div className="mt-[24px] bg-[#fcfaec] p-[8px] flex flex-col gap-[6px]">
-                <div className={`${mono8} flex justify-between`}>
-                  <span className="text-[#444845]">{p.metric}</span>
-                  <span className={`font-bold ${p.valueTone}`}>{p.value}</span>
-                </div>
-                <div className="h-[4px] bg-[#dcdacd]">
-                  <div className={`h-full ${p.bar}`} style={{ width: `${p.pct}%` }} />
-                </div>
-              </div>
+              <h3 className="mt-[16px] font-display font-bold text-[16px] leading-[22px] tracking-[-0.025em] text-[#0a0d0b] uppercase">{p.title}</h3>
+              <p className="mt-[8px] font-sans text-[14px] leading-[21px] text-[#444845]">{p.body}</p>
             </article>
           ))}
         </div>
@@ -168,7 +158,7 @@ export function ManifestoCTA() {
         <div className="relative lg:w-[660px]">
           <span className={`${mono8} md:text-[9px] inline-flex h-[16px] px-[4px] items-center gap-[4px] bg-[#202321] text-[#dcdacd]`}>
             <span className="size-[5px] rounded-full bg-[#dcdacd]" />
-            LIMITED ALLOCATION // DROP 03 ACCESS
+            LIMITED ALLOCATION // DROP 01 ACCESS
           </span>
           <h2 className="mt-[16px] font-display font-bold text-[30px] leading-[34px] md:text-[48px] md:leading-[52px] tracking-[-0.03em] text-[#fcfaec] uppercase">
             JOIN THE CURRENT // CLAIM YOUR ARCHIVE KEY
@@ -185,7 +175,7 @@ export function ManifestoCTA() {
           {state === 'done' ? (
             <div role="status" className="bg-[#202321] p-[16px] flex flex-col gap-[4px]">
               <p className={`${mono9} font-bold text-[#d2e9ce]`}>ARCHIVE KEY RESERVED</p>
-              <p className="font-sans text-[12px] leading-[18px] text-[#dcdacd]">Your Drop 03 access code is on its way to {email.trim()}.</p>
+              <p className="font-sans text-[12px] leading-[18px] text-[#dcdacd]">Your Drop 01 access code is on its way to {email.trim()}.</p>
             </div>
           ) : (
             <form onSubmit={submit} noValidate className="flex flex-col gap-[8px]">
@@ -212,7 +202,7 @@ export function ManifestoCTA() {
             </form>
           )}
           <Link to={ROUTES.shop} className={`${mono8} self-center flex items-center gap-[4px] text-[#fcfaec] hover:text-[#ffb596]`}>
-            EXPLORE ACTIVE DROP 03 CATALOG <IconArrowUpRight size={14} />
+            EXPLORE ACTIVE DROP 01 CATALOG <IconArrowUpRight size={14} />
           </Link>
         </div>
       </div>
