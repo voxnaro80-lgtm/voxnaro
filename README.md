@@ -8,6 +8,8 @@ Use Node.js 26. Run `npm ci`, copy `.env.example` to `.env.local`, and use crede
 
 `npm run lint`, `npm run test:server`, and `npm run build` check the project. Use a `sk_test_` key in the test command's environment to include the optional Stripe round trip. The test expires its dummy checkout after asserting the total.
 
+Keep npm install scripts enabled. During installation, the repo patches Firebase Admin's `jwks-rsa` dependency to load `jose` with a dynamic import. The server tests disable `require(ESM)` to match Vercel's default and catch startup regressions.
+
 ## Prepare Vercel
 
 1. Set `VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_AUTH_DOMAIN`, `VITE_FIREBASE_PROJECT_ID`, and `VITE_FIREBASE_APP_ID` for the intended Firebase web app. Enable your sign-in providers, add the storefront domains to Firebase Authorized Domains, and configure verification email delivery. Set a required password policy of at least 12 characters and enable email enumeration protection in Firebase Authentication.
