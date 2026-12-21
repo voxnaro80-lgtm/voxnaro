@@ -1,23 +1,15 @@
 import { useId } from 'react'
-import { SHIP_TO_COUNTRIES, type AddressErrors, type ShippingAddress } from '../../server/address'
+import type { AddressErrors, ShippingAddress } from '../../server/address'
 
 const STORAGE_KEY = 'voxnaro.address'
 const mono8 = 'font-mono text-[8px] leading-[12px] tracking-[0.64px] uppercase'
-const countryName = (() => {
-  try {
-    const names = new Intl.DisplayNames(['en-GB'], { type: 'region' })
-    return (code: string) => names.of(code) ?? code
-  } catch {
-    return (code: string) => code
-  }
-})()
-const COUNTRIES = [...SHIP_TO_COUNTRIES].sort((a, b) => (a === 'GB' ? -1 : b === 'GB' ? 1 : countryName(a).localeCompare(countryName(b))))
 
 /** The last address entered on this device, so returning customers don't type it again. */
 export function loadSavedAddress(): ShippingAddress | null {
   try {
     const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? 'null')
-    return saved && typeof saved === 'object' ? saved : null
+    // Delivery is UK only, so an older saved address from elsewhere is reset to the UK.
+    return saved && typeof saved === 'object' ? { ...saved, country: 'GB' } : null
   } catch {
     return null
   }
@@ -38,7 +30,7 @@ const FIELDS: Field[] = [
   { key: 'city', label: 'Town / city', autoComplete: 'shipping address-level2' },
   { key: 'county', label: 'County', autoComplete: 'shipping address-level1', optional: true },
   { key: 'postcode', label: 'Postcode', autoComplete: 'shipping postal-code' },
-  { key: 'phone', label: 'Phone (for the courier)', autoComplete: 'tel', type: 'tel' },
+  { key: 'phone', label: 'UK phone (for the courier)', autoComplete: 'tel', type: 'tel' },
 ]
 
 export default function AddressForm({ value, onChange, errors }: {
@@ -62,24 +54,17 @@ export default function AddressForm({ value, onChange, errors }: {
         <span className={`${mono8} text-[#444845]`}>* REQUIRED</span>
       </div>
       <div className="mt-[16px] grid grid-cols-1 sm:grid-cols-2 gap-[12px]">
-        <label className="flex flex-col gap-[4px] sm:col-span-2">
-          <span className={`${mono8} font-bold text-[#0a0d0b]`}>Country *</span>
-          <select
-            value={value.country}
-            onChange={set('country')}
-            autoComplete="shipping country"
-            className={input(!!errors.country)}
-            aria-invalid={!!errors.country}
-            aria-describedby={errors.country ? `${id}-country` : undefined}
-          >
-            {COUNTRIES.map((c) => <option key={c} value={c}>{countryName(c)}</option>)}
-          </select>
-          {errors.country && <span id={`${id}-country`} className="text-xs text-[#ba1a1a]">{errors.country}</span>}
-        </label>
+        <div className="flex flex-col gap-[4px] sm:col-span-2">
+          <span className={`${mono8} font-bold text-[#0a0d0b]`}>Country</span>
+          <p className="h-[44px] w-full bg-[#ebe8db] px-[12px] flex items-center justify-between font-sans text-[14px] text-[#0a0d0b]">
+            United Kingdom
+            <span className={`${mono8} text-[#444845]`}>UK DELIVERY ONLY</span>
+          </p>
+        </div>
         {FIELDS.map((f) => (
           <label key={f.key} className={`flex flex-col gap-[4px] ${f.wide ? 'sm:col-span-2' : ''}`}>
             <span className={`${mono8} font-bold text-[#0a0d0b]`}>
-              {f.key === 'postcode' && value.country !== 'GB' ? 'Postal code' : f.label} {f.optional ? <span className="font-normal text-[#747875]">(optional)</span> : '*'}
+              {f.label} {f.optional ? <span className="font-normal text-[#747875]">(optional)</span> : '*'}
             </span>
             <input
               type={f.type ?? 'text'}
@@ -96,7 +81,7 @@ export default function AddressForm({ value, onChange, errors }: {
         ))}
       </div>
       <p className="mt-[12px] font-sans text-[12px] leading-[18px] text-[#444845]">
-        We deliver your order to this address. You will pay on the next page with Stripe.
+        We currently deliver within the United Kingdom only (England, Scotland, Wales and Northern Ireland). You will pay on the next page with Stripe.
       </p>
     </fieldset>
   )

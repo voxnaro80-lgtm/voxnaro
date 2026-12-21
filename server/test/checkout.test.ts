@@ -121,8 +121,20 @@ describe('request validation', () => {
     const items = [line(OG)]
     assert.throws(() => parseCheckoutInput({ shipping: 'standard', items }), /Enter your full name/)
     assert.throws(() => parseCheckoutInput({ shipping: 'standard', items, address: { ...address, postcode: '12345' } }), /valid UK postcode/)
-    assert.throws(() => parseCheckoutInput({ shipping: 'standard', items, address: { ...address, country: 'XX' } }), /do not deliver/)
-    assert.throws(() => parseCheckoutInput({ shipping: 'standard', items, address: { ...address, phone: 'call me' } }), /valid phone/)
+    for (const country of ['XX', 'FR', 'US', 'IE']) {
+      assert.throws(() => parseCheckoutInput({ shipping: 'standard', items, address: { ...address, country } }), /only deliver within the United Kingdom/)
+    }
+    for (const postcode of ['SW1A1A', 'QQ1 1AA', '75001', 'D02 X285']) {
+      assert.throws(() => parseCheckoutInput({ shipping: 'standard', items, address: { ...address, postcode } }), /valid UK postcode/)
+    }
+    for (const phone of ['call me', '+33 1 23 45 67 89', '12345']) {
+      assert.throws(() => parseCheckoutInput({ shipping: 'standard', items, address: { ...address, phone } }), /valid UK phone/)
+    }
+    for (const phone of ['07123 456789', '+44 7123 456789', '+44 (0)20 7946 0000', '020-7946-0000']) {
+      assert.doesNotThrow(() => parseCheckoutInput({ shipping: 'standard', items, address: { ...address, phone } }))
+    }
+    assert.equal(parseCheckoutInput({ shipping: 'standard', items, address: { ...address, postcode: 'tw59qa' } }).address.postcode, 'TW5 9QA')
+    assert.throws(() => parseCheckoutInput({ shipping: 'standard', items, address: { ...address, city: '12345' } }), /real town or city/)
     const tidy = parseCheckoutInput({ shipping: 'standard', items, address: { ...address, postcode: 'sw1a1aa', line1: '  1   Test Street ' } })
     assert.equal(tidy.address.postcode, 'SW1A 1AA')
     assert.equal(tidy.address.line1, '1 Test Street')

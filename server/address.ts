@@ -18,19 +18,19 @@ export const EMPTY_ADDRESS: ShippingAddress = {
   name: '', phone: '', line1: '', line2: '', city: '', county: '', postcode: '', country: 'GB',
 }
 
-// Countries a parcel can be shipped to (ISO 3166-1 alpha-2). The United Kingdom is the default.
-export const SHIP_TO_COUNTRIES = [
-  'GB', 'IE', 'FR', 'DE', 'NL', 'BE', 'LU', 'ES', 'PT', 'IT', 'AT', 'CH', 'DK', 'SE', 'NO', 'FI',
-  'PL', 'CZ', 'GR', 'US', 'CA', 'AU', 'NZ', 'AE',
-] as const
+// VOXNARO delivers within the United Kingdom only (ISO 3166-1 alpha-2).
+export const SHIP_TO_COUNTRIES = ['GB'] as const
 export type ShipToCountry = (typeof SHIP_TO_COUNTRIES)[number]
 
 const LIMITS: Record<keyof ShippingAddress, number> = {
   name: 100, phone: 30, line1: 120, line2: 120, city: 80, county: 80, postcode: 12, country: 2,
 }
 const OPTIONAL: (keyof ShippingAddress)[] = ['line2', 'county']
-const UK_POSTCODE = /^[A-Z]{1,2}\d[A-Z\d]?\s*\d[A-Z]{2}$/i
-const PHONE = /^\+?[\d\s()-]{7,30}$/
+// Royal Mail postcode format: outward code (area letters that are actually used + district) and inward code.
+const UK_POSTCODE = /^(?:GIR ?0AA|(?:[A-PR-UWYZ]\d\d?|[A-PR-UWYZ][A-HK-Y]\d\d?|[A-PR-UWYZ]\d[A-HJKPSTUW]|[A-PR-UWYZ][A-HK-Y]\d[ABEHMNPRVWXY]) ?\d[ABD-HJLNP-UW-Z]{2})$/i
+// UK phone: 0… or +44… followed by 9–10 digits (spaces, dashes and brackets allowed).
+const UK_PHONE = /^(?:\+44|0044|0)\d{9,10}$/
+const phoneDigits = (v: string) => v.replace(/[\s()-]/g, '').replace(/^\+44\(?0\)?/, '+44')
 
 export type AddressErrors = Partial<Record<keyof ShippingAddress, string>>
 
@@ -47,9 +47,12 @@ export function addressErrors(a: ShippingAddress): AddressErrors {
     if (!value && !OPTIONAL.includes(key)) errors[key] = `Enter your ${LABELS[key]}.`
     else if (value.length > LIMITS[key]) errors[key] = `Your ${LABELS[key]} is too long.`
   }
-  if (!errors.country && !(SHIP_TO_COUNTRIES as readonly string[]).includes(a.country)) errors.country = 'We do not deliver to this country yet.'
-  if (!errors.postcode && a.country === 'GB' && !UK_POSTCODE.test(a.postcode)) errors.postcode = 'Enter a valid UK postcode.'
-  if (!errors.phone && !PHONE.test(a.phone)) errors.phone = 'Enter a valid phone number.'
+  if (!errors.country && !(SHIP_TO_COUNTRIES as readonly string[]).includes(a.country)) errors.country = 'We only deliver within the United Kingdom.'
+  if (!errors.postcode && !UK_POSTCODE.test(a.postcode)) errors.postcode = 'Enter a valid UK postcode, e.g. TW5 9QA.'
+  if (!errors.phone && !UK_PHONE.test(phoneDigits(a.phone))) errors.phone = 'Enter a valid UK phone number, e.g. 07123 456789.'
+  for (const key of ['name', 'line1', 'city'] as const) {
+    if (!errors[key] && !/[A-Za-z]/.test(a[key])) errors[key] = `Enter a real ${LABELS[key]}.`
+  }
   return errors
 }
 
@@ -58,7 +61,7 @@ const clean = (v: unknown) => (typeof v === 'string' ? v.replace(/\s+/g, ' ').tr
 /** Normalises untrusted input into an address (it may still be invalid: check addressErrors). */
 export function normaliseAddress(raw: unknown): ShippingAddress {
   const o = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>
-  const country = clean(o.country).toUpperCase()
+  const country = clean(o.country).toUpperCase() || 'GB'
   const postcode = clean(o.postcode).toUpperCase()
   return {
     name: clean(o.name),
@@ -68,7 +71,7 @@ export function normaliseAddress(raw: unknown): ShippingAddress {
     city: clean(o.city),
     county: clean(o.county),
     // UK postcodes are stored in the standard "SW1A 1AA" form.
-    postcode: country === 'GB' && UK_POSTCODE.test(postcode) ? postcode.replace(/\s+/g, '').replace(/(\d[A-Z]{2})$/, ' $1') : postcode,
+    postcode: UK_POSTCODE.test(postcode) ? postcode.replace(/\s+/g, '').replace(/(\d[A-Z]{2})$/, ' $1') : postcode,
     country,
   }
 }

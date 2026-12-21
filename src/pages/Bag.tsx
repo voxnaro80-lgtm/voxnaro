@@ -39,8 +39,8 @@ const details = (i: CartItem) => {
 
 // Delivery prices come from the shared catalog, the same numbers the payment server charges.
 const ROUTES_OPTS: { id: ShippingId; name: string; price: number; body: string; est: string }[] = [
-  { id: 'standard', name: 'STANDARD COURIER', price: SHIPPING.standard.amount / 100, body: 'Tracked delivery. International transit depends on destination and customs.', est: 'SEE SHIPPING POLICY' },
-  { id: 'express', name: 'URBAN EXPRESS', price: SHIPPING.express.amount / 100, body: 'Priority dispatch. Transit time depends on destination.', est: 'PRIORITY DISPATCH' },
+  { id: 'standard', name: 'STANDARD COURIER', price: SHIPPING.standard.amount / 100, body: 'Tracked delivery anywhere in the United Kingdom.', est: 'SEE SHIPPING POLICY' },
+  { id: 'express', name: 'URBAN EXPRESS', price: SHIPPING.express.amount / 100, body: 'Priority dispatch anywhere in the United Kingdom.', est: 'PRIORITY DISPATCH' },
 ]
 
 const STEPS = ['01 DISPATCH BAG', '02 EXPEDITION DETAILS', '03 SECURE PAYMENT', '04 CONFIRMATION']
@@ -364,8 +364,8 @@ export default function Bag() {
                   valueClass="font-medium"
                 />
                 <div className={`${mono8} flex justify-between text-[#444845] pt-[2px]`}>
-                  <span>INTERNATIONAL IMPORT DUTIES</span>
-                  <span>MAY BE DUE ON DELIVERY</span>
+                  <span>DELIVERY AREA</span>
+                  <span>UNITED KINGDOM ONLY</span>
                 </div>
                 <div className="mt-[16px] bg-[#f0eee1] px-[8px] py-[6px]">
                   <div className="flex items-end justify-between">
