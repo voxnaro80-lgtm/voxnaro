@@ -55,8 +55,8 @@ describe('priceCart', () => {
     assert.equal(p.total, 17998)
   })
 
-  it('sells only the three launch products, each in sizes S to XXL', () => {
-    for (const id of [OG, CBC_BLACK, CBC_GREY]) assert.deepEqual([...productVariants(id)], ['S', 'M', 'L', 'XL', 'XXL'])
+  it('sells only the three launch products, each in sizes XS to XXL', () => {
+    for (const id of [OG, CBC_BLACK, CBC_GREY]) assert.deepEqual([...productVariants(id)], ['XS', 'S', 'M', 'L', 'XL', 'XXL'])
     assert.equal(resolveProductId('c03-kinetic-hoodie'), null)
     assert.equal(priceCart([line('og-tracksuit', 1)], 'standard').lines[0].productId, OG)
   })

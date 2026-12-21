@@ -74,9 +74,9 @@ export type PricedCart = {
 
 export class CartError extends Error {}
 
-export const APPAREL_SIZES = ['S', 'M', 'L', 'XL', 'XXL'] as const
+export const APPAREL_SIZES = ['XS', 'S', 'M', 'L', 'XL', 'XXL'] as const
 
-/** Sizes a product is sold in. Every launch product is a tracksuit sold in S–XXL. */
+/** Sizes a product is sold in. Every launch product is a tracksuit sold in XS–XXL. */
 export function productVariants(id: string): readonly string[] {
   return Object.hasOwn(PRODUCTS, id) ? APPAREL_SIZES : []
 }

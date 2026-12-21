@@ -39,7 +39,7 @@ export const CATEGORIES: { key: Category | 'ALL'; label: string }[] = [
   { key: 'TRACKSUITS', label: 'TRACKSUITS' },
 ]
 
-export const SIZES = ['S', 'M', 'L', 'XL', 'XXL'] as const
+export const SIZES = ['XS', 'S', 'M', 'L', 'XL', 'XXL'] as const
 
 export const PIGMENTS: { key: Pigment; hex: string }[] = [
   { key: 'BLACK', hex: '#0a0d0b' },

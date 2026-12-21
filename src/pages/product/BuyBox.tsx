@@ -83,7 +83,7 @@ export default function BuyBox({ product, size, onSize, qty, maxQty, soldOutSize
             </span>
           </a>
         </div>
-        <div className="grid grid-cols-5 gap-[4px] w-full" role="radiogroup" aria-label="Size">
+        <div className="grid grid-cols-6 gap-[4px] w-full" role="radiogroup" aria-label="Size">
           {SIZES.map((s) => {
             const active = s === size
             const soldOut = soldOutSizes.includes(s)

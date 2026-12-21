@@ -47,7 +47,7 @@ const tabsFor = (product: StoreProduct): { label: string; features: Feature[] }[
   {
     label: '03 SIZING',
     features: [
-      { n: '01', icon: 'ruler', title: 'SIZES S — XXL', body: 'Available in five sizes. The hoodie and joggers are sold together as one set in the size you choose.', check: 'MATCHING SET' },
+      { n: '01', icon: 'ruler', title: 'SIZES XS — XXL', body: 'Available in six sizes, XS to XXL. The hoodie and joggers are sold together as one set in the size you choose.', check: 'MATCHING SET' },
       { n: '02', icon: 'compass', title: 'RELAXED FIT', body: 'A relaxed, roomy fit through the body and leg. Choose your usual size.', check: 'TRUE TO SIZE' },
       { n: '03', icon: 'layers', title: 'QUESTIONS ON FIT?', body: 'Email info@voxnaro.co.uk with your height and usual size and we will help you choose.', check: 'SIZE HELP' },
     ],
@@ -140,7 +140,7 @@ export function PairedEnsemble({ product }: { product: StoreProduct }) {
                 </div>
                 <p className="mt-[4px] font-sans text-[12px] leading-[18px] text-[#444845]">{p.description}</p>
                 <div className="mt-auto pt-[12px] flex items-center justify-between gap-[8px]">
-                  <span className={`${mono9} font-medium text-[#4f644f]`}>SIZES S — XXL</span>
+                  <span className={`${mono9} font-medium text-[#4f644f]`}>SIZES XS — XXL</span>
                   <button
                     type="button"
                     onClick={() => navigate(ROUTES.product(p.id))}
