@@ -136,10 +136,12 @@ export default function BuyBox({ color, onColor, size, onSize, qty, maxQty, sold
                 aria-label={soldOut ? `${s} — out of stock` : s}
                 onClick={() => onSize(s)}
                 className={`flex items-center justify-center py-[12px] min-h-[38px] font-mono font-bold text-[11px] text-center tracking-[0.66px] uppercase leading-[14px] transition-colors ${
-                  active
-                    ? 'bg-[#0a0d0b] text-white shadow-[0px_4px_6px_-1px_#0000001a,0px_2px_4px_-2px_#0000001a]'
-                    : 'bg-white text-[#0a0d0b] hover:bg-[#ebe8db]'
-                } ${soldOut ? 'line-through' : ''}`}
+                  soldOut
+                    ? `sold-out-size text-[#676d69] inset-ring ${active ? 'bg-[#ebe8db] inset-ring-[#676d69]' : 'bg-white inset-ring-[#d1d4d2] hover:bg-[#f6f4e6]'}`
+                    : active
+                      ? 'bg-[#0a0d0b] text-white shadow-[0px_4px_6px_-1px_#0000001a,0px_2px_4px_-2px_#0000001a]'
+                      : 'bg-white text-[#0a0d0b] hover:bg-[#ebe8db]'
+                }`}
               >
                 {s}
               </button>

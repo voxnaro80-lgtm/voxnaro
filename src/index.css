@@ -20,3 +20,13 @@ body {
 button {
   cursor: pointer;
 }
+
+.sold-out-size {
+  background-image: linear-gradient(
+    to bottom right,
+    transparent calc(50% - 0.75px),
+    #a1a6a3 calc(50% - 0.25px),
+    #a1a6a3 calc(50% + 0.25px),
+    transparent calc(50% + 0.75px)
+  );
+}
