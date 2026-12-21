@@ -55,7 +55,7 @@ const tabsFor = (product: StoreProduct): { label: string; features: Feature[] }[
   {
     label: '04 DELIVERY & RETURNS',
     features: [
-      { n: '01', icon: 'truck', title: 'FREE UK SHIPPING', body: 'Standard delivery is free. Express delivery is free on orders over £150. See the shipping policy for dispatch times.', check: 'TRACKED DELIVERY' },
+      { n: '01', icon: 'truck', title: 'FREE UK SHIPPING', body: 'Delivery is free on every order, anywhere in the UK. See the shipping policy for dispatch times.', check: 'TRACKED DELIVERY' },
       { n: '02', icon: 'layers', title: '7-DAY RETURNS', body: 'Changed your mind? Return within 7 days of placing your order. Refunds go back to your original bank account within 30 days of the return arriving.', check: 'SEE RETURNS POLICY' },
       { n: '03', icon: 'compass', title: 'SECURE CHECKOUT', body: 'Payments are processed securely by Stripe. We never see or store your full card details.', check: 'STRIPE CHECKOUT' },
     ],

@@ -61,13 +61,11 @@ describe('priceCart', () => {
     assert.equal(priceCart([line('og-tracksuit', 1)], 'standard').lines[0].productId, OG)
   })
 
-  it('makes express free over £150, as the site promises', () => {
-    assert.equal(priceCart([line(OG, 2)], 'express').shipping.amount, 0)
-    assert.equal(priceCart([line(OG, 1)], 'express').shipping.amount, 1500)
-  })
-
-  it('adds express shipping', () => {
-    assert.equal(priceCart([line(OG, 1)], 'express').total, 8999 + 1500)
+  it('offers only free UK delivery and no express option', () => {
+    assert.equal(priceCart([line(OG, 1)], 'standard').shipping.amount, 0)
+    assert.equal(priceCart([line(OG, 1)], 'standard').total, 8999)
+    assert.throws(() => priceCart([line(OG, 1)], 'express' as never), CartError)
+    assert.throws(() => parseCheckoutInput({ shipping: 'express', items: [line(OG)], address }), CheckoutInputError)
   })
 
   it('applies the 3-piece discount', () => {
@@ -381,14 +379,14 @@ describe('Stripe test mode (live API)', { skip: !liveKey?.startsWith('sk_test_')
       { productId: 'crowned-by-chaos-black', variant: 'M', qty: 2 },
       { productId: 'crowned-by-chaos-grey', variant: 'XL', qty: 1 },
     ]
-    const expected = priceCart(items, 'express')
-    const { url, sessionId } = await createCheckoutSession(stripe, prepareCheckout({ items, shipping: 'express', address }), { ...context, reservationId: randomUUID() })
+    const expected = priceCart(items, 'standard')
+    const { url, sessionId } = await createCheckoutSession(stripe, prepareCheckout({ items, shipping: 'standard', address }), { ...context, reservationId: randomUUID() })
     assert.match(url, /^https:\/\/checkout\.stripe\.com\//)
     const s = await stripe.checkout.sessions.retrieve(sessionId)
     assert.equal(s.amount_total, expected.total)
     assert.equal(s.total_details?.amount_discount, expected.discountTotal)
     assert.equal(s.total_details?.amount_shipping, expected.shipping.amount)
-    assert.equal(expected.shipping.amount, 0) // over £150: express is free
+    assert.equal(expected.shipping.amount, 0) // UK delivery is always free
     assert.equal(s.currency, 'gbp')
     assert.equal(s.payment_status, 'unpaid')
     await stripe.checkout.sessions.expire(sessionId)

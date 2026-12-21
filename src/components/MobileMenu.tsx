@@ -3,14 +3,12 @@ import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../lib/auth'
 import { useCart, money } from '../lib/cart'
 import { ROUTES } from '../lib/routes'
-import { FREE_SHIPPING_THRESHOLD as FREE_SHIPPING_CENTS } from '../../server/catalog'
 import { STORE_PRODUCTS } from '../lib/products'
 
 // Mobile slide-out menu — Figma screen 1:1389: menu-state header 1:1555, backdrop 1:1395,
 // drawer panel 1:1396 (343 wide). Structure follows the Figma layer tree.
 const imgSearch = '/assets/77d0a82a442d23e5.svg'
 const imgBag = '/assets/2a436b56d6800ec7.svg'
-const FREE_SHIPPING_THRESHOLD = FREE_SHIPPING_CENTS / 100
 
 const LINKS = STORE_PRODUCTS.map((p) => ({ label: p.shortName, count: `£${p.price.toFixed(0)}`, to: ROUTES.product(p.id) }))
 
@@ -47,8 +45,6 @@ export default function MobileMenu({ open, onClose }: { open: boolean; onClose: 
     }
   }, [open, onClose])
 
-  const remaining = Math.max(0, FREE_SHIPPING_THRESHOLD - subtotal)
-  const pct = Math.min(100, (subtotal / FREE_SHIPPING_THRESHOLD) * 100)
 
   const search = (e: FormEvent) => {
     e.preventDefault()
@@ -126,17 +122,6 @@ export default function MobileMenu({ open, onClose }: { open: boolean; onClose: 
             </button>
           </div>
         </form>
-
-        {/* free shipping micro progress */}
-        <div className="px-[16px] pb-[16px] shrink-0 flex flex-col gap-[6px]">
-          <div className="flex justify-between">
-            <span className={`${label} text-[#444845]`}>FREE EXPRESS SHIPPING</span>
-            <span className={`${label} text-[#0a0d0b]`}>{remaining > 0 ? `${money(remaining)} AWAY` : 'UNLOCKED'}</span>
-          </div>
-          <div className="h-[6px] bg-[#ebe8db]">
-            <div className="h-full bg-[#4f644f] transition-[width] duration-300" style={{ width: `${pct}%` }} />
-          </div>
-        </div>
 
         {/* primary navigation */}
         <div className="px-[16px] flex flex-col shrink-0">

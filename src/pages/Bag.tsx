@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
-import { CartError, FREE_SHIPPING_THRESHOLD, SHIPPING, priceCart, productVariants, type PricedCart, type ShippingId } from '../../server/catalog'
+import { CartError, priceCart, productVariants, type PricedCart } from '../../server/catalog'
 import { money, useCart, type CartItem } from '../lib/cart'
 import { startCheckout } from '../lib/checkout'
 import { useAuth } from '../lib/auth'
@@ -15,7 +15,6 @@ import { EMPTY_ADDRESS, addressErrors, normaliseAddress, type AddressErrors, typ
 const mono9 = 'font-mono text-[9px] leading-[12px] tracking-[0.72px] uppercase'
 const mono8 = 'font-mono text-[8px] leading-[12px] tracking-[0.64px] uppercase'
 const imgTrash = '/assets/55574707435c0fa3.svg'
-const FREE_FREIGHT = FREE_SHIPPING_THRESHOLD / 100
 
 // Per-garment details shown on this screen (keyed by catalog product id).
 const DETAILS: Record<string, { sku: string; tag: string; tagTone: string; image: string }> = Object.fromEntries(
@@ -37,11 +36,6 @@ const details = (i: CartItem) => {
   }
 }
 
-// Delivery prices come from the shared catalog, the same numbers the payment server charges.
-const ROUTES_OPTS: { id: ShippingId; name: string; price: number; body: string; est: string }[] = [
-  { id: 'standard', name: 'STANDARD COURIER', price: SHIPPING.standard.amount / 100, body: 'Tracked delivery anywhere in the United Kingdom.', est: 'SEE SHIPPING POLICY' },
-  { id: 'express', name: 'URBAN EXPRESS', price: SHIPPING.express.amount / 100, body: 'Priority dispatch anywhere in the United Kingdom.', est: 'PRIORITY DISPATCH' },
-]
 
 const STEPS = ['01 DISPATCH BAG', '02 EXPEDITION DETAILS', '03 SECURE PAYMENT', '04 CONFIRMATION']
 
@@ -55,7 +49,7 @@ export default function Bag() {
   const cart = useCart()
   const navigate = useNavigate()
   const { user, loading, sendVerification } = useAuth()
-  const [route, setRoute] = useState<ShippingId>(() => sessionStorage.getItem('voxnaro.shipping') === 'express' ? 'express' : 'standard')
+  const route = 'standard'
   const [params, setParams] = useSearchParams()
   const [notice, setNotice] = useState<{ text: string; tone: 'ok' | 'error' } | null>(() =>
     params.get('checkout') === 'cancelled' ? { text: 'YOU LEFT THE PAYMENT PAGE. YOUR BAG IS SAVED.', tone: 'ok' } : null,
@@ -66,7 +60,6 @@ export default function Bag() {
   const [checkAddress, setCheckAddress] = useState(false)
   const shownAddressErrors: AddressErrors = checkAddress ? addressErrors(normaliseAddress(address)) : {}
   const suggestion = STORE_PRODUCTS.find((p) => !cart.items.some((i) => i.productId === p.id))
-  useEffect(() => { sessionStorage.setItem('voxnaro.shipping', route) }, [route])
 
   // Drop ?checkout=cancelled from the address bar once the notice is showing.
   useEffect(() => {
@@ -94,9 +87,8 @@ export default function Bag() {
 
   const subtotal = priced ? priced.subtotal / 100 : cart.subtotal
   const discounts = priced?.discounts ?? []
-  const freight = (priced?.shipping.amount ?? SHIPPING[route].amount) / 100
+  const freight = (priced?.shipping.amount ?? 0) / 100
   const total = priced ? priced.total / 100 : null
-  const unlocked = subtotal >= FREE_FREIGHT
   const weight = cart.items.reduce((n, i) => n + i.qty * 0.95, 0)
 
   const proceed = async () => {
@@ -176,7 +168,7 @@ export default function Bag() {
       </div>
 
       <div className="max-w-[1280px] mx-auto px-[16px] lg:px-[32px] pt-[28px] lg:pt-[40px] pb-[48px] lg:pb-[40px]">
-        {/* 1:2797 header + express pay */}
+        {/* 1:2797 header */}
         <div className="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-[20px] pb-[24px] lg:pb-[40px]">
           <div className="flex flex-col gap-[4px]">
             <div className="flex items-center gap-[8px]">
@@ -202,26 +194,6 @@ export default function Bag() {
         <div className="flex flex-col lg:flex-row gap-[24px] lg:gap-[32px] items-start">
           {/* LEFT COLUMN */}
           <div className="w-full lg:flex-[0_0_800px] lg:max-w-[calc(100%-416px)] flex flex-col gap-[24px] lg:gap-[40px]">
-            {/* 1:2826 free shipping progress */}
-            <div className="bg-[#f6f4e6] p-[16px] flex flex-col gap-[8px]">
-              <div className="flex flex-wrap items-center justify-between gap-[8px]">
-                <p className={`flex items-center gap-[6px] font-mono font-bold text-[11px] leading-[14px] tracking-[0.88px] uppercase ${unlocked ? 'text-[#4f644f]' : 'text-[#0a0d0b]'}`}>
-                  {svg(<path d="M2 6h12v10H2zM14 10h4l3 3v3h-7zM6 19a2 2 0 1 0 0-.01M17 19a2 2 0 1 0 0-.01" />)}
-                  {unlocked ? 'FREE GLOBAL EXPEDITION UNLOCKED!' : `${money(FREE_FREIGHT - subtotal)} AWAY FROM FREE EXPEDITION`}
-                </p>
-                <span className={`${mono8} lg:text-[9px] text-[#444845]`}>
-                  {unlocked ? 'THRESHOLD REACHED: £150.00+ QUALIFIED' : 'THRESHOLD: £150.00'}
-                </span>
-              </div>
-              <div className="h-[8px] bg-[#ebe8db]">
-                <div className="h-full bg-[#4f644f] transition-all duration-500" style={{ width: `${Math.min(100, (subtotal / FREE_FREIGHT) * 100)}%` }} />
-              </div>
-              <div className={`${mono8} flex justify-between text-[#444845]`}>
-                <span>TRANSIT TIER: {unlocked ? 'AIR PRIORITY' : 'STANDARD'}</span>
-                <span>{money(subtotal)} OF £150.00 GOAL</span>
-              </div>
-            </div>
-
             {/* 1:2842 items manifest */}
             <div className="bg-white shadow-[0_1px_2px_rgba(0,0,0,0.05)]">
               <div className={`${mono8} hidden md:grid grid-cols-[1fr_140px_110px_110px_32px] gap-x-[16px] items-center h-[28px] px-[16px] bg-[#ebe8db] text-[#444845]`}>
@@ -303,39 +275,6 @@ export default function Bag() {
               </div>
             </div>
 
-            {/* 1:2974 transit options */}
-            <fieldset className="bg-white p-[16px] lg:p-[24px] shadow-[0_1px_2px_rgba(0,0,0,0.05)]">
-              <div className="flex items-center justify-between gap-[8px]">
-                <legend className="contents">
-                  <span className="font-display font-bold text-[16px] lg:text-[18px] leading-[24px] tracking-[-0.025em] text-[#0a0d0b] uppercase">SELECT EXPEDITION SPEED &amp; METHOD</span>
-                </legend>
-                <span className={`${mono8} hidden sm:inline text-[#444845]`}>ALL ROUTES SECURED</span>
-              </div>
-              <div className="mt-[16px] grid grid-cols-1 md:grid-cols-3 gap-[12px] lg:gap-[16px]">
-                {ROUTES_OPTS.map((r) => {
-                  const on = route === r.id
-                  return (
-                    <label key={r.id} className={`cursor-pointer p-[16px] flex flex-col gap-[12px] border ${on ? 'bg-[#fcfaec] border-[#0a0d0b]/10' : 'bg-[#f6f4e6] border-transparent hover:bg-[#f0eee1]'}`}>
-                      <input type="radio" name="route" className="sr-only" checked={on} onChange={() => setRoute(r.id)} />
-                      <span className="flex items-center justify-between gap-[8px]">
-                        <span className="flex items-center gap-[4px] font-mono font-bold text-[11px] leading-[14px] tracking-[0.66px] text-[#0a0d0b]">
-                          <span className={`size-[16px] flex items-center justify-center ${on ? 'bg-[#0a0d0b]' : 'bg-[#c4c7c3]'}`}>
-                            {on && <span className="size-[6px] bg-[#fcfaec]" />}
-                          </span>
-                          {r.name}
-                        </span>
-                        <span className={`${mono8} font-bold h-[16px] px-[6px] flex items-center ${r.price && !unlocked ? 'text-[#0a0d0b]' : 'bg-[#d2e9ce] text-[#0d1f0f]'}`}>
-                          {r.price && !unlocked ? `+${money(r.price)}` : 'FREE'}
-                        </span>
-                      </span>
-                      <span className="font-sans text-[12px] leading-[18px] text-[#444845]">{r.body}</span>
-                      <span className={`${mono8} font-bold text-[#0a0d0b]`}>{r.est}</span>
-                    </label>
-                  )
-                })}
-              </div>
-            </fieldset>
-
             <AddressForm value={address} onChange={setAddress} errors={shownAddressErrors} />
           </div>
 
@@ -358,7 +297,7 @@ export default function Bag() {
                   <Row key={d.label} label={d.label} value={`-${money(d.amount / 100)}`} tone="text-[#4f644f]" />
                 ))}
                 <Row
-                  label={route === 'express' ? 'Priority delivery' : 'Standard delivery'}
+                  label="UK delivery"
                   value={freight ? money(freight) : 'FREE (£0.00)'}
                   tone={freight ? 'text-[#0a0d0b]' : 'text-[#4f644f]'}
                   valueClass="font-medium"

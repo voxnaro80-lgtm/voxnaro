@@ -30,16 +30,13 @@ export function resolveProductId(id: string): string | null {
   return Object.prototype.hasOwnProperty.call(PRODUCTS, key) ? key : null
 }
 
-export type ShippingId = 'standard' | 'express'
+export type ShippingId = 'standard'
 export type ShippingOption = { label: string; amount: number; collectAddress: boolean }
 
 export const SHIPPING: Record<ShippingId, ShippingOption> = {
-  standard: { label: 'STANDARD COURIER', amount: 0, collectAddress: true },
-  express: { label: 'URBAN EXPRESS (PRIORITY DISPATCH)', amount: 1500, collectAddress: true },
+  // One delivery option at launch: free tracked delivery anywhere in the UK.
+  standard: { label: 'FREE UK DELIVERY', amount: 0, collectAddress: true },
 }
-
-// Site-wide promise (announcement bar, product page, bag): free express shipping on orders over £150.
-export const FREE_SHIPPING_THRESHOLD = 15000
 
 export const isShippingId =(v: unknown): v is ShippingId => typeof v === 'string' && Object.prototype.hasOwnProperty.call(SHIPPING, v)
 
@@ -134,7 +131,7 @@ export function priceCart(input: readonly CartLineInput[], shippingId: ShippingI
   // A discount can never take the items below zero.
   const discountTotal = Math.min(subtotal, discounts.reduce((n, d) => n + d.amount, 0))
   const ship = SHIPPING[shippingId]
-  const shippingAmount = subtotal >= FREE_SHIPPING_THRESHOLD ? 0 : ship.amount
+  const shippingAmount = ship.amount
   return {
     lines,
     subtotal,

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { CartError, FREE_SHIPPING_THRESHOLD, priceCart } from '../../server/catalog'
+import { CartError, priceCart } from '../../server/catalog'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { useCart, money } from '../lib/cart'
 import { ROUTES } from '../lib/routes'
@@ -38,9 +38,6 @@ export default function CartDrawer() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pathname])
 
-  const threshold = FREE_SHIPPING_THRESHOLD / 100
-  const remaining = Math.max(0, threshold - subtotal)
-  const pct = Math.min(100, (subtotal / threshold) * 100)
   let priced
   if (items.length) {
     try {
@@ -89,19 +86,6 @@ export default function CartDrawer() {
             >
               ✕
             </button>
-          </div>
-
-          {/* free-shipping progress 1:768 */}
-          <div className="bg-[#f6f4e6] p-[8px] flex flex-col gap-[4px]">
-            <div className="flex items-center justify-between gap-[8px] font-mono font-medium text-[9px] tracking-[0.72px] uppercase leading-[12px]">
-              <span className="text-[#444845] whitespace-nowrap">FREE EXPRESS SHIPPING</span>
-              <span className="text-[#0a0d0b] text-right">
-                {remaining > 0 ? `${money(remaining)} AWAY FROM UNLOCK` : 'UNLOCKED // SHIPS FREE'}
-              </span>
-            </div>
-            <div className="h-[6px] w-full bg-[#ebe8db] overflow-hidden">
-              <div className="h-full bg-[#4f644f] transition-[width] duration-300" style={{ width: `${pct}%` }} />
-            </div>
           </div>
 
           {/* items 1:776 */}

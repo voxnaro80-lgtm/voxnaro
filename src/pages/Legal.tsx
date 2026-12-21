@@ -1,6 +1,5 @@
 import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
-import { FREE_SHIPPING_THRESHOLD, SHIPPING } from '../../server/catalog'
 import { COMPANY, LEGAL_UPDATED } from '../lib/company'
 import { ROUTES } from '../lib/routes'
 
@@ -10,9 +9,6 @@ import { ROUTES } from '../lib/routes'
 export type LegalPageId = 'shipping' | 'returns' | 'terms' | 'privacy' | 'contact'
 
 const mono9 = 'font-mono text-[9px] leading-[12px] tracking-[0.72px] uppercase'
-const gbp = (cents: number) => `£${(cents / 100).toFixed(2)}`
-const FREE_OVER = gbp(FREE_SHIPPING_THRESHOLD)
-const EXPRESS = gbp(SHIPPING.express.amount)
 
 const Mail = () => (
   <a href={`mailto:${COMPANY.email}`} className="underline underline-offset-2 hover:text-[#0a0d0b]">
@@ -52,18 +48,17 @@ const PAGES: Record<LegalPageId, { title: string; kicker: string; body: () => Re
     kicker: 'CUSTOMER SERVICE',
     body: () => (
       <>
-        <P>All orders are dispatched by {COMPANY.legalName} from the United Kingdom. You choose a delivery option in your bag before paying, and the delivery cost is shown before you complete your order.</P>
+        <P>All orders are dispatched by {COMPANY.legalName} from the United Kingdom. We deliver within the United Kingdom only, and delivery is free on every order.</P>
         <H>Delivery options</H>
         <UL
           items={[
-            <><b>Standard Courier — free.</b> Tracked delivery, usually 3–5 business days after dispatch within the UK. International deliveries can take longer depending on the destination and customs.</>,
-            <><b>Urban Express — {EXPRESS}, free on orders over {FREE_OVER}.</b> Priority handling and next-business-day dispatch for orders placed before 12:00 (UK time) on a business day.</>,
+            <><b>Free UK delivery.</b> Tracked delivery, usually 3–5 business days after dispatch, anywhere in England, Scotland, Wales and Northern Ireland.</>,
           ]}
         />
         <H>Dispatch times</H>
         <P>Orders are usually dispatched within 1–2 business days (Monday to Friday, excluding UK bank holidays). Save the order reference from the confirmation page for any delivery questions. Made-to-order and limited pieces may take longer; any expected delay is shown on the product page.</P>
-        <H>International orders, customs and duties</H>
-        <P>We ship to the countries offered at checkout. Orders delivered outside the UK may be charged import duties, taxes or customs handling fees by the destination country. These are not included in our prices and are the responsibility of the recipient. If you refuse to pay them and the parcel is returned to us, we will refund the order minus the original delivery cost and any charges we incur.</P>
+        <H>Where we deliver</H>
+        <P>We currently deliver to addresses in the United Kingdom only. Checkout accepts UK addresses and postcodes only, so there are no import duties or customs charges on your order.</P>
         <H>Delivery address</H>
         <P>Please check your shipping address carefully at checkout. If you spot a mistake, email <Mail /> as soon as possible; we can change the address only before the order is dispatched.</P>
         <H>Late, lost or damaged parcels</H>
