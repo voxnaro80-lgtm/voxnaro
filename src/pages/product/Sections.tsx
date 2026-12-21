@@ -2,6 +2,7 @@ import StockOverlay from '../../components/StockOverlay'
 import { useState, type ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { ROUTES } from '../../lib/routes'
+import { STORE_PRODUCTS, type StoreProduct } from '../../lib/products'
 
 // Product page lower sections — Figma 1:2449 (dossier), paired ensemble, core-principle band.
 // Built from the Figma export Input/Main.png.
@@ -24,52 +25,54 @@ const ICONS = {
 }
 
 type Feature = { n: string; icon: keyof typeof ICONS; title: string; body: string; check: string }
-// Tab 01 is exactly as designed; tabs 02–04 reuse copy that appears elsewhere on this page.
-const TABS: { label: string; features: Feature[] }[] = [
+const tabsFor = (product: StoreProduct): { label: string; features: Feature[] }[] => [
   {
-    label: '01 ARCHITECTURAL SPECS',
+    label: '01 PRODUCT DETAILS',
+    features: product.details.slice(0, 3).map((d, i) => ({
+      n: String(i + 1).padStart(2, '0'),
+      icon: (['layers', 'compass', 'nfc'] as const)[i],
+      title: d.toUpperCase(),
+      body: i === 0 ? product.description : `${product.shortName} — ${product.colour.toLowerCase()} colourway.`,
+      check: 'COLLECTION 01',
+    })),
+  },
+  {
+    label: '02 FABRIC',
     features: [
-      { n: '01', icon: 'compass', title: 'ARTICULATED RAGLAN SWING', body: 'Patterned with three-dimensional curved arm seams designed for active pedestrian locomotion without torso hem lift or resistance.', check: 'KINETIC MOBILITY CERTIFIED' },
-      { n: '02', icon: 'umbrella', title: 'STORM-COLLAR DOUBLE HOOD', body: 'Dual-ply 350 GSM hood shell with an integrated high-stance throat guard. Retains structural form against heavy river headwinds and torrential rain.', check: 'HEADWIND DEFLECTING FORM' },
-      { n: '03', icon: 'nfc', title: 'SUB-SURFACE TRANSIT VAULT', body: 'Concealed reverse-coil YKK zipper compartment engineered along the left forearm seam for low-friction contactless subway and RFID gate passes.', check: 'RAPID COMMUTER ACCESS' },
+      { n: '01', icon: 'layers', title: '350 GSM', body: 'A heavyweight fabric with a dense, structured hand for both the hoodie and the joggers.', check: 'HEAVYWEIGHT' },
+      { n: '02', icon: 'umbrella', title: '80% COTTON, 20% POLYESTER', body: 'Cotton for comfort, with a touch of polyester to help the set keep its shape wash after wash.', check: 'COTTON-RICH BLEND' },
+      { n: '03', icon: 'nfc', title: 'LIMITED RUN OF 50', body: 'Each design is made in a limited run of 50 units. Once they are gone, they are gone.', check: 'LIMITED RUN' },
     ],
   },
   {
-    label: '02 TEXTILE & COMPOSITION',
+    label: '03 SIZING',
     features: [
-      { n: '01', icon: 'layers', title: '350 GSM · 80% COTTON, 20% POLYESTER', body: 'Heavyweight 80% cotton, 20% polyester fleece with a dense, structured hand that holds its silhouette through long days in metropolitan transit.', check: 'DENSMETRIC 350G' },
-      { n: '02', icon: 'umbrella', title: 'HYDRO-DWR FINISH', body: 'Fluorocarbon-free water-deflect shielding that beads off downpours without coating the cotton in forever chemicals.', check: 'FLUOROCARBON-FREE FINISH' },
-      { n: '03', icon: 'nfc', title: 'PDX VAULT BATCH 01/50', body: 'Each piece is numbered within a limited batch of 50, finished and inspected at the PDX vault before dispatch.', check: 'NUMBERED ARCHIVE PIECE' },
+      { n: '01', icon: 'ruler', title: 'SIZES S — XXL', body: 'Available in five sizes. The hoodie and joggers are sold together as one set in the size you choose.', check: 'MATCHING SET' },
+      { n: '02', icon: 'compass', title: 'RELAXED FIT', body: 'A relaxed, roomy fit through the body and leg. Choose your usual size.', check: 'TRUE TO SIZE' },
+      { n: '03', icon: 'layers', title: 'QUESTIONS ON FIT?', body: 'Email info@voxnaro.co.uk with your height and usual size and we will help you choose.', check: 'SIZE HELP' },
     ],
   },
   {
-    label: '03 SIZING & GEOMETRY',
+    label: '04 DELIVERY & RETURNS',
     features: [
-      { n: '01', icon: 'ruler', title: 'PROPORTIONS S — XXL', body: 'Cut in five proportions with an oversized, dropped-shoulder block. Choose your usual size for the intended relaxed fit.', check: 'SIZE SPECIFIER & FIT METRICS' },
-      { n: '02', icon: 'compass', title: 'RAGLAN ARM GEOMETRY', body: 'Curved raglan seams follow the arm through its full swing so the hem stays put when you reach for a rail or a strap.', check: 'KINETIC MOBILITY CERTIFIED' },
-      { n: '03', icon: 'umbrella', title: 'HIGH-STANCE HOOD', body: 'The double hood stands tall around the throat and collapses flat when worn down beneath an outer shell.', check: 'HEADWIND DEFLECTING FORM' },
-    ],
-  },
-  {
-    label: '04 EXPEDITION & RETURNS',
-    features: [
-      { n: '01', icon: 'truck', title: 'FREE GLOBAL FREIGHT', body: 'Free express shipping on all orders over £150. See the shipping policy for dispatch and transit times.', check: 'TRACKED DELIVERY' },
+      { n: '01', icon: 'truck', title: 'FREE UK SHIPPING', body: 'Standard delivery is free. Express delivery is free on orders over £150. See the shipping policy for dispatch times.', check: 'TRACKED DELIVERY' },
       { n: '02', icon: 'layers', title: '7-DAY RETURNS', body: 'Changed your mind? Return within 7 days of placing your order. Refunds go back to your original bank account within 30 days of the return arriving.', check: 'SEE RETURNS POLICY' },
-      { n: '03', icon: 'compass', title: 'LIFETIME SEAM PLEDGE', body: 'Every seam is backed by the tectonic repair guarantee — if a seam fails, we repair it.', check: 'TECTONIC REPAIR GUARANTEE' },
+      { n: '03', icon: 'compass', title: 'SECURE CHECKOUT', body: 'Payments are processed securely by Stripe. We never see or store your full card details.', check: 'STRIPE CHECKOUT' },
     ],
   },
 ]
 
-export function Dossier() {
+export function Dossier({ product }: { product: StoreProduct }) {
   const [tab, setTab] = useState(0)
+  const TABS = tabsFor(product)
   return (
     <section className="bg-[#f6f4e6] px-5 md:px-8 py-[48px] lg:py-[64px]">
       <div className="mx-auto max-w-[1216px]">
         <div className="flex flex-col lg:flex-row lg:items-start gap-[16px] border-b border-[#dcdacd] pb-[9px] lg:min-h-[109px]">
           <div className="lg:w-[483px] shrink-0 pt-[8px]">
-            <p className={eyebrow}>ENGINEERING SCHEMATIC // REPORT 03</p>
+            <p className={eyebrow}>PRODUCT DOSSIER // COLLECTION 01</p>
             <h2 className={`mt-[2px] ${h2} text-[#0a0d0b]`}>
-              TECHNICAL DOSSIER &amp;
+              DETAILS &amp;
               <br />
               SPECIFICATION
             </h2>
@@ -109,46 +112,41 @@ export function Dossier() {
   )
 }
 
-const PAIRED = [
-  { id: 'ballistic-cargo-pants', badge: 'SYSTEM GEAR', badgeTone: 'bg-[#0a0d0b] text-[#fcfaec]', image: '/assets/product/pair-cargo.jpg', name: 'BALLISTIC CARGO PANTS', price: 195, body: 'Heavyweight Cordura blend with articulated knee accordion ribs.', stock: 'CHECK SIZE OPTIONS', stockTone: 'text-[#4f644f]' },
-  { id: 'modular-chest-rig', badge: 'ACCESSORY', badgeTone: 'bg-[#4f644f] text-[#fcfaec]', image: '/assets/product/pair-rig.jpg', name: 'MODULAR CHEST RIG', price: 85, body: 'Weather-sealed Fidlock closure with weather-shielded internal sleeve.', stock: 'CHECK SIZE OPTIONS', stockTone: 'text-[#444845]' },
-  { id: 'river-contour-tee', badge: 'BASE LAYER', badgeTone: 'bg-[#0a0d0b] text-[#fcfaec]', image: '/assets/product/pair-tee.jpg', name: 'RIVER CONTOUR TEE', price: 75, body: '350 GSM jersey (80% cotton, 20% polyester) in raw ecru pigment wash with drop-shoulder cut.', stock: 'CHECK SIZE OPTIONS', stockTone: 'text-[#4f644f]' },
-]
-
-export function PairedEnsemble() {
+export function PairedEnsemble({ product }: { product: StoreProduct }) {
   const navigate = useNavigate()
+  const others = STORE_PRODUCTS.filter((p) => p.id !== product.id)
   return (
     <section className="px-5 md:px-8 pt-[48px] lg:pt-[64px] pb-[48px] lg:pb-[64px]">
       <div className="mx-auto max-w-[1216px]">
         <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-[12px] border-b border-[#dcdacd] pb-[8px]">
           <div>
-            <p className={eyebrow}>METROPOLITAN FLUIDITY // COMPLETE LOOK</p>
-            <h2 className={`mt-[2px] ${h2} text-[#0a0d0b]`}>FREQUENTLY PAIRED ENSEMBLE</h2>
+            <p className={eyebrow}>COLLECTION 01 // THE FULL RANGE</p>
+            <h2 className={`mt-[2px] ${h2} text-[#0a0d0b]`}>COMPLETE THE COLLECTION</h2>
           </div>
-          <Link to={ROUTES.shop} className="underline">Choose items and sizes</Link>
+          <Link to={ROUTES.shop} className="underline">Shop all</Link>
         </div>
-        <div className="mt-[24px] flex md:grid md:grid-cols-3 gap-[16px] overflow-x-auto snap-x snap-mandatory -mx-5 px-5 md:mx-0 md:px-0 [scrollbar-width:none]">
-          {PAIRED.map((p) => (
+        <div className="mt-[24px] flex md:grid md:grid-cols-2 gap-[16px] overflow-x-auto snap-x snap-mandatory -mx-5 px-5 md:mx-0 md:px-0 [scrollbar-width:none]">
+          {others.map((p) => (
             <article key={p.id} className="shrink-0 w-[78%] md:w-auto snap-start bg-white flex flex-col shadow-[0_1px_2px_rgba(0,0,0,0.05)]">
-              <div className="relative aspect-[395/493] overflow-hidden bg-[#ebe8db]">
-                <img src={p.image} alt={p.name} loading="lazy" className="absolute inset-0 size-full object-cover" />
+              <div className="relative aspect-[2/3] overflow-hidden bg-[#ebe8db]">
+                <img src={p.images[0].src} alt={p.name} loading="lazy" className="absolute inset-0 size-full object-cover" />
                 <StockOverlay productId={p.id} />
-                <span className={`${mono9} font-bold absolute left-[8px] top-[8px] h-[16px] px-[6px] flex items-center ${p.badgeTone}`}>{p.badge}</span>
+                <span className={`${mono9} font-bold absolute left-[8px] top-[8px] h-[16px] px-[6px] flex items-center bg-[#0a0d0b] text-[#fcfaec]`}>{p.colour}</span>
               </div>
               <div className="p-[16px] flex-1 flex flex-col">
                 <div className="flex items-start justify-between gap-[8px]">
                   <h3 className="font-display font-bold text-[16px] lg:text-[18px] leading-[24px] tracking-[-0.025em] text-[#0a0d0b] uppercase">{p.name}</h3>
                   <span className="font-display font-bold text-[16px] lg:text-[18px] leading-[24px] text-[#0a0d0b]">£{p.price.toFixed(2)}</span>
                 </div>
-                <p className="mt-[4px] font-sans text-[12px] leading-[18px] text-[#444845]">{p.body}</p>
+                <p className="mt-[4px] font-sans text-[12px] leading-[18px] text-[#444845]">{p.description}</p>
                 <div className="mt-auto pt-[12px] flex items-center justify-between gap-[8px]">
-                  <span className={`${mono9} font-medium ${p.stockTone}`}>{p.stock}</span>
+                  <span className={`${mono9} font-medium text-[#4f644f]`}>SIZES S — XXL</span>
                   <button
                     type="button"
                     onClick={() => navigate(ROUTES.product(p.id))}
                     className={`${mono9} font-bold h-[24px] px-[8px] bg-[#f0eee1] text-[#0a0d0b] hover:bg-[#ebe8db] active:scale-95`}
                   >
-                    + QUICK ADD
+                    VIEW PRODUCT
                   </button>
                 </div>
               </div>
@@ -164,7 +162,7 @@ export function CorePrinciple() {
   const stats = [
     ['350', 'GSM DENSITY'],
     ['80/20', 'COTTON / POLYESTER'],
-    ['0.00', 'FLUOROCARBONS'],
+    ['50', 'UNITS PER DESIGN'],
   ]
   return (
     <section className="bg-[#202321] px-5 md:px-8 py-[40px] lg:py-[48px]">
@@ -173,8 +171,7 @@ export function CorePrinciple() {
           <p className={eyebrow}>VOXNARO CORE PRINCIPLE</p>
           <h2 className={`mt-[4px] ${h2} text-[#fcfaec]`}>BORN FROM CHAOS. THE VOICE OF A NEW GENERATION.</h2>
           <p className="mt-[4px] font-sans text-[12px] leading-[18px] text-[#dcdacd]">
-            Every garment from Drop 01 is stress-tested along Pacific Northwest river spillways and midnight concrete
-            thoroughfares to guarantee thermal regulation and structural defiance.
+            Collection 01 is three tracksuits made in a limited run of 50 units each, in 350 GSM fabric of 80% cotton and 20% polyester.
           </p>
         </div>
         <dl className="flex items-stretch">

@@ -1,10 +1,10 @@
 import { Link } from 'react-router-dom'
 import { ROUTES } from '../../../lib/routes'
+import { FEATURED } from '../../../lib/products'
 
-const imgHero = "/assets/c477632d72187eeb.png";
+const imgHero = "/assets/hero/graffiti.jpg";
 const imgPlus = "/assets/995237a83f575df0.svg";
 const imgArrowDownRight = "/assets/2b79cd16aa00970e.svg";
-const imgWave = "/assets/08aec6a9339b34da.svg";
 const imgCheck = "/assets/0e15928f0e4d99d1.svg";
 const imgStar = "/assets/3c4102d3942c7103.svg";
 
@@ -52,15 +52,6 @@ export default function Hero() {
                 </span>
                 <img loading="lazy" decoding="async" alt="" className="block size-[18px]" src={imgArrowDownRight} />
               </Link>
-              <Link
-                to={ROUTES.about}
-                className="border border-[#0a0d0b] flex gap-[4px] items-center px-[25px] py-[17px] hover:bg-[#ebe8db] transition-colors"
-              >
-                <img loading="lazy" decoding="async" alt="" className="block size-[18px]" src={imgWave} />
-                <span className="font-mono font-semibold text-[#0a0d0b] text-[11px] leading-[14px] tracking-[0.55px] uppercase whitespace-nowrap">
-                  EXPLORE CAMPAIGN
-                </span>
-              </Link>
             </div>
           </div>
           <div className="pt-[16px] w-full">
@@ -83,36 +74,22 @@ export default function Hero() {
         </div>
 
         {/* Right: campaign visual */}
-        <div className="col-[6/span_7] relative bg-[#f0eee1] overflow-hidden h-[400px] xl:h-[480.8px] shadow-[0px_20px_25px_-5px_#0000001a,0px_8px_10px_-6px_#0000001a]">
+        <div className="col-[6/span_7] relative bg-[#f0eee1] overflow-hidden h-[480px] xl:h-[600px] shadow-[0px_20px_25px_-5px_#0000001a,0px_8px_10px_-6px_#0000001a]">
           <img fetchPriority="high" decoding="async"
-            alt="Model in oversized hoodie on wet asphalt with steel bridge reflection"
-            className="absolute inset-0 size-full object-cover"
+            alt="Two models in black VOXNARO tracksuits in front of a graffiti wall"
+            className="absolute inset-0 size-full object-cover object-[center_62%]"
             src={imgHero}
           />
           <Link
-            to={ROUTES.hoodie}
-            className="absolute left-[53.36%] top-[33.33%] backdrop-blur-[12px] bg-[#fcfaecf2] flex gap-[4px] items-center px-[8px] py-[6px] shadow-[0px_10px_15px_-3px_#0000001a,0px_4px_6px_-4px_#0000001a] hover:bg-white transition-colors"
+            to={ROUTES.product(FEATURED.id)}
+            className="absolute left-[8%] top-[64%] backdrop-blur-[12px] bg-[#fcfaecf2] flex gap-[4px] items-center px-[8px] py-[6px] shadow-[0px_10px_15px_-3px_#0000001a,0px_4px_6px_-4px_#0000001a] hover:bg-white transition-colors"
           >
             <span className="bg-[#411400] rounded-full size-[8px]" />
             <span className="font-mono font-bold text-[#0a0d0b] text-[9px] leading-[12px] tracking-[0.45px] uppercase whitespace-nowrap">
-              C-01 HOODIE • £165
+              {FEATURED.name} • £{FEATURED.price.toFixed(2)}
             </span>
             <img loading="lazy" decoding="async" alt="" className="block h-[14px] w-[14.02px]" src={imgPlus} />
           </Link>
-          <div className="absolute bottom-[16px] left-[16px] max-w-[calc(100%-32px)] backdrop-blur-[12px] bg-[#202321e6] border-l-2 border-[#ffb596] flex gap-[16px] items-center pl-[10px] pr-[8px] py-[8px]">
-            <div className="flex flex-col">
-              <p className="font-mono font-medium text-[#dcdacd] text-[9px] leading-[12px] tracking-[0.9px] uppercase whitespace-nowrap">
-                LOCATION // TECTONIC REFLECT
-              </p>
-              <p className="font-mono font-bold text-[#fcfaec] text-[11px] leading-[14px] tracking-[0.55px]">
-                PORTLAND RIVERFRONT 45.5152° N, 122.6784° W
-              </p>
-            </div>
-            <div className="flex flex-col items-end">
-              <p className="font-mono font-medium text-[#d2e9ce] text-[9px] leading-[12px] tracking-[0.72px] text-right whitespace-nowrap">ELEVATION: 15M</p>
-              <p className="font-mono font-medium text-[#d2e9ce] text-[9px] leading-[12px] tracking-[0.72px] text-right whitespace-nowrap">TIDE: SURGING</p>
-            </div>
-          </div>
         </div>
       </div>
     </section>

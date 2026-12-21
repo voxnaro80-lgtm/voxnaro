@@ -141,6 +141,16 @@ function Summary({ order }: { order: OrderSummary }) {
         </div>
       </dl>
 
+      {order.shippingAddress && (
+        <div className={`${mono11} flex flex-col gap-[2px] text-[#444845]`}>
+          <p className="font-bold text-[#0a0d0b]">DELIVERING TO</p>
+          {[order.shippingAddress.name, order.shippingAddress.line1, order.shippingAddress.line2, order.shippingAddress.city,
+            order.shippingAddress.state, order.shippingAddress.postal_code, order.shippingAddress.country]
+            .filter(Boolean)
+            .map((part, i) => <p key={i}>{part}</p>)}
+        </div>
+      )}
+
       <div className="flex flex-wrap gap-[8px]">
         <Link to={paid || processing ? ROUTES.shop : ROUTES.bag} className={`${mono9} font-bold h-[40px] px-[16px] flex items-center bg-[#0a0d0b] text-[#fcfaec]`}>
           {paid || processing ? 'CONTINUE EXPLORING' : 'RETURN TO BAG'}

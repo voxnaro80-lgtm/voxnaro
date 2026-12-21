@@ -3,9 +3,9 @@ import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { ROUTES } from '../../lib/routes'
 import { PILLARS } from '../../lib/pillars'
+import { FEATURED, STORE_PRODUCTS } from '../../lib/products'
 import {
   IconArrowRight,
-  IconArrowUpRight,
   IconBag,
   IconPause,
   IconPlay,
@@ -27,9 +27,9 @@ function Hero() {
   return (
     <section id="hero" className="relative h-[488px] md:h-[600px] overflow-hidden bg-[#0a0d0b]">
       <img fetchPriority="high" decoding="async"
-        src="/assets/img/3897a49690c9.jpg"
-        alt="Model in a charcoal zip hoodie on a city riverfront at dusk"
-        className="absolute inset-0 size-full object-cover"
+        src="/assets/hero/graffiti.jpg"
+        alt="Two models in black VOXNARO tracksuits in front of a graffiti wall"
+        className="absolute inset-0 size-full object-cover object-[center_70%]"
       />
       {/* Hard tonal gradient scrim */}
       <div className="absolute inset-0 bg-gradient-to-b from-[#0a0d0b00] from-45% via-[#0a0d0bb3] via-70% to-[#0a0d0b]" />
@@ -55,18 +55,12 @@ function Hero() {
         <p className="mt-[8px] max-w-[252px] md:max-w-[420px] font-sans text-[12px] leading-[18px] text-[#dcdacd]">
           Born from urban chaos, engineered to glide through the metropolitan terrain.
         </p>
-        <div className="mt-[12px] grid grid-cols-2 gap-[4px] md:max-w-[420px]">
+        <div className="mt-[12px] grid grid-cols-1 gap-[4px] max-w-[200px]">
           <Link
             to={ROUTES.shop}
             className={`${mono11} font-bold h-[32px] bg-[#fcfaec] text-[#0a0d0b] flex items-center justify-center gap-[4px] shadow-[0px_1px_2px_0px_#0000000d] active:scale-[0.98] transition`}
           >
             SHOP DROP <IconArrowRight size={16} />
-          </Link>
-          <Link
-            to={ROUTES.about}
-            className={`${mono11} font-bold h-[32px] bg-[#202321e6] border border-[#fcfaec1a] text-[#fcfaec] flex items-center justify-center gap-[4px] active:scale-[0.98] transition`}
-          >
-            LOOKBOOK <IconArrowUpRight size={16} />
           </Link>
         </div>
       </div>
@@ -75,12 +69,13 @@ function Hero() {
 }
 
 /* ───────────────────────── 1:907 Collections ───────────────────────── */
-const collections = [
-  { name: 'HOODIES', sub: 'HEAVY FLEECE', styles: '26 STYLES', img: '/assets/img/1be13aece18d.jpg' },
-  { name: 'CARGO & PANTS', sub: 'BALLISTIC WEAVE', styles: '14 STYLES', img: '/assets/img/1c36dacbbd17.jpg' },
-  { name: 'T-SHIRTS', sub: '350 GSM COTTON-POLY', styles: '34 STYLES', img: '/assets/img/41f5c1dd1344.jpg' },
-  { name: 'SWEATSHIRTS', sub: 'MOCKNECK & CREW', styles: '08 STYLES', img: '/assets/img/64ebc740b78f.jpg' },
-]
+const collections = STORE_PRODUCTS.map((p) => ({
+  id: p.id,
+  name: p.shortName,
+  sub: `${p.colour} // £${p.price.toFixed(2)}`,
+  styles: 'TRACKSUIT',
+  img: p.images[0].thumb,
+}))
 
 function Collections() {
   return (
@@ -88,22 +83,22 @@ function Collections() {
       <div className="flex items-center justify-between px-[16px] h-[24px]">
         <div className="flex items-center gap-[4px]">
           <span className="size-[8px] bg-[#0a0d0b]" />
-          <h2 className="font-display font-bold text-[20px] leading-[24px] tracking-[-0.5px] uppercase text-[#0a0d0b]">Taxonomy</h2>
+          <h2 className="font-display font-bold text-[20px] leading-[24px] tracking-[-0.5px] uppercase text-[#0a0d0b]">Collection 01</h2>
         </div>
         <span className={`${mono9} text-[#444845] md:invisible`}>SWIPE TO NAV</span>
       </div>
       <div className="mt-[8px] pb-[4px] flex gap-[8px] overflow-x-auto snap-x snap-mandatory scroll-px-[16px] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden md:px-[16px]">
         {collections.map((c) => (
           <Link
-            key={c.name}
-            to={ROUTES.shop}
-            className="group snap-start shrink-0 w-[144px] md:w-auto md:flex-1 h-[208px] md:h-auto bg-white p-[4px] shadow-[0px_1px_2px_0px_#0000000d]"
+            key={c.id}
+            to={ROUTES.product(c.id)}
+            className="group snap-start shrink-0 w-[160px] md:w-auto md:flex-1 bg-white p-[4px] shadow-[0px_1px_2px_0px_#0000000d]"
           >
-            <div className="relative h-[170px] md:h-auto md:aspect-[4/5] overflow-hidden bg-[#ebe8db]">
-              <img loading="lazy" decoding="async" src={c.img} alt={c.name} className="absolute inset-0 size-full object-cover transition-transform duration-500 group-hover:scale-[1.04]" />
+            <div className="relative aspect-[2/3] overflow-hidden bg-[#ebe8db]">
+              <img loading="lazy" decoding="async" src={c.img} alt={c.name} className="absolute inset-0 size-full object-cover object-top transition-transform duration-500 group-hover:scale-[1.04]" />
               <span className={`${mono9} absolute bottom-[4px] right-0 bg-[#0a0d0b] text-white px-[4px] whitespace-nowrap`}>{c.styles}</span>
             </div>
-            <p className={`${mono11} font-bold text-[#0a0d0b] mt-[4px] whitespace-nowrap`}>{c.name}</p>
+            <p className={`${mono11} font-bold text-[#0a0d0b] mt-[4px] truncate`}>{c.name}</p>
             <p className={`${mono9} text-[#444845] whitespace-nowrap`}>{c.sub}</p>
           </Link>
         ))}
@@ -352,16 +347,15 @@ function EditorialManifest() {
 }
 
 /* ───────────────────────── 1:1188 Trending essentials ───────────────────────── */
+// Product 1 is the trending piece.
 const reviews = [
   {
-    id: 'c03-kinetic-hoodie',
-    name: 'C-01 KINETIC HOODIE',
-    price: 165,
-    rating: 5,
-    count: 0,
+    id: FEATURED.id,
+    name: FEATURED.name,
+    price: FEATURED.price,
     quote: '350 GSM · 80% cotton, 20% polyester. Limited run of 50 units.',
     badge: { label: 'COLLECTION 01', className: 'bg-[#0a0d0b] text-white' },
-    img: '/assets/img/a5fab672fa39.jpg',
+    img: FEATURED.images[0].src,
   },
 ]
 
@@ -380,14 +374,14 @@ function TrendingEssentials() {
       <div className="mt-[16px] px-[16px]">
         {reviews.map((r) => (
           <article key={r.id} className="w-full md:max-w-[480px] md:mx-auto bg-white p-[8px] shadow-[0px_1px_2px_0px_#0000000d]">
-            <Link to={ROUTES.product(r.id)} className="relative block aspect-square overflow-hidden bg-[#ebe8db]">
-              <img loading="lazy" decoding="async" src={r.img} alt={r.name} className="absolute inset-0 size-full object-cover" />
+            <Link to={ROUTES.product(r.id)} className="relative block aspect-[2/3] overflow-hidden bg-[#ebe8db]">
+              <img loading="lazy" decoding="async" src={r.img} alt={r.name} className="absolute inset-0 size-full object-cover object-top" />
               <StockOverlay productId={r.id} />
               <span className={`${mono9} ${r.badge.className} absolute left-[8px] top-[8px] px-[6px] py-[2px] whitespace-nowrap`}>{r.badge.label}</span>
             </Link>
             <div className="mt-[8px] flex items-center justify-between gap-[8px]">
               <h3 className={`${mono11} font-bold text-[#0a0d0b] truncate`}>{r.name}</h3>
-              <span className={`${mono11} font-bold text-[#0a0d0b]`}>£{r.price}</span>
+              <span className={`${mono11} font-bold text-[#0a0d0b]`}>£{r.price.toFixed(2)}</span>
             </div>
             <p className="mt-[4px] font-sans text-[12px] leading-[18px] text-[#444845] min-h-[36px]">{r.quote}</p>
             <button

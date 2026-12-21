@@ -3,7 +3,7 @@ export const ROUTES = {
   home: '/',
   shop: '/shop',
   product: (slug: string) => `/product/${slug}`,
-  hoodie: '/product/c-03-kinetic-hoodie',
+  featured: '/product/voxnaro-og-tracksuit',
   bag: '/bag',
   checkoutSuccess: '/checkout/success',
   about: '/about',

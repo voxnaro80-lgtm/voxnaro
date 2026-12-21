@@ -6,6 +6,7 @@ import { getAuth } from 'firebase-admin/auth'
 import { FieldValue, getFirestore } from 'firebase-admin/firestore'
 import { availableUnits, inventoryId, MAX_QTY_PER_LINE, PRODUCTS, productVariants, type PricedCart } from './catalog.js'
 import { CheckoutInputError, type OrderRecord, type OrderStore } from './stripe-checkout.js'
+import type { ShippingAddress } from './address.js'
 
 export class ConfigError extends Error {}
 class CheckoutLimitError extends Error {}
@@ -103,14 +104,14 @@ export async function storefrontInventory(): Promise<Record<string, number>> {
   }))
 }
 
-export async function reserveCheckout(uid: string, attempt: string, origin: string, priced: PricedCart) {
+export async function reserveCheckout(uid: string, attempt: string, origin: string, priced: PricedCart, address: ShippingAddress) {
   const db = getFirestore(admin())
   const reservationId = createHash('sha256').update(JSON.stringify([uid, attempt])).digest('hex')
   const reservation = db.collection('checkoutReservations').doc(reservationId)
   const now = Math.floor(Date.now() / 1000)
   const limit = db.collection('checkoutLimits').doc(uid)
   const bucket = Math.floor(now / 600)
-  const fingerprint = createHash('sha256').update(JSON.stringify([origin, priced])).digest('hex')
+  const fingerprint = createHash('sha256').update(JSON.stringify([origin, priced, address])).digest('hex')
   const items = priced.lines.map((line) => ({ id: inventoryId(line.productId, line.variant), qty: line.qty }))
   return db.runTransaction(async (transaction) => {
     const previous = (await transaction.get(reservation)).data()
@@ -132,7 +133,7 @@ export async function reserveCheckout(uid: string, attempt: string, origin: stri
     }
     const expiresAt = now + 45 * 60
     transaction.set(limit, { bucket, count: count + 1 })
-    transaction.create(reservation, { uid, items, fingerprint, expiresAt, released: false })
+    transaction.create(reservation, { uid, items, fingerprint, expiresAt, released: false, address })
     for (const [index, item] of items.entries()) {
       transaction.update(stock[index].ref, { available: FieldValue.increment(-item.qty) })
     }

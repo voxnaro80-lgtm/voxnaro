@@ -5,7 +5,6 @@ import { ROUTES } from '../lib/routes'
 const TABS = [
   { label: 'DROPS', to: ROUTES.home, icon: '/assets/297dad2221a28404.svg', match: (p: string) => p === '/' },
   { label: 'INDEX', to: ROUTES.shop, icon: '/assets/7028a31a4bdf52eb.svg', match: (p: string) => p.startsWith('/shop') || p.startsWith('/product') },
-  { label: 'TERRAIN', to: ROUTES.about, icon: '/assets/4885da966fbbf3c2.svg', match: (p: string) => p.startsWith('/about') },
   { label: 'VAULT', to: ROUTES.bag, icon: '/assets/46c4c3d4660d4a1b.svg', match: (p: string) => p.startsWith('/bag') },
 ]
 

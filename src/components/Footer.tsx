@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ROUTES } from '../lib/routes'
+import { STORE_PRODUCTS } from '../lib/products'
 
 // Desktop footer — Figma 1:595 (containers 1:597, 1:664, 1:695).
 // Mobile footer — Figma "Global Footer" 1:1293.
@@ -12,11 +13,8 @@ const COLUMNS: Column[] = [
   {
     title: 'SHOP',
     links: [
-      { label: 'T-Shirts', to: ROUTES.shop },
-      { label: 'Hoodies', to: ROUTES.shop },
-      { label: 'Sweatshirts', to: ROUTES.shop },
-      { label: 'Cargo & Pants', to: ROUTES.shop },
-      { label: 'Accessories', to: ROUTES.shop },
+      { label: 'Shop All', to: ROUTES.shop },
+      ...STORE_PRODUCTS.map((p) => ({ label: p.name.replace('VOXNARO ', ''), to: ROUTES.product(p.id) })),
     ],
   },
   {
@@ -24,19 +22,9 @@ const COLUMNS: Column[] = [
     links: [
       { label: 'Shipping & Global Delivery', to: ROUTES.shipping },
       { label: 'Returns & Exchanges', to: ROUTES.returns },
-      { label: 'Size Guide', to: ROUTES.hoodie },
+      { label: 'Size Guide', to: ROUTES.featured },
       { label: 'Order Help', to: ROUTES.contact },
       { label: 'Contact Us', to: ROUTES.contact },
-    ],
-  },
-  {
-    title: 'ABOUT',
-    links: [
-      { label: 'Urban Current Concept', to: ROUTES.about },
-      { label: 'Sustainability & Craft', to: ROUTES.about },
-      { label: 'Stockists', to: ROUTES.about },
-      { label: 'Careers', to: ROUTES.about },
-      { label: 'Press', to: ROUTES.about },
     ],
   },
 ]
@@ -131,7 +119,6 @@ function DesktopFooter() {
 
 const ACCORDIONS: Column[] = [
   { title: 'CLIENT EXPEDITIONS & DISPATCH', links: COLUMNS[1].links },
-  { title: 'TEXTILE SCIENCE & SUSTAINABILITY', links: COLUMNS[2].links },
   { title: 'VOX VAULT & MEMBERSHIP', links: COLUMNS[0].links },
 ]
 

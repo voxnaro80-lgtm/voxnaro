@@ -1,41 +1,28 @@
-import { APPAREL_SIZES, HOODIE_COLORS } from '../../../server/catalog'
-const imgOr = "/assets/5c0bb7f79ea6800f.svg";
+import { APPAREL_SIZES } from '../../../server/catalog'
+import type { StoreProduct } from '../../lib/products'
 const imgRuler = "/assets/0f0ef12889f754bb.svg";
 const imgMinus = "/assets/2862e2a2c1e83524.svg";
 const imgPlus = "/assets/300241fa9c985634.svg";
 const imgBag = "/assets/d0d5c60cdb7846d3.svg";
 const imgHeart = "/assets/fba3e790a88b9085.svg";
-const imgTruck = "/assets/bffec3d6c6774adf.svg";
 const imgReturn = "/assets/88634b741ccb1bd0.svg";
 const imgShield = "/assets/c4ab5203fa1f45e0.svg";
 const imgWrench = "/assets/fc9a90e8138f0679.svg";
-
-export const PRICE = 165
-
-export type Colorway = { id: string; name: string; hex: string }
-export const COLORWAYS: Colorway[] = [
-  { id: 'asphalt', name: HOODIE_COLORS[0], hex: '#5a5c5e' },
-  { id: 'stone', name: HOODIE_COLORS[1], hex: '#d4cfc4' },
-  { id: 'moss', name: HOODIE_COLORS[2], hex: '#37453b' },
-  { id: 'rust', name: HOODIE_COLORS[3], hex: '#8a4a32' },
-]
 
 const SIZES = APPAREL_SIZES
 export type Size = (typeof SIZES)[number]
 
 const BADGES = [
-  { icon: imgTruck, title: 'FREE GLOBAL FREIGHT', body: 'On all orders over £150' },
   { icon: imgReturn, title: '7-DAY RETURNS', body: 'Within 7 days of ordering' },
-  { icon: imgShield, title: 'ENCRYPTED CHECKOUT', body: 'Level-1 PCI DSS Shield' },
-  { icon: imgWrench, title: 'LIFETIME SEAM PLEDGE', body: 'Tectonic repair guarantee' },
+  { icon: imgShield, title: 'SECURE CHECKOUT', body: 'Payments processed by Stripe' },
+  { icon: imgWrench, title: 'LIMITED RUN', body: '50 units per design' },
 ]
 
 const label = 'font-mono font-medium text-[#444845] text-[11px] tracking-[0.66px] uppercase leading-[14px]'
 const tag = 'font-mono font-bold text-[9px] tracking-[0.72px] uppercase leading-[12px] whitespace-nowrap'
 
 type Props = {
-  color: Colorway
-  onColor: (c: Colorway) => void
+  product: StoreProduct
   size: Size | null
   onSize: (s: Size) => void
   qty: number
@@ -47,69 +34,42 @@ type Props = {
   onWish: () => void
   problem?: string
   added: boolean
+  /** e.g. "LAST 3 PIECES IN SIZE M" when stock is low. */
+  stockNote?: string | null
 }
 
-export default function BuyBox({ color, onColor, size, onSize, qty, maxQty, soldOutSizes, onQty, onAdd, wished, onWish, problem, added }: Props) {
+export default function BuyBox({ product, size, onSize, qty, maxQty, soldOutSizes, onQty, onAdd, wished, onWish, problem, added, stockNote }: Props) {
   return (
     <div className="flex flex-col gap-[16px] w-full">
       {/* Concept tag & SKU */}
       <div className="border-[#e5e3d6] border-b flex flex-wrap gap-x-4 gap-y-1 items-center justify-between pb-[5px] w-full">
-        <p className={`${tag} text-[#c47653] tracking-[0.45px]`}>COLLECTION 01 // HYDRO-DEFLECT // SS-24</p>
-        <p className="font-mono font-medium text-[#747875] text-[9px] tracking-[0.72px] uppercase leading-[12px] whitespace-nowrap">SKU: VX-HK03-GRY</p>
+        <p className={`${tag} text-[#c47653] tracking-[0.45px]`}>COLLECTION 01 // TRACKSUIT</p>
+        <p className="font-mono font-medium text-[#747875] text-[9px] tracking-[0.72px] uppercase leading-[12px] whitespace-nowrap">SKU: {product.sku}</p>
       </div>
 
       {/* Name & short description */}
       <div className="flex flex-col gap-[4px] w-full">
         <h1 className="font-display font-bold text-[#0a0d0b] text-[36px] leading-[40px] tracking-[-0.9px] lg:text-[48px] lg:leading-[52px] lg:tracking-[-1.2px] uppercase">
-          C-01 KINETIC HOODIE
+          {product.name}
         </h1>
-        <p className="font-sans font-normal text-[#444845] text-[14px] leading-[21px] lg:max-w-[460px]">
-          Articulated tectonic pullover engineered with 350 GSM fleece (80% cotton, 20% polyester) and fluorocarbon-free water-deflect shielding for metropolitan downpours.
-        </p>
+        <p className="font-sans font-normal text-[#444845] text-[14px] leading-[21px] lg:max-w-[460px]">{product.description}</p>
       </div>
 
       {/* Price & installments */}
       <div className="bg-white drop-shadow-[0px_1px_1px_#0000000d] flex flex-col gap-[4px] p-[16px] w-full">
         <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-1">
-          <p className="font-display font-bold text-[#0a0d0b] text-[32px] leading-[38px] tracking-[-0.64px] whitespace-nowrap">£165.00</p>
+          <p className="font-display font-bold text-[#0a0d0b] text-[32px] leading-[38px] tracking-[-0.64px] whitespace-nowrap">£{product.price.toFixed(2)}</p>
           <span className={`bg-[#d2e9ce] px-[4px] py-[2px] text-[#0d1f0f] mb-[1px] ${tag}`}>GBP // VAT INCLUDED</span>
-        </div>
-        <div className="flex flex-wrap gap-[4px] items-center w-full">
-          <p className="font-sans font-normal text-[#444845] text-[12px] leading-[18px] tracking-[0.12px]">
-            Or 4 interest-free payments of <span className="font-semibold text-[#0a0d0b]">£41.25</span> with
-          </p>
-          <span className={`bg-[#f0eee1] px-[4px] text-[#0a0d0b] ${tag}`}>KLARNA</span>
-          <img alt="or" src={imgOr} width={11.95} height={18} className="block h-[18px] w-[11.95px] shrink-0" />
-          <span className={`bg-[#f0eee1] px-[4px] text-[#0a0d0b] ${tag}`}>AFTERPAY</span>
         </div>
       </div>
 
-      {/* Colorway selector */}
-      <div className="flex flex-col gap-[4px] w-full">
-        <div className="flex items-center justify-between w-full">
-          <p className={`${label} whitespace-nowrap`}>COLORWAY:</p>
-          <p className="font-mono font-bold text-[#0a0d0b] text-[11px] tracking-[0.66px] uppercase leading-[14px] whitespace-nowrap">{color.name}</p>
-        </div>
-        <div className="flex gap-[8px] items-center pt-[4px] w-full" role="radiogroup" aria-label="Colorway">
-          {COLORWAYS.map((c) => {
-            const active = c.id === color.id
-            return (
-              <button
-                key={c.id}
-                type="button"
-                role="radio"
-                aria-checked={active}
-                aria-label={c.name}
-                onClick={() => onColor(c)}
-                className={`flex items-center justify-center p-[2px] shrink-0 size-[40px] lg:size-[36px] transition-opacity ${
-                  active ? 'border-2 border-[#0a0d0b]' : 'opacity-70 hover:opacity-100'
-                }`}
-              >
-                <span className="block h-full w-full" style={{ backgroundColor: c.hex }} />
-              </button>
-            )
-          })}
-        </div>
+      {/* Colour (each product comes in one colour) */}
+      <div className="flex items-center justify-between w-full">
+        <p className={`${label} whitespace-nowrap`}>COLOUR:</p>
+        <p className="flex items-center gap-[6px] font-mono font-bold text-[#0a0d0b] text-[11px] tracking-[0.66px] uppercase leading-[14px] whitespace-nowrap">
+          <span className="block size-[14px] border border-[#c4c7c3]" style={{ backgroundColor: product.colourHex }} />
+          {product.colour}
+        </p>
       </div>
 
       {/* Size selector */}
@@ -148,6 +108,12 @@ export default function BuyBox({ color, onColor, size, onSize, qty, maxQty, sold
             )
           })}
         </div>
+        {stockNote && (
+          <p role="status" className="flex items-center gap-[6px] font-mono font-bold text-[11px] tracking-[0.66px] uppercase text-[#a0401d]">
+            <span className="size-[6px] rounded-full bg-[#a0401d] animate-pulse" />
+            {stockNote}
+          </p>
+        )}
       </div>
 
       {/* Quantity & dispatch */}
@@ -183,7 +149,7 @@ export default function BuyBox({ color, onColor, size, onSize, qty, maxQty, sold
           >
             <img alt="" src={imgBag} width={20} height={20} className="block size-[20px] shrink-0" />
             <span className="font-mono font-bold text-[13px] text-center text-white tracking-[0.65px] uppercase leading-[16px] whitespace-nowrap">
-              {added ? 'ADDED TO DISPATCH BAG' : `ADD TO DISPATCH BAG — £${(PRICE * qty).toFixed(2)}`}
+              {added ? 'ADDED TO BAG' : `ADD TO BAG — £${(product.price * qty).toFixed(2)}`}
             </span>
           </button>
         </div>
@@ -213,7 +179,7 @@ export default function BuyBox({ color, onColor, size, onSize, qty, maxQty, sold
       </div>
 
       {/* Trust badges */}
-      <div className="grid grid-cols-1 min-[400px]:grid-cols-2 gap-[4px] pt-[4px] w-full">
+      <div className="grid grid-cols-1 min-[400px]:grid-cols-3 gap-[4px] pt-[4px] w-full">
         {BADGES.map((b) => (
           <div key={b.title} className="bg-white flex gap-[4px] min-h-[46px] items-center p-[8px]">
             <img alt="" src={b.icon} width={20} height={20} className="block size-[20px] shrink-0" />

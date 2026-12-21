@@ -21,3 +21,19 @@ export function isSoldOut(inventory: InventoryState, productId: string, variants
   if (!id || inventory.status !== 'ready') return false
   return (variants ?? productVariants(id)).every((variant) => variantStock(inventory, id, variant) === 0)
 }
+
+/** At or below this many pieces the site tells shoppers stock is running out. */
+export const LOW_STOCK = 5
+
+/** Units left across the given sizes (null until stock has loaded). */
+export function productStock(inventory: InventoryState, productId: string, variants?: readonly string[]): number | null {
+  const id = resolveProductId(productId)
+  if (!id || inventory.status !== 'ready') return null
+  return (variants ?? productVariants(id)).reduce((n, variant) => n + (variantStock(inventory, id, variant) ?? 0), 0)
+}
+
+/** "LAST 4 PIECES" when 1–5 are left, otherwise null. */
+export function lowStockLabel(units: number | null): string | null {
+  if (units === null || units < 1 || units > LOW_STOCK) return null
+  return units === 1 ? 'LAST PIECE' : `LAST ${units} PIECES`
+}

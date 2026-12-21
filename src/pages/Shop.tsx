@@ -12,7 +12,10 @@ import {
   type Pigment,
   type ShopItem,
 } from './shop/catalog'
-import { IconArrowRight, IconClose, IconGrid, IconTune, IconViewAgenda } from './home/mobile/icons'
+import { IconArrowRight, IconClose, IconGrid, IconTune } from './home/mobile/icons'
+
+// Filters are hidden for launch (only 3 products). Flip to true to bring them back.
+const SHOW_FILTERS = false as boolean
 
 // Shop & Catalog — Figma 1:1569 (export: Input/Main2.png)
 const imgHeart = '/assets/62ba24381c5f2fd4.svg'
@@ -151,7 +154,7 @@ export default function Shop() {
       <header className="max-w-[1280px] mx-auto px-[16px] lg:px-[32px] pt-[28px] lg:pt-[40px] pb-[20px] lg:pb-[24px] flex flex-col lg:flex-row lg:items-end lg:justify-between gap-[12px]">
         <div className="flex flex-col gap-[4px]">
           <div className="flex items-center gap-[8px]">
-            <span className={`${mono9} font-bold bg-[#0a0d0b] text-[#fcfaec] h-[16px] px-[4px] flex items-center`}>SERIES 03</span>
+            <span className={`${mono9} font-bold bg-[#0a0d0b] text-[#fcfaec] h-[16px] px-[4px] flex items-center`}>COLLECTION 01</span>
             <span className={`${mono9} text-[#444845]`}>ARCHITECTURAL TECTONIC APPAREL</span>
           </div>
           <h1 className="font-display font-bold text-[34px] leading-[38px] lg:text-[48px] lg:leading-[52px] tracking-[-0.025em] text-[#0a0d0b] uppercase">
@@ -169,7 +172,7 @@ export default function Shop() {
       {/* 1:1606 control & filter toolbar */}
       <div className="border-b border-[#ebe8db]">
         <div className="max-w-[1280px] mx-auto px-[16px] lg:px-[32px] py-[8px] flex flex-col lg:flex-row lg:items-center lg:justify-between gap-[8px]">
-          <div className="flex items-center gap-[4px] overflow-x-auto [scrollbar-width:none] -mx-[16px] px-[16px] lg:mx-0 lg:px-0">
+          {SHOW_FILTERS && <div className="flex items-center gap-[4px] overflow-x-auto [scrollbar-width:none] -mx-[16px] px-[16px] lg:mx-0 lg:px-0">
             <span className={`${mono9} text-[#444845] whitespace-nowrap pr-[4px]`}>ACTIVE FILTERS:</span>
             {chips.length === 0 && <span className={`${mono9} text-[#747875] whitespace-nowrap`}>NONE</span>}
             {chips.map((c) => (
@@ -193,16 +196,16 @@ export default function Shop() {
                 CLEAR ALL
               </button>
             )}
-          </div>
+          </div>}
 
-          <div className="flex items-center justify-between lg:justify-end gap-[16px]">
-            <button
+          <div className="flex items-center justify-between lg:justify-end gap-[16px] lg:ml-auto">
+            {SHOW_FILTERS && <button
               type="button"
               onClick={() => setFiltersOpen(true)}
               className={`lg:hidden ${mono9} font-bold h-[28px] px-[10px] flex items-center gap-[6px] bg-[#0a0d0b] text-[#fcfaec]`}
             >
               <IconTune size={14} /> FILTERS
-            </button>
+            </button>}
             <div className="hidden lg:flex items-center gap-[4px] pl-[12px]">
               <span className={`${mono9} text-[#444845] pr-[4px]`}>GRID:</span>
               <button
@@ -214,15 +217,6 @@ export default function Shop() {
               >
                 <IconGrid size={16} />
               </button>
-              <button
-                type="button"
-                aria-label="4 column grid"
-                aria-pressed={dense}
-                onClick={() => setDense(true)}
-                className={`size-[28px] flex items-center justify-center ${dense ? 'bg-[#0a0d0b] text-[#fcfaec]' : 'bg-[#f0eee1] text-[#444845] hover:bg-[#ebe8db]'}`}
-              >
-                <IconViewAgenda size={16} />
-              </button>
             </div>
           </div>
         </div>
@@ -230,7 +224,7 @@ export default function Shop() {
 
       {/* 1:1648 sidebar + products */}
       <section className="max-w-[1280px] mx-auto px-[16px] lg:px-[32px] pt-[16px] lg:pt-[40px] pb-[48px] lg:pb-[40px] flex gap-[40px] items-start">
-        <aside className="hidden lg:block w-[274px] shrink-0 sticky top-[128px]">{sidebar}</aside>
+        {SHOW_FILTERS && <aside className="hidden lg:block w-[274px] shrink-0 sticky top-[128px]">{sidebar}</aside>}
 
         <div id="catalog-grid" className="flex-1 min-w-0 scroll-mt-[128px]">
           {items.length > 0 ? (
@@ -368,11 +362,11 @@ function Sidebar({
       <div className="flex flex-col gap-[8px]">
         <div className="flex items-center justify-between">
           <p className={label}>02 // SIZING MATRIX</p>
-          <Link to={ROUTES.hoodie} className={`${mono9} text-[#444845] underline underline-offset-2 hover:text-[#0a0d0b]`}>SPEC CHART</Link>
+          <Link to={ROUTES.featured} className={`${mono9} text-[#444845] underline underline-offset-2 hover:text-[#0a0d0b]`}>SPEC CHART</Link>
         </div>
         <div className="flex gap-[4px]">
           {SIZES.map((s) => {
-            const disabled = s === 'XXL'
+            const disabled = false
             const on = draft.size === s
             return (
               <button
@@ -473,7 +467,7 @@ function ProductCard({ p, dense, liked, onLike }: { p: ShopItem; dense: boolean;
   }
   return (
     <article className="group flex flex-col bg-[#f6f4e6]">
-      <div className="relative aspect-[290/387] overflow-hidden bg-[#ebe8db]">
+      <div className="relative aspect-[2/3] overflow-hidden bg-[#ebe8db]">
         <Link to={ROUTES.product(p.id)} aria-label={p.name}>
           <img alt={p.name} src={p.image} loading="lazy" className="absolute inset-0 size-full object-cover transition-transform duration-500 group-hover:scale-[1.03]" />
         </Link>
@@ -528,37 +522,30 @@ function Lookbook() {
             BORN FROM CHAOS. BUILT FOR MOVEMENT.
           </h2>
           <p className="mt-[15px] font-sans text-[14px] leading-[23px] text-[#444845]">
-            Every garment in Collection 01 is manufactured under tectonic parameters: 350 GSM fabric of 80% cotton and 20% polyester,
-            20,000mm hydrostatic waterproof shells, and ballistic Cordura reinforcements designed to withstand asphalt
-            wear and metropolitan flux.
+            Collection 01 is three tracksuits: the VOXNARO OG and Crowned by Chaos in black and grey. Each is a hoodie and joggers
+            set in 350 GSM fabric of 80% cotton and 20% polyester, made in a limited run.
           </p>
           <div className="mt-[20px] flex flex-wrap gap-[16px]">
-            <Link
-              to={ROUTES.about}
-              className={`${mono9} font-bold h-[28px] px-[24px] flex items-center bg-[#0a0d0b] text-[#fcfaec] hover:bg-[#202321]`}
-            >
-              READ THE MANIFESTO
-            </Link>
             <Link
               to={ROUTES.home}
               className={`${mono9} font-bold h-[28px] px-[24px] flex items-center bg-[#fcfaec] text-[#0a0d0b] hover:bg-white`}
             >
-              VIEW CAMPAIGN 03
+              VIEW CAMPAIGN
             </Link>
           </div>
         </div>
         <div className="flex-1 grid grid-cols-2 gap-[8px] lg:gap-[17px] items-start">
           <img
-            alt="Campaign 03 — waterfront at dusk, city skyline"
-            src="/assets/img/2365de1991c7.jpg"
+            alt="VOXNARO OG Tracksuit — black hoodie and joggers"
+            src="/assets/products/voxnaro-og-tracksuit/2.jpg"
             loading="lazy"
-            className="w-full aspect-[338/423] object-cover shadow-[0_10px_15px_-3px_rgba(0,0,0,0.1),0_4px_6px_-4px_rgba(0,0,0,0.1)] lg:mt-[24px]"
+            className="w-full aspect-[2/3] object-cover shadow-[0_10px_15px_-3px_rgba(0,0,0,0.1),0_4px_6px_-4px_rgba(0,0,0,0.1)] lg:mt-[24px]"
           />
           <img
-            alt="Detail — moulded zipper pull on heavy knit"
-            src="/assets/img/dc3735e5bffb.jpg"
+            alt="Crowned by Chaos — grey tracksuit, seated"
+            src="/assets/products/crowned-by-chaos-grey/2.jpg"
             loading="lazy"
-            className="w-full aspect-[338/423] object-cover shadow-[0_10px_15px_-3px_rgba(0,0,0,0.1),0_4px_6px_-4px_rgba(0,0,0,0.1)]"
+            className="w-full aspect-[2/3] object-cover shadow-[0_10px_15px_-3px_rgba(0,0,0,0.1),0_4px_6px_-4px_rgba(0,0,0,0.1)]"
           />
         </div>
       </div>

@@ -31,7 +31,7 @@ export async function POST(request: Request): Promise<Response> {
     const prepared = prepareCheckout(body)
     const payments = stripe()
     webhookSecret()
-    const reservation = await reserveCheckout(customer.uid, attempt, origin, prepared.priced)
+    const reservation = await reserveCheckout(customer.uid, attempt, origin, prepared.priced, prepared.address)
     if (reservation.sessionId) {
       const session = await payments.checkout.sessions.retrieve(reservation.sessionId)
       if (session.status === 'complete') {

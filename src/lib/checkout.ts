@@ -1,4 +1,5 @@
 import type { ShippingId } from '../../server/catalog'
+import type { ShippingAddress } from '../../server/address'
 import type { CartItem } from './cart'
 import { currentIdToken } from './auth'
 import { storefrontFetch } from './storefront-fetch'
@@ -15,6 +16,7 @@ export type OrderSummary = {
   amountShipping: number
   amountTotal: number | null
   shippingMethod: string | null
+  shippingAddress: { name: string | null; line1: string | null; line2: string | null; city: string | null; state: string | null; postal_code: string | null; country: string | null } | null
   items: { productId: string | null; variant: string | null; name: string; qty: number; amount: number }[]
 }
 
@@ -38,10 +40,10 @@ async function call<T>(path: string, init: RequestInit): Promise<T> {
 }
 
 /** Creates a Stripe Checkout Session for the bag and sends the browser to Stripe's payment page. */
-export async function startCheckout(uid: string, items: CartItem[], shipping: ShippingId): Promise<void> {
+export async function startCheckout(uid: string, items: CartItem[], shipping: ShippingId, address: ShippingAddress): Promise<void> {
   const token = await currentIdToken()
   if (!token) throw new Error('Sign in to continue to checkout.')
-  const body = JSON.stringify({ items: items.map(({ productId, variant, qty }) => ({ productId, variant, qty })), shipping })
+  const body = JSON.stringify({ items: items.map(({ productId, variant, qty }) => ({ productId, variant, qty })), shipping, address })
   const saved = JSON.parse(sessionStorage.getItem(ATTEMPT_KEY) ?? 'null') as { id: string; uid: string; body: string; until: number } | null
   const attempt = saved?.uid === uid && saved.body === body && saved.until > Date.now()
     ? saved

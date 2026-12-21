@@ -40,64 +40,58 @@ const storefrontHeaders = {
   'sec-fetch-dest': 'empty',
 }
 
+const address = {
+  name: 'Test Buyer', phone: '+44 20 7946 0000', line1: '1 Test Street', line2: '', city: 'London', county: '', postcode: 'SW1A 1AA', country: 'GB',
+}
+
+const OG = 'voxnaro-og-tracksuit' // £89.99
+const CBC_BLACK = 'crowned-by-chaos-black' // £109.99
+const CBC_GREY = 'crowned-by-chaos-grey' // £109.99
+
 describe('priceCart', () => {
   it('prices lines from the catalog, ignoring any price the browser might send', () => {
-    const p = priceCart([{ ...line('c03-kinetic-hoodie', 2), price: 1 } as never], 'standard')
-    assert.equal(p.subtotal, 33000)
-    assert.equal(p.total, 33000)
+    const p = priceCart([{ ...line(OG, 2), price: 1 } as never], 'standard')
+    assert.equal(p.subtotal, 17998)
+    assert.equal(p.total, 17998)
   })
 
-  it('resolves the alternative ids used across the site', () => {
-    const p = priceCart([line('current-ballistic-cargo', 1)], 'standard')
-    assert.equal(p.lines[0].productId, 'ballistic-cargo-pant')
-    assert.equal(p.total, 19500)
+  it('sells only the three launch products, each in sizes S to XXL', () => {
+    for (const id of [OG, CBC_BLACK, CBC_GREY]) assert.deepEqual([...productVariants(id)], ['S', 'M', 'L', 'XL', 'XXL'])
+    assert.equal(resolveProductId('c03-kinetic-hoodie'), null)
+    assert.equal(priceCart([line('og-tracksuit', 1)], 'standard').lines[0].productId, OG)
   })
 
   it('makes express free over £150, as the site promises', () => {
-    assert.equal(priceCart([line('c03-kinetic-hoodie', 1)], 'express').shipping.amount, 0)
-    assert.equal(priceCart([line('fluvial-waist-pack', 3)], 'express').shipping.amount, 1500)
+    assert.equal(priceCart([line(OG, 2)], 'express').shipping.amount, 0)
+    assert.equal(priceCart([line(OG, 1)], 'express').shipping.amount, 1500)
   })
 
   it('adds express shipping', () => {
-    assert.equal(priceCart([line('fluvial-waist-pack', 1)], 'express').total, 4500 + 1500)
+    assert.equal(priceCart([line(OG, 1)], 'express').total, 8999 + 1500)
   })
 
   it('applies the 3-piece discount', () => {
-    const p = priceCart(
-      [
-        line('c03-kinetic-hoodie', 1),
-        line('river-contour-relaxed-tee', 1),
-        line('chaos-thermal-mockneck', 1),
-      ],
-      'standard',
-    )
-    assert.equal(p.subtotal, 38000)
+    const p = priceCart([line(OG, 1), line(CBC_BLACK, 1), line(CBC_GREY, 1)], 'standard')
+    assert.equal(p.subtotal, 8999 + 10999 + 10999)
     assert.equal(p.discountTotal, 3000)
-    assert.equal(p.total, 35000)
-  })
-
-  it('applies a full-look bundle once per complete set, and never double counts a piece', () => {
-    const suite = ['c03-kinetic-hoodie', 'river-contour-relaxed-tee', 'ballistic-cargo-pant', 'modular-crossbody-bag']
-    const p = priceCart(suite.map((productId) => line(productId)).concat(line('modular-chest-rig', 1)), 'standard')
-    // Suite bundle uses the hoodie/tee/cargo, so the Look bundle (which also needs them) is not complete.
-    assert.deepEqual(p.discounts.map((d) => d.amount), [4000])
-    assert.equal(p.total, 52000 + 8500 - 4000)
+    assert.equal(p.total, 8999 + 10999 + 10999 - 3000)
   })
 
   it('uses distinct catalog products for discounts and enforces total product quantity', () => {
-    const hoodie = line('c03-kinetic-hoodie')
-    assert.equal(priceCart([hoodie, hoodie, hoodie], 'standard').discountTotal, 0)
-    assert.throws(() => priceCart([{ ...hoodie, qty: 6 }, { ...hoodie, qty: 5 }], 'standard'), CartError)
-    assert.throws(() => priceCart([{ ...hoodie, variant: 'unavailable' }], 'standard'), CartError)
+    const og = line(OG)
+    assert.equal(priceCart([og, og, og], 'standard').discountTotal, 0)
+    assert.throws(() => priceCart([{ ...og, qty: 6 }, { ...og, qty: 5 }], 'standard'), CartError)
+    assert.throws(() => priceCart([{ ...og, variant: 'unavailable' }], 'standard'), CartError)
   })
 
   it('rejects unknown products, bad quantities, empty bags and unknown shipping', () => {
     assert.throws(() => priceCart([line('free-stuff', 1)], 'standard'), CartError)
-    assert.throws(() => priceCart([line('c03-kinetic-hoodie', 0)], 'standard'), CartError)
-    assert.throws(() => priceCart([line('c03-kinetic-hoodie', 1.5)], 'standard'), CartError)
-    assert.throws(() => priceCart([line('c03-kinetic-hoodie', 99)], 'standard'), CartError)
+    assert.throws(() => priceCart([{ productId: 'c03-kinetic-hoodie', variant: 'M', qty: 1 }], 'standard'), CartError)
+    assert.throws(() => priceCart([line(OG, 0)], 'standard'), CartError)
+    assert.throws(() => priceCart([line(OG, 1.5)], 'standard'), CartError)
+    assert.throws(() => priceCart([line(OG, 99)], 'standard'), CartError)
     assert.throws(() => priceCart([], 'standard'), CartError)
-    assert.throws(() => priceCart([line('c03-kinetic-hoodie', 1)], 'teleport' as never), CartError)
+    assert.throws(() => priceCart([line(OG, 1)], 'teleport' as never), CartError)
   })
 })
 
@@ -117,10 +111,21 @@ describe('request validation', () => {
   })
 
   it('accepts only typed cart fields and drops sensitive extras', () => {
-    const item = line('c03-kinetic-hoodie')
-    const input = parseCheckoutInput({ shipping: 'standard', items: [{ ...item, image: '/assets/a.jpg' }], notes: 'private' })
-    assert.deepEqual(input, { shipping: 'standard', items: [item] })
-    assert.throws(() => parseCheckoutInput({ shipping: 'standard', items: [{ ...item, qty: '1' }] }), CheckoutInputError)
+    const item = line(OG)
+    const input = parseCheckoutInput({ shipping: 'standard', items: [{ ...item, image: '/assets/a.jpg' }], notes: 'private', address: { ...address, extra: 'x' } })
+    assert.deepEqual(input, { shipping: 'standard', items: [item], address })
+    assert.throws(() => parseCheckoutInput({ shipping: 'standard', items: [{ ...item, qty: '1' }], address }), CheckoutInputError)
+  })
+
+  it('requires a valid delivery address and tidies it', () => {
+    const items = [line(OG)]
+    assert.throws(() => parseCheckoutInput({ shipping: 'standard', items }), /Enter your full name/)
+    assert.throws(() => parseCheckoutInput({ shipping: 'standard', items, address: { ...address, postcode: '12345' } }), /valid UK postcode/)
+    assert.throws(() => parseCheckoutInput({ shipping: 'standard', items, address: { ...address, country: 'XX' } }), /do not deliver/)
+    assert.throws(() => parseCheckoutInput({ shipping: 'standard', items, address: { ...address, phone: 'call me' } }), /valid phone/)
+    const tidy = parseCheckoutInput({ shipping: 'standard', items, address: { ...address, postcode: 'sw1a1aa', line1: '  1   Test Street ' } })
+    assert.equal(tidy.address.postcode, 'SW1A 1AA')
+    assert.equal(tidy.address.line1, '1 Test Street')
   })
 
   it('requires a signed-in customer for checkout and receipts', async () => {
@@ -148,12 +153,14 @@ describe('request validation', () => {
     assert.equal((await webhookPost(new Request(shopOrigin + '/api/stripe-webhook', { method: 'POST' }))).status, 400)
   })
 
-  it('builds return URLs and delivers only to supported countries', () => {
-    const { priced } = prepareCheckout({ shipping: 'standard', items: [line('c03-kinetic-hoodie')] })
-    const params = buildSessionParams(priced, { ...context, origin: 'https://shop.example' }, null)
+  it('builds return URLs and sends the entered delivery address to Stripe', () => {
+    const { priced } = prepareCheckout({ shipping: 'standard', items: [line(OG)], address })
+    const params = buildSessionParams(priced, { ...context, origin: 'https://shop.example' }, null, address)
     assert.equal(params.success_url, 'https://shop.example/checkout/success?session_id={CHECKOUT_SESSION_ID}')
-    assert.ok(params.shipping_address_collection?.allowed_countries.includes('GB'))
-    assert.equal(params.line_items?.[0].price_data?.unit_amount, 16500)
+    assert.equal(params.shipping_address_collection, undefined)
+    assert.equal(params.payment_intent_data?.shipping?.address.postal_code, 'SW1A 1AA')
+    assert.equal(params.metadata?.ship_line1, '1 Test Street')
+    assert.equal(params.line_items?.[0].price_data?.unit_amount, 8999)
     assert.equal(params.allow_promotion_codes, true)
   })
 
@@ -169,8 +176,8 @@ describe('request validation', () => {
         return { id: 'cs_test_fixture123', url: 'https://checkout.stripe.com/test' }
       } } },
     } as unknown as Stripe
-    const checkout = prepareCheckout({ shipping: 'standard', items: [
-      line('c03-kinetic-hoodie'), line('river-contour-relaxed-tee'), line('modular-crossbody-bag'),
+    const checkout = prepareCheckout({ shipping: 'standard', address, items: [
+      line(OG), line(CBC_BLACK), line(CBC_GREY),
     ] })
     await createCheckoutSession(fake, checkout, context)
     await createCheckoutSession(fake, checkout, context)
@@ -203,7 +210,7 @@ describe('webhook', () => {
       sessions: {
         retrieve: async () => session,
         listLineItems: async function* () {
-          yield { description: 'C-01 KINETIC HOODIE', quantity: 1, amount_total: 16500, price: { unit_amount: 16500, product: { name: 'C-01 KINETIC HOODIE', metadata: { product_id: 'c03-kinetic-hoodie', variant: 'ASPHALT / L' } } } }
+          yield { description: 'VOXNARO OG TRACKSUIT', quantity: 1, amount_total: 16500, price: { unit_amount: 16500, product: { name: 'VOXNARO OG TRACKSUIT', metadata: { product_id: 'voxnaro-og-tracksuit', variant: 'L' } } } }
         },
       },
     },
@@ -223,7 +230,22 @@ describe('webhook', () => {
     assert.equal(saved[0].customer.email, 'buyer@example.com')
     assert.equal(saved[0].shipping.address?.city, 'Portland')
     assert.equal(saved[0].reservationId, 'checkout-test')
-    assert.deepEqual(saved[0].items[0], { productId: 'c03-kinetic-hoodie', name: 'C-01 KINETIC HOODIE', variant: 'ASPHALT / L', qty: 1, unitAmount: 16500, amount: 16500 })
+    assert.deepEqual(saved[0].items[0], { productId: 'voxnaro-og-tracksuit', name: 'VOXNARO OG TRACKSUIT', variant: 'L', qty: 1, unitAmount: 16500, amount: 16500 })
+  })
+
+  it('stores the address entered on the bag page with the order', async () => {
+    const saved: OrderRecord[] = []
+    const withAddress = { ...session, collected_information: null, metadata: {
+      ...session.metadata, ship_name: 'Test Buyer', ship_phone: '+44 20 7946 0000', ship_line1: '1 Test Street', ship_line2: 'Flat 2',
+      ship_city: 'London', ship_county: '', ship_postcode: 'SW1A 1AA', ship_country: 'GB',
+    } }
+    const provider = { ...fakeStripe, checkout: { sessions: { ...fakeStripe.checkout.sessions, retrieve: async () => withAddress } } } as unknown as Stripe
+    const body = eventOf('checkout.session.completed')
+    await handleWebhook(provider, secret, body, sign(body), { save: async (o) => void saved.push(o) })
+    assert.deepEqual(saved[0].shipping, {
+      method: 'standard', name: 'Test Buyer', phone: '+44 20 7946 0000',
+      address: { line1: '1 Test Street', line2: 'Flat 2', city: 'London', state: null, postal_code: 'SW1A 1AA', country: 'GB' },
+    })
   })
 
   it('rejects forged or missing signatures without saving anything', async () => {
@@ -264,11 +286,11 @@ describe('webhook', () => {
     const db = getFirestore(app)
     const inventory = db.collection('inventory')
     const fixtures = [
-      ['hydro-tech-storm-shell--s', 2],
-      ['hydro-tech-storm-shell--m', 0],
-      ['hydro-tech-storm-shell--l', -1],
-      ['hydro-tech-storm-shell--xl', '4'],
-      ['tectonic-ribbed-beanie--one-size', 500],
+      ['crowned-by-chaos-grey--s', 2],
+      ['crowned-by-chaos-grey--m', 0],
+      ['crowned-by-chaos-grey--l', -1],
+      ['crowned-by-chaos-grey--xl', '4'],
+      ['voxnaro-og-tracksuit--m', 500],
       ['internal-stock-record', 8],
     ] as const
     const batch = db.batch()
@@ -280,10 +302,10 @@ describe('webhook', () => {
       assert.equal(response.headers.get('cache-control'), 'no-store')
       assert.equal((await inventoryGet(new Request(shopOrigin + '/api/inventory'))).status, 403)
       const { stock } = await response.json()
-      assert.equal(stock['hydro-tech-storm-shell--s'], 2)
-      assert.equal(stock['tectonic-ribbed-beanie--one-size'], 10)
-      for (const id of ['hydro-tech-storm-shell--m', 'hydro-tech-storm-shell--l',
-        'hydro-tech-storm-shell--xl', 'hydro-tech-storm-shell--xxl', 'internal-stock-record']) {
+      assert.equal(stock['crowned-by-chaos-grey--s'], 2)
+      assert.equal(stock['voxnaro-og-tracksuit--m'], 10)
+      for (const id of ['crowned-by-chaos-grey--m', 'crowned-by-chaos-grey--l',
+        'crowned-by-chaos-grey--xl', 'crowned-by-chaos-grey--xxl', 'internal-stock-record']) {
         assert.equal(stock[id], undefined)
       }
       assert.equal(JSON.stringify(stock).includes('private'), false)
@@ -296,22 +318,22 @@ describe('webhook', () => {
   it('reserves stock atomically and releases an expired reservation once', { skip: !useEmulators }, async () => {
     const app = getApps()[0] ?? initializeApp({ projectId: process.env.VITE_FIREBASE_PROJECT_ID })
     const db = getFirestore(app)
-    const item = { productId: 'ballistic-cargo-pant', variant: '34', qty: 1 }
+    const item = { productId: 'crowned-by-chaos-black', variant: 'L', qty: 1 }
     const stock = db.collection('inventory').doc(inventoryId(item.productId, item.variant))
     await stock.set({ available: 1 })
     const priced = priceCart([item], 'standard')
     const first = randomUUID()
     const second = randomUUID()
     const results = await Promise.allSettled([
-      reserveCheckout(first, first, context.origin, priced),
-      reserveCheckout(second, second, context.origin, priced),
+      reserveCheckout(first, first, context.origin, priced, address),
+      reserveCheckout(second, second, context.origin, priced, address),
     ])
     assert.equal(results.filter((result) => result.status === 'fulfilled').length, 1)
     const index = results.findIndex((result) => result.status === 'fulfilled')
     const winner = results[index]
     assert.ok(winner.status === 'fulfilled')
     const uid = index === 0 ? first : second
-    const retry = await reserveCheckout(uid, uid, context.origin, priced)
+    const retry = await reserveCheckout(uid, uid, context.origin, priced, address)
     assert.equal(retry.reservationId, winner.value.reservationId)
     assert.equal((await stock.get()).get('available'), 0)
     const orderId = 'cs_test_' + randomUUID().replaceAll('-', '')
@@ -343,13 +365,12 @@ describe('Stripe test mode (live API)', { skip: !liveKey?.startsWith('sk_test_')
   it('creates a session whose total matches the bag exactly, including bundle savings and shipping', async () => {
     const stripe = new Stripe(liveKey!)
     const items = [
-      { productId: 'c03-kinetic-hoodie', variant: 'ASPHALT CONCRETE / L', qty: 1 },
-      { productId: 'river-contour-tee', variant: 'M', qty: 2 },
-      { productId: 'ballistic-cargo', variant: '32', qty: 1 },
-      { productId: 'modular-crossbody-bag', variant: 'ONE SIZE', qty: 1 },
+      { productId: 'voxnaro-og-tracksuit', variant: 'L', qty: 1 },
+      { productId: 'crowned-by-chaos-black', variant: 'M', qty: 2 },
+      { productId: 'crowned-by-chaos-grey', variant: 'XL', qty: 1 },
     ]
     const expected = priceCart(items, 'express')
-    const { url, sessionId } = await createCheckoutSession(stripe, prepareCheckout({ items, shipping: 'express' }), { ...context, reservationId: randomUUID() })
+    const { url, sessionId } = await createCheckoutSession(stripe, prepareCheckout({ items, shipping: 'express', address }), { ...context, reservationId: randomUUID() })
     assert.match(url, /^https:\/\/checkout\.stripe\.com\//)
     const s = await stripe.checkout.sessions.retrieve(sessionId)
     assert.equal(s.amount_total, expected.total)

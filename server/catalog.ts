@@ -14,33 +14,14 @@ export const CURRENCY = 'gbp'
 export type Product = { name: string; price: number }
 
 export const PRODUCTS: Record<string, Product> = {
-  'c03-kinetic-hoodie': { name: 'C-01 KINETIC HOODIE', price: 16500 },
-  'river-contour-relaxed-tee': { name: 'RIVER CONTOUR RELAXED TEE', price: 7500 },
-  'chaos-thermal-mockneck': { name: 'CHAOS THERMAL MOCKNECK', price: 14000 },
-  'ballistic-cargo-pant': { name: 'BALLISTIC CARGO PANT', price: 19500 },
-  'hydro-tech-storm-shell': { name: 'HYDRO-TECH STORM SHELL', price: 28500 },
-  'vox-modular-chest-bag': { name: 'VOX MODULAR CHEST BAG', price: 8500 },
-  'archive-oversized-crewneck': { name: 'ARCHIVE OVERSIZED CREWNECK', price: 13000 },
-  'fluvia-track-pant': { name: 'FLUVIA TRACK PANT', price: 16000 },
-  'heavyweight-tee-soundwave': { name: "HEAVYWEIGHT TEE 'SOUNDWAVE'", price: 8000 },
-  'vox-oversized-puffer-vest': { name: 'VOX OVERSIZED PUFFER VEST', price: 21000 },
-  'hydro-tech-windbreaker': { name: 'HYDRO-TECH WINDBREAKER', price: 24500 },
-  'chaos-heavyweight-crewneck': { name: 'CHAOS HEAVYWEIGHT CREWNECK', price: 12500 },
-  'modular-crossbody-bag': { name: 'MODULAR CROSSBODY BAG', price: 8500 },
-  'modular-chest-rig': { name: 'MODULAR CHEST RIG', price: 8500 },
-  'tectonic-ribbed-beanie': { name: 'TECTONIC RIBBED BEANIE', price: 4500 },
-  'fluvial-waist-pack': { name: 'FLUVIAL WAIST PACK', price: 4500 },
+  'voxnaro-og-tracksuit': { name: 'VOXNARO OG TRACKSUIT', price: 8999 },
+  'crowned-by-chaos-black': { name: 'VOXNARO CROWNED BY CHAOS - BLACK', price: 10999 },
+  'crowned-by-chaos-grey': { name: 'VOXNARO CROWNED BY CHAOS - GREY', price: 10999 },
 }
 
-// Other ids the storefront pages use for the same garments.
+// Other ids that may appear in links for the same products.
 const ALIASES: Record<string, string> = {
-  'c-03-kinetic-hoodie': 'c03-kinetic-hoodie',
-  'river-contour-tee': 'river-contour-relaxed-tee',
-  'chaos-thermal-mock': 'chaos-thermal-mockneck',
-  'ballistic-cargo': 'ballistic-cargo-pant',
-  'ballistic-cargo-pants': 'ballistic-cargo-pant',
-  'current-ballistic-cargo': 'ballistic-cargo-pant',
-  'current-ballistic-cargo-pant': 'ballistic-cargo-pant',
+  'og-tracksuit': 'voxnaro-og-tracksuit',
 }
 
 /** Canonical product id for any id used on the site, or null when it is not for sale. */
@@ -62,24 +43,11 @@ export const FREE_SHIPPING_THRESHOLD = 15000
 
 export const isShippingId =(v: unknown): v is ShippingId => typeof v === 'string' && Object.prototype.hasOwnProperty.call(SHIPPING, v)
 
-// "Buy the full look" bundles: every complete set in the bag takes `amountOff` off.
-export const BUNDLES: { id: string; label: string; productIds: string[]; amountOff: number }[] = [
-  {
-    id: 'hydro-asphalt-suite',
-    label: 'Hydro-Asphalt Suite Bundle',
-    productIds: ['c03-kinetic-hoodie', 'river-contour-relaxed-tee', 'ballistic-cargo-pant', 'modular-crossbody-bag'],
-    amountOff: 4000,
-  },
-  {
-    id: 'kinetic-look',
-    label: 'C-01 Kinetic Look Bundle',
-    productIds: ['c03-kinetic-hoodie', 'ballistic-cargo-pant', 'modular-chest-rig', 'river-contour-relaxed-tee'],
-    amountOff: 4000,
-  },
-]
+// "Buy the full look" bundles: every complete set in the bag takes `amountOff` off. None at launch.
+export const BUNDLES: { id: string; label: string; productIds: string[]; amountOff: number }[] = []
 
 // Bag-level offer shown on the Dispatch Bag: 3 or more different pieces take £30 off.
-export const MULTI_PIECE = { label: 'Bundle Discount (Urban Current)', minLines: 3, amountOff: 3000 }
+export const MULTI_PIECE = { label: 'Bundle Discount', minLines: 3, amountOff: 3000 }
 
 export const MAX_QTY_PER_LINE = 10
 export const MAX_LINES = 30
@@ -107,15 +75,10 @@ export type PricedCart = {
 export class CartError extends Error {}
 
 export const APPAREL_SIZES = ['S', 'M', 'L', 'XL', 'XXL'] as const
-export const HOODIE_COLORS = ['ASPHALT CONCRETE', 'STONE SAND', 'DEEP MOSS', 'WASHED RUST'] as const
-const ONE_SIZE = new Set(['vox-modular-chest-bag', 'modular-crossbody-bag', 'modular-chest-rig',
-  'tectonic-ribbed-beanie', 'fluvial-waist-pack'])
 
+/** Sizes a product is sold in. Every launch product is a tracksuit sold in S–XXL. */
 export function productVariants(id: string): readonly string[] {
-  if (!Object.hasOwn(PRODUCTS, id)) return []
-  if (id === 'c03-kinetic-hoodie') return HOODIE_COLORS.flatMap((color) => APPAREL_SIZES.map((size) => `${color} / ${size}`))
-  if (id === 'ballistic-cargo-pant') return ['30', '32', '34', '36']
-  return ONE_SIZE.has(id) ? ['ONE SIZE'] : APPAREL_SIZES
+  return Object.hasOwn(PRODUCTS, id) ? APPAREL_SIZES : []
 }
 
 export const inventoryId = (productId: string, variant: string) =>

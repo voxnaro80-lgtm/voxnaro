@@ -5,8 +5,11 @@ import { money, useCart, type CartItem } from '../lib/cart'
 import { startCheckout } from '../lib/checkout'
 import { useAuth } from '../lib/auth'
 import { ROUTES } from '../lib/routes'
+import { STORE_PRODUCTS } from '../lib/products'
 import { IconArrowRight, IconLock } from './home/mobile/icons'
 import BagStockNote from '../components/BagStockNote'
+import AddressForm, { loadSavedAddress, saveAddress } from '../components/AddressForm'
+import { EMPTY_ADDRESS, addressErrors, normaliseAddress, type AddressErrors, type ShippingAddress } from '../../server/address'
 
 // Dispatch Bag & Checkout — Figma 1:2762 (export: Input/dispatch.png)
 const mono9 = 'font-mono text-[9px] leading-[12px] tracking-[0.72px] uppercase'
@@ -15,11 +18,9 @@ const imgTrash = '/assets/55574707435c0fa3.svg'
 const FREE_FREIGHT = FREE_SHIPPING_THRESHOLD / 100
 
 // Per-garment details shown on this screen (keyed by catalog product id).
-const DETAILS: Record<string, { sku: string; tag: string; tagTone: string; image: string }> = {
-  'c03-kinetic-hoodie': { sku: 'C-01-HOOD', tag: 'C-01', tagTone: 'bg-[#0a0d0b]', image: '/assets/product/bag-hoodie.jpg' },
-  'river-contour-relaxed-tee': { sku: 'RIV-TEE-01', tag: 'RIV-01', tagTone: 'bg-[#0a0d0b]', image: '/assets/product/bag-tee.jpg' },
-  'ballistic-cargo-pant': { sku: 'BLS-CRG-20', tag: 'CRG-20', tagTone: 'bg-[#0a0d0b]', image: '/assets/product/bag-cargo.jpg' },
-}
+const DETAILS: Record<string, { sku: string; tag: string; tagTone: string; image: string }> = Object.fromEntries(
+  STORE_PRODUCTS.map((p) => [p.id, { sku: p.sku, tag: p.colour, tagTone: 'bg-[#0a0d0b]', image: p.images[0].thumb }]),
+)
 
 const details = (i: CartItem) => {
   const known = DETAILS[i.productId]
@@ -61,7 +62,10 @@ export default function Bag() {
   )
   const [paying, setPaying] = useState(false)
   const [stockProblem, setStockProblem] = useState<{ itemId: string; text: string }>()
-  const [packProblem, setPackProblem] = useState<string>()
+  const [address, setAddress] = useState<ShippingAddress>(() => ({ ...EMPTY_ADDRESS, ...loadSavedAddress() }))
+  const [checkAddress, setCheckAddress] = useState(false)
+  const shownAddressErrors: AddressErrors = checkAddress ? addressErrors(normaliseAddress(address)) : {}
+  const suggestion = STORE_PRODUCTS.find((p) => !cart.items.some((i) => i.productId === p.id))
   useEffect(() => { sessionStorage.setItem('voxnaro.shipping', route) }, [route])
 
   // Drop ?checkout=cancelled from the address bar once the notice is showing.
@@ -109,10 +113,18 @@ export default function Bag() {
       navigate(ROUTES.auth, { state: { from: ROUTES.bag } })
       return
     }
+    const delivery = normaliseAddress(address)
+    if (Object.keys(addressErrors(delivery)).length > 0) {
+      setCheckAddress(true)
+      setNotice({ text: 'ENTER YOUR DELIVERY ADDRESS TO CONTINUE.', tone: 'error' })
+      document.getElementById('delivery-address')?.scrollIntoView({ behavior: 'smooth' })
+      return
+    }
+    saveAddress(delivery)
     setPaying(true)
     setNotice(null)
     try {
-      await startCheckout(user.uid, cart.items, route)
+      await startCheckout(user.uid, cart.items, route, delivery)
       // The browser is now navigating to Stripe; keep the button disabled.
     } catch (e) {
       setPaying(false)
@@ -324,6 +336,7 @@ export default function Bag() {
               </div>
             </fieldset>
 
+            <AddressForm value={address} onChange={setAddress} errors={shownAddressErrors} />
           </div>
 
           {/* RIGHT COLUMN — 1:3028 */}
@@ -388,7 +401,6 @@ export default function Bag() {
               <ul className="bg-[#f6f4e6] p-[12px] flex flex-col gap-[10px]">
                 {[
                   { i: <IconLock size={16} />, t: '256-BIT SSL ENCRYPTION', d: 'Bank-grade vault checkout protocol.' },
-                  { i: svg(<path d="M7 19l-3-5 3-5M17 5l3 5-3 5M9 4h6l-3 5zM12 20l-3-5h6z" />), t: 'CARBON-NEUTRAL GUARANTEE', d: '100% biodegradable ballistic parchment packaging.' },
                   { i: svg(<path d="M4 12a8 8 0 0 1 14-5.3M20 4v4h-4M20 12a8 8 0 0 1-14 5.3M4 20v-4h4M9 12l2 2 4-4" />), t: '7-DAY RETURNS', d: 'Return within 7 days of ordering. Refunds within 30 days of the return arriving.' },
                 ].map((r) => (
                   <li key={r.t} className="flex items-start gap-[8px] text-[#0a0d0b]">
@@ -407,27 +419,24 @@ export default function Bag() {
               </div>
             </div>
 
-            {/* 1:3117 editorial look teaser */}
-            <div className="relative overflow-hidden bg-[#ebe8db] p-[16px] flex flex-col gap-[8px]">
-              <span aria-hidden className="absolute -right-[16px] -bottom-[40px] size-[144px] rounded-full border border-[#0a0d0b]/10 shadow-[0_0_0_12px_rgba(235,232,219,1),0_0_0_13px_rgba(10,13,11,0.08),0_0_0_26px_rgba(235,232,219,1),0_0_0_27px_rgba(10,13,11,0.06)]" />
-              <div className="relative flex items-center justify-between">
-                <p className={`${mono8} font-bold text-[#0a0d0b]`}>DROP 01 // ARCHIVE PAIRING</p>
-                {svg(<><circle cx="12" cy="12" r="9" /><path d="M15.5 8.5l-2 5-5 2 2-5z" /></>)}
+            {/* 1:3117 editorial look teaser: the next launch piece not yet in the bag */}
+            {suggestion && (
+              <div className="relative overflow-hidden bg-[#ebe8db] p-[16px] flex gap-[12px]">
+                <img src={suggestion.images[0].thumb} alt="" loading="lazy" className="w-[64px] h-[96px] object-cover object-top shrink-0" />
+                <div className="relative flex flex-col gap-[8px]">
+                  <p className={`${mono8} font-bold text-[#0a0d0b]`}>COLLECTION 01 // COMPLETE THE RANGE</p>
+                  <p className="font-sans text-[12px] leading-[18px] text-[#0a0d0b]">
+                    {suggestion.name} — £{suggestion.price.toFixed(2)}
+                  </p>
+                  <Link
+                    to={ROUTES.product(suggestion.id)}
+                    className={`${mono8} font-bold self-start h-[20px] px-[8px] flex items-center bg-[#0a0d0b] text-[#fcfaec] hover:bg-[#202321]`}
+                  >
+                    VIEW PRODUCT
+                  </Link>
+                </div>
               </div>
-              <p className="relative font-sans text-[12px] leading-[18px] text-[#0a0d0b] max-w-[352px]">
-                Complete your kit with the waterproof Fluvial Waist Pack before checkout locks.
-              </p>
-              <button
-                type="button"
-                onClick={() =>
-                  setPackProblem(cart.add({ productId: 'fluvial-waist-pack', variant: 'ONE SIZE', image: '/assets/img/23a75f1821c0.jpg' }))
-                }
-                className={`${mono8} font-bold relative self-start h-[20px] px-[8px] bg-[#0a0d0b] text-[#fcfaec] hover:bg-[#202321]`}
-              >
-                {cart.items.some((i) => i.productId === 'fluvial-waist-pack') ? '✓ PACK ADDED' : '+ ADD PACK (£45.00)'}
-              </button>
-              {packProblem && <p role="alert" className="relative text-sm text-[#93000a]">{packProblem}</p>}
-            </div>
+            )}
           </aside>
         </div>
       </div>

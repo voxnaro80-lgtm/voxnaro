@@ -16,7 +16,6 @@ const imgBagM = '/assets/2a436b56d6800ec7.svg'
 const NAV = [
   { label: 'SHOP', to: ROUTES.shop, end: true },
   { label: 'COLLECTIONS', to: '/#categories', end: false },
-  { label: 'ABOUT', to: ROUTES.about, end: true },
 ]
 
 const pad = (n: number) => String(n).padStart(2, '0')
@@ -146,7 +145,7 @@ export default function Header({ onOpenMenu }: { onOpenMenu: () => void }) {
                 value={q}
                 onChange={(e) => setQ(e.target.value)}
                 aria-label="Search"
-                placeholder="SEARCH HOODIES, TEES, COLLECTIONS, CARGO PANTS... [ENTER]"
+                placeholder="SEARCH TRACKSUITS, COLLECTION 01... [ENTER]"
                 className="w-full bg-[#f6f4e6] pl-[64px] pr-[72px] py-[8px] h-[28px] font-mono font-medium text-[9px] tracking-[0.72px] uppercase text-[#1c1c14] placeholder:text-[#747875] outline-none focus:ring-1 focus:ring-[#0a0d0b]"
               />
               <span className="pointer-events-none absolute left-[16px] top-[4px] size-[20px] flex items-center justify-center">

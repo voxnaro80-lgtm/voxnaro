@@ -2,17 +2,17 @@ import StockOverlay from '../../../components/StockOverlay'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ROUTES } from '../../../lib/routes'
+import { FEATURED } from '../../../lib/products'
 
 // Figma 1:330 — Section E: Trending piece. One featured piece for now (no sort or filters).
 const imgHeart = '/assets/62ba24381c5f2fd4.svg'
 
+// Product 1 is the trending piece.
 const PIECE = {
-  id: 'c03-kinetic-hoodie',
-  category: 'COLLECTION 01 // HOODIE',
-  name: 'C-01 KINETIC HOODIE',
-  sub: 'Heavyweight pullover hoodie with a structured hood and dropped shoulder.',
-  price: 165,
-  image: '/assets/img/a5fab672fa39.jpg',
+  ...FEATURED,
+  category: `COLLECTION 01 // TRACKSUIT // ${FEATURED.colour}`,
+  sub: FEATURED.description,
+  image: FEATURED.images[0].src,
   specs: ['350 GSM', '80% COTTON, 20% POLYESTER', 'LIMITED RUN 50 UNITS'],
 }
 
@@ -33,7 +33,7 @@ export default function Trending() {
         </div>
 
         <article className="mt-[16px] grid grid-cols-12 bg-white shadow-[0_1px_2px_rgba(0,0,0,0.05)]">
-          <div className="col-span-7 relative h-[520px] overflow-hidden bg-[#ebe8db]">
+          <div className="col-span-5 relative aspect-[2/3] overflow-hidden bg-[#ebe8db]">
             <Link to={ROUTES.product(p.id)} aria-label={p.name}>
               <img loading="lazy" decoding="async" alt={p.name} src={p.image} className="absolute inset-0 size-full object-cover transition-transform duration-500 hover:scale-[1.03]" />
             </Link>
@@ -51,7 +51,7 @@ export default function Trending() {
             </button>
           </div>
 
-          <div className="col-span-5 flex flex-col p-[32px]">
+          <div className="col-span-7 flex flex-col p-[40px]">
             <p className={`${mono9} text-[#747875] font-medium`}>{p.category}</p>
             <h3 className="mt-[8px] font-display font-bold text-[32px] leading-[38px] tracking-[-0.8px] text-[#0a0d0b] uppercase">
               <Link to={ROUTES.product(p.id)} className="hover:underline underline-offset-4">

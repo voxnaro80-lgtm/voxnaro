@@ -1,17 +1,15 @@
 import type Stripe from 'stripe'
 import { CURRENCY, CartError, MAX_LINES, SHIPPING, isShippingId, priceCart, type CartLineInput, type PricedCart, type ShippingId } from './catalog.js'
+import { addressErrors, normaliseAddress, type ShippingAddress } from './address.js'
 
-// Countries a parcel can be shipped to. Stripe needs an explicit list; edit to match your couriers.
-export const SHIP_TO_COUNTRIES: Stripe.Checkout.SessionCreateParams.ShippingAddressCollection.AllowedCountry[] = [
-  'US', 'CA', 'MX', 'GB', 'IE', 'FR', 'DE', 'NL', 'BE', 'LU', 'ES', 'PT', 'IT', 'AT', 'CH', 'DK', 'SE', 'NO', 'FI',
-  'PL', 'CZ', 'GR', 'AU', 'NZ', 'JP', 'KR', 'SG', 'HK', 'TW', 'AE', 'SA', 'IN', 'IL', 'ZA', 'BR',
-]
+export { SHIP_TO_COUNTRIES } from './address.js'
 
 export class CheckoutInputError extends Error {}
 
 export type CreateCheckoutInput = {
   items: CartLineInput[]
   shipping: ShippingId
+  address: ShippingAddress
 }
 
 export type CreateCheckoutContext = {
@@ -36,7 +34,26 @@ export function parseCheckoutInput(data: unknown): CreateCheckoutInput {
     }
     return { productId: o.productId, variant: o.variant, qty: o.qty }
   })
-  return { items, shipping: d.shipping }
+  const address = normaliseAddress(d.address)
+  const problem = Object.values(addressErrors(address))[0]
+  if (problem) throw new CheckoutInputError(problem)
+  return { items, shipping: d.shipping, address }
+}
+
+// The delivery address travels with the Checkout Session as metadata, so the webhook can store it on the order.
+const ADDRESS_METADATA: Record<keyof ShippingAddress, string> = {
+  name: 'ship_name', phone: 'ship_phone', line1: 'ship_line1', line2: 'ship_line2',
+  city: 'ship_city', county: 'ship_county', postcode: 'ship_postcode', country: 'ship_country',
+}
+
+function addressMetadata(a: ShippingAddress): Record<string, string> {
+  return Object.fromEntries((Object.keys(ADDRESS_METADATA) as (keyof ShippingAddress)[]).map((k) => [ADDRESS_METADATA[k], a[k]]))
+}
+
+/** Reads the delivery address back from a session's metadata (null for sessions made before addresses were collected on the site). */
+export function addressFromMetadata(metadata: Stripe.Metadata | null | undefined): ShippingAddress | null {
+  if (!metadata?.ship_line1) return null
+  return normaliseAddress(Object.fromEntries((Object.keys(ADDRESS_METADATA) as (keyof ShippingAddress)[]).map((k) => [k, metadata[ADDRESS_METADATA[k]] ?? ''])))
 }
 
 /** Allows only exact origins from the list; returns the normalised origin or null. */
@@ -51,12 +68,14 @@ export function buildSessionParams(
   priced: PricedCart,
   ctx: CreateCheckoutContext,
   couponId: string | null,
+  address: ShippingAddress,
 ): Stripe.Checkout.SessionCreateParams {
   const ship = SHIPPING[priced.shipping.id]
   const metadata: Record<string, string> = {
     shipping_method: priced.shipping.id,
     firebase_uid: ctx.uid,
     reservation_id: ctx.reservationId,
+    ...addressMetadata(address),
   }
   return {
     mode: 'payment',
@@ -83,8 +102,22 @@ export function buildSessionParams(
         },
       },
     ],
-    ...(ship.collectAddress ? { shipping_address_collection: { allowed_countries: SHIP_TO_COUNTRIES } } : {}),
-    phone_number_collection: { enabled: true },
+    // The delivery address was entered on the bag page; it is shown on the payment in the Stripe Dashboard too.
+    payment_intent_data: {
+      shipping: {
+        name: address.name,
+        phone: address.phone,
+        address: {
+          line1: address.line1,
+          line2: address.line2 || undefined,
+          city: address.city,
+          state: address.county || undefined,
+          postal_code: address.postcode,
+          country: address.country,
+        },
+      },
+      metadata,
+    },
     billing_address_collection: 'auto',
     // Stripe cannot combine an applied discount with customer-entered promo codes.
     ...(couponId ? { discounts: [{ coupon: couponId }] } : { allow_promotion_codes: true }),
@@ -108,10 +141,10 @@ export function prepareCheckout(rawInput: unknown) {
     throw e
   }
   if (priced.total < 50) throw new CheckoutInputError('Order total is too low to process.')
-  return { priced }
+  return { priced, address: input.address }
 }
 
-export async function createCheckoutSession(stripe: Stripe, { priced }: ReturnType<typeof prepareCheckout>, ctx: CreateCheckoutContext) {
+export async function createCheckoutSession(stripe: Stripe, { priced, address }: ReturnType<typeof prepareCheckout>, ctx: CreateCheckoutContext) {
   // The bag's bundle/multi-piece savings are applied as a single-use coupon for exactly that amount.
   let couponId: string | null = null
   if (priced.discountTotal > 0) {
@@ -126,7 +159,7 @@ export async function createCheckoutSession(stripe: Stripe, { priced }: ReturnTy
     couponId = coupon.id
   }
 
-  const session = await stripe.checkout.sessions.create(buildSessionParams(priced, ctx, couponId), { idempotencyKey: `${ctx.reservationId}:session` })
+  const session = await stripe.checkout.sessions.create(buildSessionParams(priced, ctx, couponId, address), { idempotencyKey: `${ctx.reservationId}:session` })
   if (!session.url) throw new Error('Stripe did not return a checkout URL.')
   return { url: session.url, sessionId: session.id, expectedTotal: priced.total }
 }
@@ -147,6 +180,7 @@ export type OrderRecord = {
   shipping: {
     method: string | null
     name: string | null
+    phone: string | null
     address: Stripe.Address | null
   }
   reservationId: string | null
@@ -195,6 +229,7 @@ export async function orderFromSession(stripe: Stripe, session: Stripe.Checkout.
       : 'awaiting_payment'
 
   const shippingDetails = session.collected_information?.shipping_details ?? null
+  const entered = addressFromMetadata(session.metadata)
   return {
     sessionId: session.id,
     status,
@@ -208,13 +243,28 @@ export async function orderFromSession(stripe: Stripe, session: Stripe.Checkout.
     customer: {
       email: session.customer_details?.email ?? null,
       name: session.customer_details?.name ?? null,
-      phone: session.customer_details?.phone ?? null,
+      phone: session.customer_details?.phone ?? entered?.phone ?? null,
     },
-    shipping: {
-      method: session.metadata?.shipping_method ?? null,
-      name: shippingDetails?.name ?? null,
-      address: shippingDetails?.address ?? null,
-    },
+    shipping: entered
+      ? {
+          method: session.metadata?.shipping_method ?? null,
+          name: entered.name,
+          phone: entered.phone,
+          address: {
+            line1: entered.line1,
+            line2: entered.line2 || null,
+            city: entered.city,
+            state: entered.county || null,
+            postal_code: entered.postcode,
+            country: entered.country,
+          },
+        }
+      : {
+          method: session.metadata?.shipping_method ?? null,
+          name: shippingDetails?.name ?? null,
+          phone: null,
+          address: shippingDetails?.address ?? null,
+        },
     reservationId: session.metadata?.reservation_id ?? null,
     firebaseUid: session.metadata?.firebase_uid ?? null,
     items,
@@ -291,6 +341,7 @@ export async function getOrderSummary(stripe: Stripe, rawSessionId: unknown, uid
     amountShipping: session.total_details?.amount_shipping ?? 0,
     amountTotal: session.amount_total,
     shippingMethod: session.metadata?.shipping_method ?? null,
+    shippingAddress: order.shipping.address ? { name: order.shipping.name, ...order.shipping.address } : null,
     items: order.items.map(({ productId, name, variant, qty, amount }) => ({ productId, name, variant, qty, amount })),
   }
 }

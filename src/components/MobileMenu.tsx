@@ -3,24 +3,18 @@ import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../lib/auth'
 import { useCart, money } from '../lib/cart'
 import { ROUTES } from '../lib/routes'
+import { FREE_SHIPPING_THRESHOLD as FREE_SHIPPING_CENTS } from '../../server/catalog'
+import { STORE_PRODUCTS } from '../lib/products'
 
 // Mobile slide-out menu — Figma screen 1:1389: menu-state header 1:1555, backdrop 1:1395,
 // drawer panel 1:1396 (343 wide). Structure follows the Figma layer tree.
 const imgSearch = '/assets/77d0a82a442d23e5.svg'
 const imgBag = '/assets/2a436b56d6800ec7.svg'
-const FREE_SHIPPING_THRESHOLD = 500
+const FREE_SHIPPING_THRESHOLD = FREE_SHIPPING_CENTS / 100
 
-const LINKS = [
-  { label: 'HOODIES & SWEATS', count: '09', to: ROUTES.shop },
-  { label: 'CARGOS & PANTS', count: '07', to: ROUTES.shop },
-  { label: 'TEES & TOPS', count: '14', to: ROUTES.shop },
-]
+const LINKS = STORE_PRODUCTS.map((p) => ({ label: p.shortName, count: `£${p.price.toFixed(0)}`, to: ROUTES.product(p.id) }))
 
-const COLLECTIONS = [
-  { name: 'COLLECTION 01', tag: 'LIVE', dot: 'bg-[#ffb596]' },
-  { name: 'RIVER CONTOUR', tag: 'SS-24', dot: 'bg-[#4f644f]' },
-  { name: 'ASPHALT CORE', tag: 'CORE', dot: 'bg-[#747875]' },
-]
+const COLLECTIONS = [{ name: 'COLLECTION 01', tag: 'LIVE', dot: 'bg-[#ffb596]' }]
 
 const label = 'font-mono font-medium text-[9px] tracking-[0.9px] uppercase leading-[12px]'
 const linkRow =
@@ -124,7 +118,7 @@ export default function MobileMenu({ open, onClose }: { open: boolean; onClose: 
               value={q}
               onChange={(e) => setQ(e.target.value)}
               aria-label="Search"
-              placeholder="SEARCH HOODIES, CARGOS, DROPS..."
+              placeholder="SEARCH TRACKSUITS..."
               className="flex-1 min-w-0 bg-transparent outline-none font-mono font-medium text-[11px] tracking-[0.55px] uppercase text-[#0a0d0b] placeholder:text-[#747875]"
             />
             <button type="submit" className={`${label} text-[#444845] pl-[4px]`} aria-label="Submit search">
@@ -164,10 +158,6 @@ export default function MobileMenu({ open, onClose }: { open: boolean; onClose: 
               <span className="font-mono text-[16px] text-[#444845]">›</span>
             </Link>
           ))}
-          <Link to={ROUTES.hoodie} className={`${linkRow} mt-[4px]`}>
-            <span>WATERPROOF MODULAR</span>
-            <span className="font-mono text-[16px] text-[#444845]">›</span>
-          </Link>
 
           {/* collections accordion */}
           <div className="mt-[16px] border border-[#dcdacd]">
@@ -197,24 +187,6 @@ export default function MobileMenu({ open, onClose }: { open: boolean; onClose: 
             )}
           </div>
 
-          {/* editorial lookbook & frequencies */}
-          <div className="mt-[16px] flex flex-col gap-[12px] pb-[16px]">
-            <Link to={ROUTES.about} className="flex h-[40px] items-center justify-between border-b border-[#dcdacd]">
-              <span className="font-display font-bold text-[#0a0d0b] text-[16px] uppercase leading-[24px]">THE MANIFESTO</span>
-              <span className={`${label} text-[#747875]`}>OUR STORY ›</span>
-            </Link>
-            <Link to={ROUTES.about} className="flex h-[44px] items-center gap-[10px] bg-[#202321] px-[10px]">
-              <span className="flex items-end gap-[2px] h-[14px]">
-                <span className="w-[4px] h-[14px] bg-[#ffb596]" />
-                <span className="w-[4px] h-[8px] bg-[#ffb596]" />
-                <span className="w-[4px] h-[12px] bg-[#ffb596]" />
-              </span>
-              <span className="flex flex-col">
-                <span className={`${label} text-[#ffb596]`}>NOW STREAMING</span>
-                <span className={`${label} text-[#e5e3d6]`}>URBAN CURRENT // FIELD REC. 01</span>
-              </span>
-            </Link>
-          </div>
         </div>
 
         {/* dispatch bag CTA */}
@@ -243,7 +215,7 @@ export default function MobileMenu({ open, onClose }: { open: boolean; onClose: 
               {user ? 'PROFILE' : 'SIGN IN'}
             </Link>
             <Link
-              to={ROUTES.about}
+              to={ROUTES.contact}
               className={`flex h-[32px] items-center justify-center border border-[#c4c7c3] ${label} text-[#0a0d0b]`}
             >
               SUPPORT
@@ -261,9 +233,6 @@ export default function MobileMenu({ open, onClose }: { open: boolean; onClose: 
           </div>
           <div className="flex justify-between">
             <span className={`${label} text-[#747875]`}>40.7128° N</span>
-            <Link to={ROUTES.about} className={`${label} text-[#ffb596]`}>
-              OUR STORY →
-            </Link>
           </div>
         </div>
       </nav>
