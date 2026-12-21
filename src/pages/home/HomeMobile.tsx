@@ -1,5 +1,4 @@
 import StockOverlay from '../../components/StockOverlay'
-import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { ROUTES } from '../../lib/routes'
 import { PILLARS } from '../../lib/pillars'
@@ -7,8 +6,6 @@ import { FEATURED, STORE_PRODUCTS } from '../../lib/products'
 import {
   IconArrowRight,
   IconBag,
-  IconPause,
-  IconPlay,
   IconPlus,
   IconTune,
   IconWaves,
@@ -242,15 +239,6 @@ const waveHeights = [16, 32, 40, 24, 48, 20, 36, 44, 28, 12, 32, 48, 24, 36, 16,
 const waveColors = ['#ffb596', '#dcdacd', '#d2e9ce', '#fcfaec']
 
 function BrandFrequency() {
-  const [playing, setPlaying] = useState(false)
-  const [sec, setSec] = useState(3 * 60 + 42)
-  useEffect(() => {
-    if (!playing) return
-    const t = setInterval(() => setSec((s) => s + 1), 1000)
-    return () => clearInterval(t)
-  }, [playing])
-  const time = `${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}`
-
   return (
     <section id="frequency" className="bg-[#0a0d0b] px-[16px] pt-[24px] pb-[24px]">
       <h2 className={`${h2} text-[#fcfaec]`}>
@@ -259,24 +247,10 @@ function BrandFrequency() {
         noise.
       </h2>
       <p className="mt-[4px] font-sans text-[12px] leading-[18px] text-[#dcdacd] md:max-w-[520px]">
-        Sub-bass frequencies synced to city river currents. Stream the soundscape composed exclusively for Drop 01.
+        VOX is the resonance of the street — unfiltered voice, raw tempo, relentless ambition.
       </p>
       <div className="mt-[16px] bg-[#202321] p-[16px] shadow-[0px_10px_15px_-3px_#0000001a]">
-        <div className="flex items-center gap-[4px]">
-          <button
-            type="button"
-            onClick={() => setPlaying((p) => !p)}
-            aria-label={playing ? 'Pause audio preview' : 'Play acoustic audio preview'}
-            className="size-[40px] bg-[#fcfaec] text-[#0a0d0b] flex items-center justify-center shrink-0 active:scale-95 transition"
-          >
-            {playing ? <IconPause size={20} /> : <IconPlay size={20} />}
-          </button>
-          <div className="flex-1 min-w-0">
-            <p className={`${mono11} font-bold text-[#fcfaec]`}>CURRENT FREQ 01</p>
-          </div>
-          <span className={`${mono9} text-[#ffb596]`}>{time}</span>
-        </div>
-        <div className="mt-[16px] h-[48px] flex items-center justify-between">
+        <div className="h-[48px] flex items-center justify-between">
           {waveHeights.map((h, i) => (
             <span
               key={i}
@@ -284,22 +258,14 @@ function BrandFrequency() {
               style={{
                 height: h,
                 background: waveColors[i % 4],
-                animation: playing ? `vx-eq ${0.5 + (i % 5) * 0.11}s ease-in-out ${i * 0.04}s infinite alternate` : undefined,
+                animation: `vx-eq ${0.5 + (i % 5) * 0.11}s ease-in-out ${i * 0.04}s infinite alternate`,
               }}
             />
           ))}
         </div>
-        <div className="mt-[16px] flex items-center justify-between">
-          <span className={`${mono9} text-[#dcdacd] flex items-center gap-[4px]`}>
-            <span className={`size-[6px] rounded-full bg-[#d2e9ce] ${playing ? 'animate-pulse' : ''}`} />
-            {'STREAMING VIA SPOTIFY & APPLE'}
-          </span>
-          <a href="https://open.spotify.com" target="_blank" rel="noreferrer" className={`${mono9} text-[#dcdacd] underline`}>
-            OPEN TRACK
-          </a>
-        </div>
+        <p className={`${mono9} mt-[16px] border-t border-[#fcfaec1a] pt-[8px] text-[#dcdacd]`}>FREQUENCY SPECTRUM 40HZ - 22KHZ</p>
       </div>
-      <style>{`@keyframes vx-eq { from { transform: scaleY(1) } to { transform: scaleY(0.3) } }`}</style>
+      <style>{`@keyframes vx-eq { from { transform: scaleY(1) } to { transform: scaleY(0.3) } } @media (prefers-reduced-motion: reduce) { #frequency span { animation: none !important } }`}</style>
     </section>
   )
 }
