@@ -4,7 +4,7 @@ import { createHash } from 'node:crypto'
 import { cert, getApps, initializeApp } from 'firebase-admin/app'
 import { getAuth } from 'firebase-admin/auth'
 import { FieldValue, getFirestore } from 'firebase-admin/firestore'
-import { inventoryId, type PricedCart } from './catalog.js'
+import { availableUnits, inventoryId, MAX_QTY_PER_LINE, PRODUCTS, productVariants, type PricedCart } from './catalog.js'
 import { CheckoutInputError, type OrderRecord, type OrderStore } from './stripe-checkout.js'
 
 export class ConfigError extends Error {}
@@ -92,6 +92,17 @@ export async function customerFromToken(request: Request): Promise<{ uid: string
   }
 }
 
+export async function storefrontInventory(): Promise<Record<string, number>> {
+  const db = getFirestore(admin())
+  const inventory = db.collection('inventory')
+  const refs = Object.keys(PRODUCTS).flatMap((id) => productVariants(id).map((variant) => inventory.doc(inventoryId(id, variant))))
+  const stock = await db.getAll(...refs, { fieldMask: ['available'] })
+  return Object.fromEntries(stock.flatMap((doc) => {
+    const qty = Math.min(MAX_QTY_PER_LINE, availableUnits(doc.get('available')))
+    return qty > 0 ? [[doc.id, qty]] : []
+  }))
+}
+
 export async function reserveCheckout(uid: string, attempt: string, origin: string, priced: PricedCart) {
   const db = getFirestore(admin())
   const reservationId = createHash('sha256').update(JSON.stringify([uid, attempt])).digest('hex')
@@ -114,8 +125,7 @@ export async function reserveCheckout(uid: string, attempt: string, origin: stri
     if (count >= 5) throw new CheckoutLimitError()
     const stock = await transaction.getAll(...items.map(({ id }) => db.collection('inventory').doc(id)))
     for (const [index, item] of items.entries()) {
-      const available = stock[index].get('available')
-      if (!Number.isSafeInteger(available) || available < item.qty) {
+      if (availableUnits(stock[index].get('available')) < item.qty) {
         const line = priced.lines[index]
         throw new CheckoutInputError(`${line.name} (${line.variant}) does not have enough stock for this order.`)
       }

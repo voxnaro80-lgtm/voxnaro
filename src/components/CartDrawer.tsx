@@ -1,8 +1,9 @@
-import { useEffect } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { CartError, FREE_SHIPPING_THRESHOLD, priceCart } from '../../server/catalog'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { useCart, money } from '../lib/cart'
 import { ROUTES } from '../lib/routes'
+import BagStockNote from './BagStockNote'
 
 // Bag drawer — Figma 1:757 ("Aside", 448 x 800, right side).
 // Structure follows the Figma layer tree (header 1:760, progress 1:768, items 1:776, promo 1:822,
@@ -13,10 +14,15 @@ export default function CartDrawer() {
   const { items, count, subtotal, isOpen, close, setQty, remove } = useCart()
   const navigate = useNavigate()
   const { pathname } = useLocation()
+  const [problem, setProblem] = useState<string>()
+  const dismiss = useCallback(() => {
+    setProblem(undefined)
+    close()
+  }, [close])
   // Esc to close + body scroll lock
   useEffect(() => {
     if (!isOpen) return
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && close()
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && dismiss()
     document.addEventListener('keydown', onKey)
     const prev = document.body.style.overflow
     document.body.style.overflow = 'hidden'
@@ -24,7 +30,7 @@ export default function CartDrawer() {
       document.removeEventListener('keydown', onKey)
       document.body.style.overflow = prev
     }
-  }, [isOpen, close])
+  }, [isOpen, dismiss])
 
   // close on route change
   useEffect(() => {
@@ -45,7 +51,7 @@ export default function CartDrawer() {
   }
 
   const checkout = () => {
-    close()
+    dismiss()
     navigate(ROUTES.bag)
   }
 
@@ -53,7 +59,7 @@ export default function CartDrawer() {
     <div className={`fixed inset-0 z-[60] ${isOpen ? '' : 'pointer-events-none'}`} aria-hidden={!isOpen} inert={!isOpen}>
       {/* backdrop */}
       <div
-        onClick={close}
+        onClick={dismiss}
         className={`absolute inset-0 bg-[#0a0d0b66] transition-opacity duration-300 ${isOpen ? 'opacity-100' : 'opacity-0'}`}
       />
       <aside
@@ -77,7 +83,7 @@ export default function CartDrawer() {
             </div>
             <button
               type="button"
-              onClick={close}
+              onClick={dismiss}
               aria-label="Close bag"
               className="flex items-center justify-center size-[38px] -mr-[4px] font-mono text-[20px] text-[#0a0d0b] leading-none"
             >
@@ -107,7 +113,7 @@ export default function CartDrawer() {
               <button
                 type="button"
                 onClick={() => {
-                  close()
+                  dismiss()
                   navigate(ROUTES.shop)
                 }}
                 className="bg-[#0a0d0b] text-[#fcfaec] px-[16px] h-[40px] font-mono font-bold text-[11px] tracking-[1.1px] uppercase"
@@ -140,13 +146,14 @@ export default function CartDrawer() {
                       <p className="font-mono font-medium text-[#747875] text-[9px] tracking-[0.72px] uppercase leading-[12px]">
                         {it.variant}
                       </p>
+                      <BagStockNote item={it} />
                     </div>
                     <div className="flex items-center justify-between gap-[8px] pt-[8px]">
                       <div className="flex items-center border border-[#c4c7c3]">
                         <button
                           type="button"
                           aria-label="Decrease quantity"
-                          onClick={() => setQty(it.id, it.qty - 1)}
+                          onClick={() => setProblem(setQty(it.id, it.qty - 1))}
                           className="size-[28px] font-mono text-[12px] text-[#0a0d0b]"
                         >
                           −
@@ -157,7 +164,7 @@ export default function CartDrawer() {
                         <button
                           type="button"
                           aria-label="Increase quantity"
-                          onClick={() => setQty(it.id, it.qty + 1)}
+                          onClick={() => setProblem(setQty(it.id, it.qty + 1))}
                           className="size-[28px] font-mono text-[12px] text-[#0a0d0b]"
                         >
                           +
@@ -177,6 +184,7 @@ export default function CartDrawer() {
 
         {/* footer 1:831 */}
         <div className="shrink-0 border-t border-[#c4c7c3] bg-[#f6f4e6] px-[16px] sm:px-[24px] pt-[25px] pb-[calc(24px+env(safe-area-inset-bottom))] flex flex-col gap-[16px]">
+          {problem && <p role="alert" className="text-sm font-medium text-[#93000a]">{problem}</p>}
           <div className="flex flex-col gap-[4px] font-mono text-[11px] tracking-[0.55px] uppercase leading-[14px]">
             <div className="flex justify-between">
               <span className="text-[#444845]">SUBTOTAL</span>

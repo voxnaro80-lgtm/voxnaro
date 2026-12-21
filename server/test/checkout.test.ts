@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { POST as checkoutPost } from '../../api/checkout.js'
 import { GET as orderGet } from '../../api/order.js'
+import { GET as inventoryGet } from '../../api/inventory.js'
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import Stripe from 'stripe'
@@ -232,6 +233,38 @@ describe('webhook', () => {
   const useEmulators = process.env.VITE_FIREBASE_PROJECT_ID?.startsWith('demo-') &&
     process.env.FIRESTORE_EMULATOR_HOST?.startsWith('127.0.0.1:') &&
     process.env.FIREBASE_AUTH_EMULATOR_HOST?.startsWith('127.0.0.1:')
+  it('publishes bounded catalog stock and excludes sold-out, missing, and malformed inventory', { skip: !useEmulators }, async () => {
+    const app = getApps()[0] ?? initializeApp({ projectId: process.env.VITE_FIREBASE_PROJECT_ID })
+    const db = getFirestore(app)
+    const inventory = db.collection('inventory')
+    const fixtures = [
+      ['hydro-tech-storm-shell--s', 2],
+      ['hydro-tech-storm-shell--m', 0],
+      ['hydro-tech-storm-shell--l', -1],
+      ['hydro-tech-storm-shell--xl', '4'],
+      ['tectonic-ribbed-beanie--one-size', 500],
+      ['internal-stock-record', 8],
+    ] as const
+    const batch = db.batch()
+    for (const [id, available] of fixtures) batch.set(inventory.doc(id), { available, internal: 'private' })
+    await batch.commit()
+    try {
+      const response = await inventoryGet()
+      assert.equal(response.status, 200)
+      const { stock } = await response.json()
+      assert.equal(stock['hydro-tech-storm-shell--s'], 2)
+      assert.equal(stock['tectonic-ribbed-beanie--one-size'], 10)
+      for (const id of ['hydro-tech-storm-shell--m', 'hydro-tech-storm-shell--l',
+        'hydro-tech-storm-shell--xl', 'hydro-tech-storm-shell--xxl', 'internal-stock-record']) {
+        assert.equal(stock[id], undefined)
+      }
+      assert.equal(JSON.stringify(stock).includes('private'), false)
+    } finally {
+      const cleanup = db.batch()
+      for (const [id] of fixtures) cleanup.delete(inventory.doc(id))
+      await cleanup.commit()
+    }
+  })
   it('reserves stock atomically and releases an expired reservation once', { skip: !useEmulators }, async () => {
     const app = getApps()[0] ?? initializeApp({ projectId: process.env.VITE_FIREBASE_PROJECT_ID })
     const db = getFirestore(app)

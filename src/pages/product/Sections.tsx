@@ -1,3 +1,4 @@
+import StockOverlay from '../../components/StockOverlay'
 import { useState, type ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { ROUTES } from '../../lib/routes'
@@ -131,6 +132,7 @@ export function PairedEnsemble() {
             <article key={p.id} className="shrink-0 w-[78%] md:w-auto snap-start bg-white flex flex-col shadow-[0_1px_2px_rgba(0,0,0,0.05)]">
               <div className="relative aspect-[395/493] overflow-hidden bg-[#ebe8db]">
                 <img src={p.image} alt={p.name} loading="lazy" className="absolute inset-0 size-full object-cover" />
+                <StockOverlay productId={p.id} />
                 <span className={`${mono9} font-bold absolute left-[8px] top-[8px] h-[16px] px-[6px] flex items-center ${p.badgeTone}`}>{p.badge}</span>
               </div>
               <div className="p-[16px] flex-1 flex flex-col">

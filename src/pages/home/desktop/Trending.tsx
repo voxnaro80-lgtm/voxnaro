@@ -1,3 +1,4 @@
+import StockOverlay from '../../../components/StockOverlay'
 import { useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { ROUTES } from '../../../lib/routes'
@@ -5,8 +6,8 @@ import { ROUTES } from '../../../lib/routes'
 // Figma 1:330 — Section E: Trending Products (grid with sort & filters)
 const imgHeart = '/assets/62ba24381c5f2fd4.svg'
 
-type Tag = 'READY TO SHIP' | 'HEAVYWEIGHT' | 'WATER REPELLENT'
-const TAGS: Tag[] = ['READY TO SHIP', 'HEAVYWEIGHT', 'WATER REPELLENT']
+type Tag = 'HEAVYWEIGHT' | 'WATER REPELLENT'
+const TAGS: Tag[] = ['HEAVYWEIGHT', 'WATER REPELLENT']
 
 type Item = {
   id: string
@@ -30,7 +31,7 @@ const ITEMS: Item[] = [
     rating: 4.9,
     reviews: 128,
     image: '/assets/img/40fb5e74e2e9.jpg',
-    tags: ['READY TO SHIP', 'HEAVYWEIGHT', 'WATER REPELLENT'],
+    tags: ['HEAVYWEIGHT', 'WATER REPELLENT'],
   },
   {
     id: 'hydro-tech-windbreaker',
@@ -41,7 +42,7 @@ const ITEMS: Item[] = [
     rating: 5.0,
     reviews: 94,
     image: '/assets/img/16f1895fd1c2.jpg',
-    tags: ['READY TO SHIP', 'WATER REPELLENT'],
+    tags: ['WATER REPELLENT'],
   },
   {
     id: 'chaos-heavyweight-crewneck',
@@ -52,7 +53,7 @@ const ITEMS: Item[] = [
     rating: 4.8,
     reviews: 210,
     image: '/assets/img/89940539fd81.jpg',
-    tags: ['READY TO SHIP', 'HEAVYWEIGHT'],
+    tags: ['HEAVYWEIGHT'],
   },
   {
     id: 'modular-crossbody-bag',
@@ -63,7 +64,7 @@ const ITEMS: Item[] = [
     rating: 4.9,
     reviews: 67,
     image: '/assets/img/fe65f2a72f4f.jpg',
-    tags: ['READY TO SHIP', 'WATER REPELLENT'],
+    tags: ['WATER REPELLENT'],
   },
 ]
 
@@ -79,7 +80,7 @@ const mono9 = 'font-mono text-[9px] leading-[12px] tracking-[0.72px] uppercase'
 
 export default function Trending() {
   const navigate = useNavigate()
-  const [active, setActive] = useState<Tag[]>(['READY TO SHIP'])
+  const [active, setActive] = useState<Tag[]>([])
   const [sort, setSort] = useState<SortKey>('featured')
   const [liked, setLiked] = useState<Record<string, boolean>>({})
 
@@ -153,12 +154,13 @@ export default function Trending() {
                 <Link to={ROUTES.product(p.id)} aria-label={p.name}>
                   <img loading="lazy" decoding="async" alt={p.name} src={p.image} className="absolute inset-0 size-full object-cover transition-transform duration-500 hover:scale-[1.03]" />
                 </Link>
+                <StockOverlay productId={p.id} />
                 <button
                   type="button"
                   aria-label={liked[p.id] ? `Remove ${p.name} from wishlist` : `Save ${p.name} to wishlist`}
                   aria-pressed={!!liked[p.id]}
                   onClick={() => setLiked((l) => ({ ...l, [p.id]: !l[p.id] }))}
-                  className={`absolute top-[12px] right-[12px] w-[32px] h-[38px] flex items-center justify-center transition-colors ${
+                  className={`absolute z-[2] top-[12px] right-[12px] w-[32px] h-[38px] flex items-center justify-center transition-colors ${
                     liked[p.id] ? 'bg-[#ffb596]' : 'bg-[#f6f4e6]/90 hover:bg-[#f6f4e6]'
                   }`}
                 >

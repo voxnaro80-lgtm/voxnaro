@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { productVariants, resolveProductId } from '../../server/catalog'
+import StockOverlay from '../components/StockOverlay'
 import { ROUTES } from '../lib/routes'
 import {
   CATALOG,
@@ -172,7 +173,7 @@ export default function Shop() {
         </div>
         <p className="flex items-baseline gap-[8px] whitespace-nowrap">
           <span className="font-mono font-bold text-[11px] lg:text-[12px] leading-[22px] tracking-[1.2px] text-[#0a0d0b] uppercase">
-            [{items.length} PIECES AVAILABLE]
+            [{items.length} {items.length === 1 ? 'PRODUCT' : 'PRODUCTS'}]
           </span>
           <span className="font-sans text-[12px] lg:text-[13px] leading-[22px] text-[#444845] uppercase">STOCK CHECKED AT CHECKOUT</span>
         </p>
@@ -506,6 +507,7 @@ function ProductCard({ p, dense, liked, onLike }: { p: ShopItem; dense: boolean;
         <Link to={ROUTES.product(p.id)} aria-label={p.name}>
           <img alt={p.name} src={p.image} loading="lazy" className="absolute inset-0 size-full object-cover transition-transform duration-500 group-hover:scale-[1.03]" />
         </Link>
+        <StockOverlay productId={p.id} />
         <div className="absolute left-[4px] top-[4px] flex flex-col items-start gap-[4px] pointer-events-none">
           {p.badges.map((b) => (
             <span key={b.label} className={`${mono9} font-bold h-[16px] px-[4px] flex items-center gap-[4px] ${tone[b.tone]}`}>
@@ -519,7 +521,7 @@ function ProductCard({ p, dense, liked, onLike }: { p: ShopItem; dense: boolean;
           aria-label={liked ? `Remove ${p.name} from wishlist` : `Save ${p.name} to wishlist`}
           aria-pressed={liked}
           onClick={onLike}
-          className={`absolute right-[4px] top-[4px] size-[32px] flex items-center justify-center transition-colors ${liked ? 'bg-[#ffb596]' : 'bg-[#fcfaec] hover:bg-white'}`}
+          className={`absolute right-[4px] top-[4px] z-[2] size-[32px] flex items-center justify-center transition-colors ${liked ? 'bg-[#ffb596]' : 'bg-[#fcfaec] hover:bg-white'}`}
         >
           <img alt="" src={imgHeart} className="block size-[18px]" />
         </button>

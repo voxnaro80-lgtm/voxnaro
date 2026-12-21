@@ -29,14 +29,17 @@ import './index.css'
 import App from './App.tsx'
 import { AuthProvider } from './lib/auth.tsx'
 import { CartProvider } from './lib/cart.tsx'
+import { InventoryProvider } from './lib/InventoryProvider.tsx'
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <BrowserRouter>
       <AuthProvider>
-        <CartProvider>
-          <App />
-        </CartProvider>
+        <InventoryProvider>
+          <CartProvider>
+            <App />
+          </CartProvider>
+        </InventoryProvider>
       </AuthProvider>
     </BrowserRouter>
   </StrictMode>,

@@ -1,4 +1,4 @@
-import { useRef, useState, type UIEvent } from 'react'
+import { useRef, useState, type ReactNode, type UIEvent } from 'react'
 import { IconGraphicEq } from '../home/mobile/icons'
 
 // Figma 1:2256 (left column). Photos are cut from the Figma export (Input/Main.png):
@@ -33,7 +33,7 @@ function Badges() {
   )
 }
 
-export default function Gallery({ active, onActive }: { active: number; onActive: (i: number) => void }) {
+export default function Gallery({ active, onActive, overlay }: { active: number; onActive: (i: number) => void; overlay?: ReactNode }) {
   const rail = useRef<HTMLDivElement>(null)
   const [zoom, setZoom] = useState(false)
   const [spin, setSpin] = useState(false)
@@ -76,6 +76,7 @@ export default function Gallery({ active, onActive }: { active: number; onActive
               </div>
             ))}
           </div>
+          {overlay}
           <Badges />
         </div>
         <div className="flex justify-center gap-[6px] pt-[12px]">
@@ -99,8 +100,9 @@ export default function Gallery({ active, onActive }: { active: number; onActive
         <button type="button" aria-label={zoom ? 'Zoom out' : 'Zoom in'} onClick={() => setZoom((z) => !z)} className="block size-full cursor-zoom-in">
           <Slot view={VIEWS[active]} zoom={zoom} />
         </button>
+        {overlay}
         <Badges />
-        <div className="absolute right-[16px] bottom-[16px] flex gap-[4px]">
+        <div className="absolute right-[16px] bottom-[16px] z-[2] flex gap-[4px]">
           <button
             type="button"
             onClick={startSpin}

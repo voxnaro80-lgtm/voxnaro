@@ -1,3 +1,4 @@
+import StockOverlay from '../../../components/StockOverlay'
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { ROUTES } from '../../../lib/routes'
@@ -28,7 +29,7 @@ const products: Product[] = [
     name: 'C-03 KINETIC HOODIE',
     sub: 'Asphalt Black • 480 GSM Thermal',
     price: 165,
-    stock: 'IN STOCK (READY TO SHIP)',
+    stock: '480 GSM',
     stockColor: 'text-[#4f644f]',
     colors: ['#202321', '#4f644f', '#747875'],
     badge: { label: 'NEW DROP', bg: 'bg-[#411400]' },
@@ -40,7 +41,7 @@ const products: Product[] = [
     name: 'RIVER CONTOUR RELAXED TEE',
     sub: 'Stone Sand • Raw Edge Rib',
     price: 75,
-    stock: 'SHIPS NEXT BUSINESS DAY',
+    stock: 'RELAXED FIT',
     stockColor: 'text-[#4f644f]',
     colors: ['#e5e3d6', '#dcdacd', '#202321'],
     badge: { label: 'ORGANIC COTTON', bg: 'bg-[#4f644f]' },
@@ -52,7 +53,7 @@ const products: Product[] = [
     name: 'CHAOS THERMAL MOCKNECK',
     sub: 'Deep Moss • Waffle Weave',
     price: 140,
-    stock: 'LOW STOCK: 6 LEFT',
+    stock: 'THERMAL KNIT',
     stockColor: 'text-[#411400]',
     colors: ['#4f644f', '#5c5f5c'],
     image: '/assets/c611dc3e277353ae.png',
@@ -134,6 +135,7 @@ export default function NewArrivals() {
                     className="absolute h-full left-[-64.69%] max-w-none top-0 w-[229.39%] transition-transform duration-500 group-hover:scale-[1.03]"
                   />
                 </Link>
+                <StockOverlay productId={p.id} />
                 {p.badge && (
                   <span
                     className={`absolute ${p.badge.bg} left-[12px] top-[12px] px-[4px] py-[2px] font-mono font-bold text-[9px] leading-[12px] text-white tracking-[0.45px] uppercase whitespace-nowrap`}
@@ -146,7 +148,7 @@ export default function NewArrivals() {
                   aria-label="Add to wishlist"
                   aria-pressed={!!liked[p.id]}
                   onClick={() => setLiked((l) => ({ ...l, [p.id]: !l[p.id] }))}
-                  className={`absolute h-[38px] right-[12px] top-[12px] w-[32px] transition ${liked[p.id] ? 'opacity-100 [filter:invert(14%)_sepia(60%)_saturate(2500%)_hue-rotate(5deg)]' : ''}`}
+                  className={`absolute z-[2] h-[38px] right-[12px] top-[12px] w-[32px] transition ${liked[p.id] ? 'opacity-100 [filter:invert(14%)_sepia(60%)_saturate(2500%)_hue-rotate(5deg)]' : ''}`}
                 >
                   <img loading="lazy" decoding="async" alt="" src={imgWishlist} className="block size-full" />
                 </button>

@@ -121,6 +121,10 @@ export function productVariants(id: string): readonly string[] {
 export const inventoryId = (productId: string, variant: string) =>
   `${productId}--${variant.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`
 
+export function availableUnits(value: unknown): number {
+  return typeof value === 'number' && Number.isSafeInteger(value) && value > 0 ? value : 0
+}
+
 /**
  * Prices a bag. Throws CartError for anything that cannot be sold as asked
  * (unknown product, bad quantity, empty bag, unknown shipping method).

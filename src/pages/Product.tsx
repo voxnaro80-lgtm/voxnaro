@@ -1,7 +1,9 @@
 import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { PRODUCTS, productVariants, resolveProductId } from '../../server/catalog'
+import { APPAREL_SIZES, MAX_QTY_PER_LINE, PRODUCTS, productVariants, resolveProductId } from '../../server/catalog'
+import StockOverlay from '../components/StockOverlay'
 import { money, useCart } from '../lib/cart'
+import { isSoldOut, useInventory, variantStock } from '../lib/inventory'
 import { ROUTES } from '../lib/routes'
 import BuyBox, { COLORWAYS, PRICE, type Colorway, type Size } from './product/BuyBox'
 import Gallery from './product/Gallery'
@@ -10,6 +12,7 @@ import { CATALOG } from './shop/catalog'
 import NotFound from './NotFound'
 
 const THUMB = '/assets/product/thumb1.jpg'
+const HOODIE_ID = 'c03-kinetic-hoodie'
 const PRODUCT_IMAGES: Record<string, string> = {
   'vox-oversized-puffer-vest': '/assets/img/40fb5e74e2e9.jpg',
   'hydro-tech-windbreaker': '/assets/img/16f1895fd1c2.jpg',
@@ -29,33 +32,50 @@ export default function Product() {
   const { slug } = useParams()
   const id = resolveProductId(slug ?? '')
   if (!id) return <NotFound />
-  return id === 'c03-kinetic-hoodie' ? <Hoodie /> : <CatalogProduct key={id} id={id} />
+  return id === HOODIE_ID ? <Hoodie /> : <CatalogProduct key={id} id={id} />
 }
 
 function CatalogProduct({ id }: { id: string }) {
   const { add, open } = useCart()
+  const inventory = useInventory()
   const item = CATALOG.find((entry) => entry.id === id)
   const image = item?.image ?? PRODUCT_IMAGES[id]
   const product = PRODUCTS[id]
   const variants = productVariants(id)
   const [variant, setVariant] = useState(variants.length === 1 ? variants[0] : '')
+  const [problem, setProblem] = useState<string>()
+  const shownVariants = variant ? [variant] : variants
+  const addToBag = () => {
+    const result = variant ? add({ productId: id, variant, image }) : isSoldOut(inventory, id)
+      ? 'This product is out of stock.' : 'Choose a size to add this item.'
+    setProblem(result)
+    if (!result) open()
+  }
   return (
     <section className="mx-auto max-w-[1120px] px-5 py-12 lg:grid lg:grid-cols-2 lg:gap-12">
-      {image && <img src={image} alt={product.name} className="w-full object-cover" />}
+      {image && (
+        <div className="relative self-start">
+          <img src={image} alt={product.name} className="block w-full object-cover" />
+          <StockOverlay productId={id} variants={shownVariants} />
+        </div>
+      )}
       <div className="flex flex-col items-start gap-5 py-6">
         <Link to={ROUTES.shop} className="underline">Back to shop</Link>
         <h1 className="font-display text-4xl font-bold">{product.name}</h1>
         {item && <p>{item.overlay}</p>}
         <p>{money(product.price / 100)}</p>
         <label htmlFor="product-size">Size</label>
-        <select id="product-size" className="border bg-white p-3" value={variant} onChange={(event) => setVariant(event.target.value)}>
+        <select id="product-size" className="border bg-white p-3" value={variant} onChange={(event) => {
+          setVariant(event.target.value)
+          setProblem(undefined)
+        }}>
           <option value="" disabled>Choose a size</option>
-          {variants.map((size) => <option key={size}>{size}</option>)}
+          {variants.map((size) => (
+            <option key={size} value={size}>{size}{variantStock(inventory, id, size) === 0 ? ' — Out of stock' : ''}</option>
+          ))}
         </select>
-        <button type="button" disabled={!variant} className="bg-[#0a0d0b] px-6 py-3 text-white disabled:opacity-50" onClick={() => {
-          add({ productId: id, variant, image })
-          open()
-        }}>Add to bag</button>
+        <button type="button" className="bg-[#0a0d0b] px-6 py-3 text-white" onClick={addToBag}>Add to bag</button>
+        {problem && <p role="alert" className="text-sm font-medium text-[#93000a]">{problem}</p>}
       </div>
     </section>
   )
@@ -63,20 +83,23 @@ function CatalogProduct({ id }: { id: string }) {
 
 function Hoodie() {
   const { add, open } = useCart()
+  const inventory = useInventory()
   const [color, setColor] = useState<Colorway>(COLORWAYS[0])
   const [size, setSize] = useState<Size | null>(null)
   const [qty, setQty] = useState(1)
   const [wished, setWished] = useState(false)
-  const [sizeError, setSizeError] = useState(false)
+  const [problem, setProblem] = useState<string>()
   const [added, setAdded] = useState(false)
   const [view, setView] = useState(0)
 
+  const selectedVariant = size ? `${color.name} / ${size}` : null
+  const shownVariants = selectedVariant ? [selectedVariant] : APPAREL_SIZES.map((s) => `${color.name} / ${s}`)
+  const stock = selectedVariant ? variantStock(inventory, HOODIE_ID, selectedVariant) : null
   const addToBag = () => {
-    if (!size) {
-      setSizeError(true)
-      return
-    }
-    add({ productId: 'c03-kinetic-hoodie', variant: `${color.name} / ${size}`, image: THUMB }, qty)
+    const result = selectedVariant ? add({ productId: HOODIE_ID, variant: selectedVariant, image: THUMB }, qty) :
+      isSoldOut(inventory, HOODIE_ID, shownVariants) ? 'This color is out of stock.' : 'Choose a size to add this item.'
+    setProblem(result)
+    if (result) return
     setAdded(true)
     window.setTimeout(() => setAdded(false), 1800)
     open()
@@ -113,24 +136,31 @@ function Hoodie() {
       <section className="px-5 md:px-8 pt-0 lg:pt-[40px] pb-[40px]">
         <div className="mx-auto grid max-w-[1440px] grid-cols-1 gap-[24px] lg:grid-cols-12 lg:gap-[40px]">
           <div className="lg:col-span-7">
-            <Gallery active={view} onActive={setView} />
+            <Gallery active={view} onActive={setView} overlay={<StockOverlay productId={HOODIE_ID} variants={shownVariants} />} />
           </div>
           <div className="lg:col-span-5">
             <div className="lg:sticky lg:top-[120px]">
               <BuyBox
                 color={color}
-                onColor={setColor}
+                onColor={(next) => {
+                  setColor(next)
+                  setQty(1)
+                  setProblem(undefined)
+                }}
                 size={size}
                 onSize={(s) => {
                   setSize(s)
-                  setSizeError(false)
+                  setQty(1)
+                  setProblem(undefined)
                 }}
                 qty={qty}
-                onQty={setQty}
+                maxQty={Math.max(1, stock ?? MAX_QTY_PER_LINE)}
+                soldOutSizes={APPAREL_SIZES.filter((s) => variantStock(inventory, HOODIE_ID, `${color.name} / ${s}`) === 0)}
+                onQty={(next) => { setQty(next); setProblem(undefined) }}
                 onAdd={addToBag}
                 wished={wished}
                 onWish={() => setWished((w) => !w)}
-                sizeError={sizeError}
+                problem={problem}
                 added={added}
               />
             </div>
@@ -159,6 +189,7 @@ function Hoodie() {
             {added ? 'ADDED' : 'ADD TO BAG'}
           </button>
         </div>
+        {problem && <p role="alert" className="mt-1 text-sm font-medium text-[#93000a]">{problem}</p>}
       </div>
     </div>
   )

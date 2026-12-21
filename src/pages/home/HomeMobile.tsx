@@ -1,3 +1,4 @@
+import StockOverlay from '../../components/StockOverlay'
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { ROUTES } from '../../lib/routes'
@@ -130,7 +131,7 @@ const arrivals: Arrival[] = [
   {
     id: 'c03-kinetic-hoodie',
     sku: 'SKU: C-03-HOOD',
-    status: 'IN STOCK',
+    status: '',
     statusClass: 'text-[#4f644f]',
     name: 'C-03 KINETIC HOODIE',
     color: 'Asphalt Black',
@@ -154,7 +155,7 @@ const arrivals: Arrival[] = [
   {
     id: 'chaos-thermal-mock',
     sku: 'SKU: CHS-MCK-99',
-    status: 'SCARCE',
+    status: '',
     statusClass: 'text-[#411400] font-bold',
     name: 'CHAOS THERMAL MOCK',
     color: 'Deep Moss',
@@ -166,7 +167,7 @@ const arrivals: Arrival[] = [
   {
     id: 'ballistic-cargo',
     sku: 'SKU: BLS-CRG-20',
-    status: 'RESTOCKED',
+    status: '',
     statusClass: 'text-[#4f644f]',
     name: 'BALLISTIC CARGO',
     color: 'Concrete Grey',
@@ -197,6 +198,7 @@ function NewArrivals() {
               <Link to={ROUTES.product(p.id)} aria-label={p.name}>
                 <img loading="lazy" decoding="async" src={p.img} alt={`${p.name} — ${p.color}`} className="absolute inset-0 size-full object-cover" />
               </Link>
+              <StockOverlay productId={p.id} />
               <span className={`${mono9} ${p.badge.className} absolute left-[6px] top-[6px] px-[6px] py-[2px] flex items-center gap-[4px] whitespace-nowrap`}>
                 {p.badge.dot && <span className="size-[6px] rounded-full bg-[#ffb596]" />}
                 {p.badge.label}
@@ -207,7 +209,7 @@ function NewArrivals() {
                 onClick={() => {
                   navigate(ROUTES.product(p.id))
                 }}
-                className="absolute bottom-[6px] right-[6px] size-[32px] bg-[#fcfaec] text-[#0a0d0b] flex items-center justify-center shadow-[0px_4px_6px_-1px_#0000001a,0px_2px_4px_-2px_#0000001a] active:scale-90 transition"
+                className="absolute z-[2] bottom-[6px] right-[6px] size-[32px] bg-[#fcfaec] text-[#0a0d0b] flex items-center justify-center shadow-[0px_4px_6px_-1px_#0000001a,0px_2px_4px_-2px_#0000001a] active:scale-90 transition"
               >
                 <IconPlus size={18} />
               </button>
@@ -367,7 +369,7 @@ const reviews = [
     rating: 5,
     count: 142,
     quote: '"The waterproof seal survived downpours in Tokyo. Pocket orientation is unmatched."',
-    badge: { label: 'SAME-DAY DISPATCH', className: 'bg-[#0a0d0b] text-white' },
+    badge: { label: 'MODULAR GEAR', className: 'bg-[#0a0d0b] text-white' },
     img: '/assets/img/3bd8e70f8856.jpg',
   },
   {
@@ -377,7 +379,7 @@ const reviews = [
     rating: 4.5,
     count: 89,
     quote: '"Unbelievably snug fit without stretching out after weeks of everyday commute."',
-    badge: { label: 'RESTOCKED', className: 'bg-[#d2e9ce] text-[#4f644f]' },
+    badge: { label: 'ARCHIVE ESSENTIAL', className: 'bg-[#d2e9ce] text-[#4f644f]' },
     img: '/assets/img/d6e50b011053.jpg',
   },
 ]
@@ -402,6 +404,7 @@ function TrendingEssentials() {
           <article key={r.id} className="snap-start shrink-0 w-[288px] md:w-auto md:flex-1 bg-white p-[8px] shadow-[0px_1px_2px_0px_#0000000d]">
             <Link to={ROUTES.product(r.id)} className="relative block aspect-square overflow-hidden bg-[#ebe8db]">
               <img loading="lazy" decoding="async" src={r.img} alt={r.name} className="absolute inset-0 size-full object-cover" />
+              <StockOverlay productId={r.id} />
               <span className={`${mono9} ${r.badge.className} absolute left-[8px] top-[8px] px-[6px] py-[2px] whitespace-nowrap`}>{r.badge.label}</span>
             </Link>
             <div className="mt-[8px] flex items-center justify-between">

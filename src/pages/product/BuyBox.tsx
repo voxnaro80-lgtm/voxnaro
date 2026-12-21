@@ -39,15 +39,17 @@ type Props = {
   size: Size | null
   onSize: (s: Size) => void
   qty: number
+  maxQty: number
+  soldOutSizes: readonly Size[]
   onQty: (n: number) => void
   onAdd: () => void
   wished: boolean
   onWish: () => void
-  sizeError: boolean
+  problem?: string
   added: boolean
 }
 
-export default function BuyBox({ color, onColor, size, onSize, qty, onQty, onAdd, wished, onWish, sizeError, added }: Props) {
+export default function BuyBox({ color, onColor, size, onSize, qty, maxQty, soldOutSizes, onQty, onAdd, wished, onWish, problem, added }: Props) {
   return (
     <div className="flex flex-col gap-[16px] w-full">
       {/* Concept tag & SKU */}
@@ -124,36 +126,25 @@ export default function BuyBox({ color, onColor, size, onSize, qty, onQty, onAdd
         <div className="grid grid-cols-5 gap-[4px] w-full" role="radiogroup" aria-label="Size">
           {SIZES.map((s) => {
             const active = s === size
+            const soldOut = soldOutSizes.includes(s)
             return (
               <button
                 key={s}
                 type="button"
                 role="radio"
                 aria-checked={active}
+                aria-label={soldOut ? `${s} — out of stock` : s}
                 onClick={() => onSize(s)}
                 className={`flex items-center justify-center py-[12px] min-h-[38px] font-mono font-bold text-[11px] text-center tracking-[0.66px] uppercase leading-[14px] transition-colors ${
                   active
                     ? 'bg-[#0a0d0b] text-white shadow-[0px_4px_6px_-1px_#0000001a,0px_2px_4px_-2px_#0000001a]'
                     : 'bg-white text-[#0a0d0b] hover:bg-[#ebe8db]'
-                } ${sizeError ? 'outline outline-1 outline-[#ba1a1a]' : ''}`}
+                } ${soldOut ? 'line-through' : ''}`}
               >
                 {s}
               </button>
             )
           })}
-        </div>
-        {sizeError && (
-          <p role="alert" className={`${tag} text-[#ba1a1a]`}>SELECT A PROPORTION BEFORE DISPATCH</p>
-        )}
-        <div className="bg-[#ffdad6] flex items-center justify-between gap-2 px-[8px] py-[6px] w-full">
-          <div className="flex flex-wrap gap-x-[6px] gap-y-0 items-center">
-            <span className="bg-[#ba1a1a] rounded-full shrink-0 size-[6px]" />
-            <p className={`${tag} text-[#93000a]`}>SIZE REQUIRED</p>
-            <p className="font-mono font-medium text-[#93000a] text-[9px] tracking-[0.72px] uppercase leading-[12px]">
-              Choose a size to add this item.
-            </p>
-          </div>
-          <p className={`${tag} text-[#93000a]`}>DROP 03</p>
         </div>
       </div>
 
@@ -176,8 +167,9 @@ export default function BuyBox({ color, onColor, size, onSize, qty, onQty, onAdd
             <button
               type="button"
               aria-label="Increase quantity"
-              onClick={() => onQty(Math.min(10, qty + 1))}
-              className="flex h-[48px] w-[40px] items-center justify-center"
+              onClick={() => onQty(qty + 1)}
+              disabled={qty >= maxQty}
+              className="flex h-[48px] w-[40px] items-center justify-center disabled:opacity-40"
             >
               <img alt="" src={imgPlus} width={18} height={18} className="block size-[18px]" />
             </button>
@@ -193,6 +185,7 @@ export default function BuyBox({ color, onColor, size, onSize, qty, onQty, onAdd
             </span>
           </button>
         </div>
+        {problem && <p role="alert" className="hidden text-sm font-medium text-[#93000a] lg:block">{problem}</p>}
         <button
           type="button"
           onClick={onWish}

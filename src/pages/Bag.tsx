@@ -6,6 +6,7 @@ import { startCheckout } from '../lib/checkout'
 import { useAuth } from '../lib/auth'
 import { ROUTES } from '../lib/routes'
 import { IconArrowRight, IconLock } from './home/mobile/icons'
+import BagStockNote from '../components/BagStockNote'
 
 // Dispatch Bag & Checkout — Figma 1:2762 (export: Input/dispatch.png)
 const mono9 = 'font-mono text-[9px] leading-[12px] tracking-[0.72px] uppercase'
@@ -59,6 +60,8 @@ export default function Bag() {
     params.get('checkout') === 'cancelled' ? { text: 'YOU LEFT THE PAYMENT PAGE. YOUR BAG IS SAVED.', tone: 'ok' } : null,
   )
   const [paying, setPaying] = useState(false)
+  const [stockProblem, setStockProblem] = useState<{ itemId: string; text: string }>()
+  const [packProblem, setPackProblem] = useState<string>()
   useEffect(() => { sessionStorage.setItem('voxnaro.shipping', route) }, [route])
 
   // Drop ?checkout=cancelled from the address bar once the notice is showing.
@@ -124,6 +127,11 @@ export default function Bag() {
     } catch {
       setNotice({ text: 'Could not send a verification link. Wait a moment and try again.', tone: 'error' })
     }
+  }
+
+  const changeQty = (item: CartItem, delta: number) => {
+    const text = cart.setQty(item.id, item.qty + delta)
+    setStockProblem(text ? { itemId: item.id, text } : undefined)
   }
 
   return (
@@ -234,6 +242,8 @@ export default function Bag() {
                           {!productVariants(i.productId).includes(i.variant) && (
                             <Link className="text-sm underline" to={ROUTES.product(i.productId)}>Choose a valid size, then remove this line</Link>
                           )}
+                          <BagStockNote item={i} />
+                          {stockProblem?.itemId === i.id && <p role="alert" className="text-sm text-[#93000a]">{stockProblem.text}</p>}
                           <span className="flex flex-wrap gap-[4px] pt-[2px]">
                             {d.chips.map((c) => (
                               <span key={c} className={`${mono8} font-bold h-[16px] px-[6px] flex items-center bg-[#ebe8db] text-[#0a0d0b]`}>{c}</span>
@@ -250,9 +260,9 @@ export default function Bag() {
                         </button>
                         <div className="col-start-2 col-span-2 md:col-span-1 md:col-start-auto flex md:justify-center items-center justify-between">
                           <div className="flex items-center h-[32px] bg-[#ebe8db] p-[4px] gap-[4px]">
-                            <button type="button" aria-label="Decrease quantity" onClick={() => cart.setQty(i.id, i.qty - 1)} className="size-[24px] bg-[#f6f4e6] font-mono text-[11px] hover:bg-white">-</button>
+                            <button type="button" aria-label="Decrease quantity" onClick={() => changeQty(i, -1)} className="size-[24px] bg-[#f6f4e6] font-mono text-[11px] hover:bg-white">-</button>
                             <span className="w-[24px] text-center font-mono font-bold text-[11px]" aria-live="polite">{i.qty}</span>
-                            <button type="button" aria-label="Increase quantity" onClick={() => cart.setQty(i.id, i.qty + 1)} className="size-[24px] bg-[#f6f4e6] font-mono text-[11px] hover:bg-white">+</button>
+                            <button type="button" aria-label="Increase quantity" onClick={() => changeQty(i, 1)} className="size-[24px] bg-[#f6f4e6] font-mono text-[11px] hover:bg-white">+</button>
                           </div>
                           <span className="md:hidden font-mono font-bold text-[12px] text-[#0a0d0b]">{money(i.price * i.qty)}</span>
                         </div>
@@ -410,12 +420,13 @@ export default function Bag() {
               <button
                 type="button"
                 onClick={() =>
-                  cart.add({ productId: 'fluvial-waist-pack', variant: 'ONE SIZE', image: '/assets/img/23a75f1821c0.jpg' })
+                  setPackProblem(cart.add({ productId: 'fluvial-waist-pack', variant: 'ONE SIZE', image: '/assets/img/23a75f1821c0.jpg' }))
                 }
                 className={`${mono8} font-bold relative self-start h-[20px] px-[8px] bg-[#0a0d0b] text-[#fcfaec] hover:bg-[#202321]`}
               >
                 {cart.items.some((i) => i.productId === 'fluvial-waist-pack') ? '✓ PACK ADDED' : '+ ADD PACK ($45.00)'}
               </button>
+              {packProblem && <p role="alert" className="relative text-sm text-[#93000a]">{packProblem}</p>}
             </div>
           </aside>
         </div>

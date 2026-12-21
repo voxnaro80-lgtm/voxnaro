@@ -35,7 +35,7 @@ export const CATALOG: ShopItem[] = [
   {
     id: 'chaos-thermal-mockneck', sku: 'C03-MKN-08', name: 'CHAOS THERMAL MOCKNECK', trait: 'WAFFLE KNIT', price: 140,
     note: 'LIMITED ALLOCATION', noteTone: 'alert', overlay: 'DEEP MOSS // 420 GSM THERMAL', image: '/assets/img/33f5b73d8c71.jpg',
-    badges: [{ label: 'LOW STOCK: 4 LEFT', tone: 'alert', dot: true }],
+    badges: [{ label: '420 GSM THERMAL', tone: 'moss' }],
     category: 'TEES', pigment: 'MOSS', status: 'LIMITED',
   },
   {
