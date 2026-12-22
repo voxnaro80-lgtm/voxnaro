@@ -46,8 +46,8 @@ export const STORE_PRODUCTS: StoreProduct[] = [
     colourHex: '#0a0d0b',
     sku: 'VX-CBC-BLK',
     description:
-      'Black hoodie and joggers set with the embroidered gold-crowned crest on the chest and leg, and "Crowned by Chaos" script running down the sleeve and leg.',
-    details: ['Hoodie and joggers set', 'Embroidered crowned crest on chest and leg', '"Crowned by Chaos" script embroidery', MATERIAL],
+      'Black hoodie and joggers set with the embroidered gold-crowned crest on the chest and leg, and "Born From Chaos" script running down the sleeve and leg.',
+    details: ['Hoodie and joggers set', 'Embroidered crowned crest on chest and leg', '"Born From Chaos" script embroidery', MATERIAL],
     images: img('crowned-by-chaos-black', ['Front', 'Studio portrait', 'Side profile']),
   }),
   make('crowned-by-chaos-grey', {
@@ -56,8 +56,8 @@ export const STORE_PRODUCTS: StoreProduct[] = [
     colourHex: '#a7a9a8',
     sku: 'VX-CBC-GRY',
     description:
-      'Grey marl hoodie and joggers set with the embroidered crowned crest on the chest and leg, and pink "Crowned by Chaos" script running down the sleeve and leg.',
-    details: ['Hoodie and joggers set', 'Embroidered crowned crest on chest and leg', '"Crowned by Chaos" script embroidery', MATERIAL],
+      'Grey marl hoodie and joggers set with the embroidered crowned crest on the chest and leg, and pink "Born From Chaos" script running down the sleeve and leg.',
+    details: ['Hoodie and joggers set', 'Embroidered crowned crest on chest and leg', '"Born From Chaos" script embroidery', MATERIAL],
     images: img('crowned-by-chaos-grey', ['Front', 'Seated', 'Side profile']),
   }),
 ]
