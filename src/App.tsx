@@ -1,4 +1,4 @@
-import { lazy, useEffect } from 'react'
+import { Suspense, lazy, useEffect } from 'react'
 import { Route, Routes } from 'react-router-dom'
 import SiteLayout from './components/SiteLayout'
 import ScrollToTop from './components/ScrollToTop'
@@ -17,6 +17,7 @@ const pages = {
   about: () => import('./pages/About'),
   auth: () => import('./pages/Auth'),
   profile: () => import('./pages/Profile'),
+  admin: () => import('./pages/Admin'),
 }
 const Shop = lazy(pages.shop)
 const Product = lazy(pages.product)
@@ -26,6 +27,7 @@ const Legal = lazy(pages.legal)
 const About = lazy(pages.about)
 const Auth = lazy(pages.auth)
 const Profile = lazy(pages.profile)
+const Admin = lazy(pages.admin)
 
 function usePrefetchPages() {
   useEffect(() => {
@@ -43,6 +45,14 @@ export default function App() {
     <>
       <ScrollToTop />
       <Routes>
+        <Route
+          path="/admin"
+          element={
+            <Suspense fallback={<div className="min-h-screen bg-[#141414]" aria-busy="true" />}>
+              <Admin />
+            </Suspense>
+          }
+        />
         <Route element={<SiteLayout />}>
           <Route index element={<Home />} />
           <Route path="shop" element={<Shop />} />

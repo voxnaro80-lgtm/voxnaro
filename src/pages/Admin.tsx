@@ -1,171 +1,282 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
-import { CoordinateBar, Sidebar, TopHeader } from './admin/Chrome'
-import { AUDIT_SEED, SPECIMENS, type AuditEntry, type Specimen } from './admin/data'
-import { InventoryTable } from './admin/InventoryTable'
-import { AuditTrail, DepletionChart, KpiCards, QuickBatch, RegionalHubs } from './admin/Panels'
-import { Ico, mono9, mono10, nowUtc } from './admin/ui'
+import { useEffect, useRef, useState } from 'react'
+import {
+  distributeSizeStock,
+  loadSampleState,
+  saveSampleState,
+  type AdminOrder,
+  type AdminProduct,
+  type AdminSize,
+  type FulfillmentStatus,
+} from './admin/stockroomData'
+import {
+  fetchStockroomSnapshot,
+  syncCreateProduct,
+  syncOrderStatus,
+  syncProductUpdate,
+  syncRemoveProduct,
+  type DataMode,
+} from './admin/api'
+import TodayView from './admin/TodayView'
+import OrdersView from './admin/OrdersView'
+import StockView from './admin/StockView'
+import AddProductView from './admin/AddProductView'
 
-// Figma screen 1:3829 — Admin Inventory & Stock Velocity Console.
+type Tab = 'today' | 'orders' | 'stock' | 'add'
+
+const TABS: readonly { key: Tab; label: string }[] = [
+  { key: 'today', label: 'TODAY' },
+  { key: 'orders', label: 'ORDERS' },
+  { key: 'stock', label: 'STOCK' },
+  { key: 'add', label: '+ ADD' },
+]
+
 export default function Admin() {
-  const [navOpen, setNavOpen] = useState(false)
-  const [rows, setRows] = useState<Specimen[]>(SPECIMENS)
-  const [audit, setAudit] = useState<AuditEntry[]>(AUDIT_SEED)
-  const [auditOpen, setAuditOpen] = useState(false)
-  const [target, setTarget] = useState(SPECIMENS[0].id)
-  const [toast, setToast] = useState<string | null>(null)
-  const [syncAgo, setSyncAgo] = useState(34)
-  const dockRef = useRef<HTMLDivElement>(null)
+  const [tab, setTab] = useState<Tab>('today')
+  const [mode, setMode] = useState<DataMode>('sample')
+  const [products, setProducts] = useState<AdminProduct[]>(() => loadSampleState().products)
+  const [orders, setOrders] = useState<AdminOrder[]>(() => loadSampleState().orders)
+  const [lowStockOnly, setLowStockOnly] = useState(false)
+  const [submitting, setSubmitting] = useState(false)
+  const [toast, setToast] = useState<{ message: string; undo?: () => void } | null>(null)
+  const toastTimer = useRef<number | undefined>(undefined)
 
-  useEffect(() => {
-    document.title = 'VOXNARO — Admin Inventory & Stock Velocity Console'
-    const t = window.setInterval(() => setSyncAgo((s) => (s >= 59 ? 0 : s + 1)), 1000)
-    return () => window.clearInterval(t)
-  }, [])
-  useEffect(() => {
-    if (!toast) return
-    const t = window.setTimeout(() => setToast(null), 3600)
-    return () => window.clearTimeout(t)
-  }, [toast])
-
-  const log = (text: string, who = 'OP: #VX-9082') => setAudit((a) => [{ who, time: nowUtc(), body: [{ text }] }, ...a])
-
-  const critical = useMemo(
-    () =>
-      rows
-        .filter((r) => r.status.tone === 'crit' || r.status.tone === 'critSolid')
-        .sort((a, b) => b.onHand - a.onHand)
-        .map((r) => ({ name: r.id === 'c03-hd-01' ? 'C-01 Kinetic Hoodie (Asphalt)' : r.id === 'c03-crg-20' ? 'Ballistic Cargo (Concrete)' : r.name, left: r.onHand })),
-    [rows],
-  )
-
-  const restock = (id: string) => {
-    setRows((rs) =>
-      rs.map((r) => {
-        if (r.id !== id) return r
-        const onHand = Math.min(r.capacity, r.onHand + 50)
-        const ratio = onHand / r.capacity
-        const status: Specimen['status'] = ratio < 0.15 ? r.status : ratio < 0.3 ? { label: 'MODERATE', tone: 'neutral' } : { label: 'HEALTHY', tone: 'ok' }
-        return { ...r, onHand, status }
-      }),
-    )
-    const r = rows.find((x) => x.id === id)!
-    log(`Restocked ${r.sku} +50 units into Portland vault.`)
-    setToast(`${r.sku} RESTOCKED +50 UNITS.`)
+  const showToast = (message: string, undo?: () => void) => {
+    window.clearTimeout(toastTimer.current)
+    setToast({ message, undo })
+    toastTimer.current = window.setTimeout(() => setToast(null), undo ? 6000 : 3200)
   }
 
-  const exportCsv = () => {
-    const head = ['SKU', 'NAME', 'COLOUR', 'CATEGORY', 'ON_HAND', 'CAPACITY', 'BURN_RATE', 'HELD', 'STATUS']
-    const lines = rows.map((r) => [r.sku, r.name, r.colour, r.category, r.onHand, r.capacity, r.burn.rate, r.held, r.status.label].map((v) => `"${String(v).replace(/"/g, '""')}"`).join(','))
-    const blob = new Blob([[head.join(','), ...lines].join('\n')], { type: 'text/csv' })
-    const a = document.createElement('a')
-    a.href = URL.createObjectURL(blob)
-    a.download = 'voxnara-drop03-manifest.csv'
-    a.click()
-    URL.revokeObjectURL(a.href)
-    log('Exported Drop 01 inventory manifest (CSV).')
+  useEffect(() => {
+    document.title = 'VOXNARO — Stockroom'
+    let cancelled = false
+    fetchStockroomSnapshot().then((res) => {
+      if (cancelled) return
+      if (res.mode === 'live') {
+        setMode('live')
+        setProducts(res.products)
+        setOrders(res.orders)
+      }
+    })
+    return () => {
+      cancelled = true
+      window.clearTimeout(toastTimer.current)
+    }
+  }, [])
+
+  // Persist sample changes so refreshing preview keeps edits intact
+  useEffect(() => {
+    if (mode === 'sample') saveSampleState(products, orders)
+  }, [mode, products, orders])
+
+  const handleAdvanceOrder = (orderId: string, nextStatus: FulfillmentStatus) => {
+    const target = orders.find((o) => o.id === orderId)
+    setOrders((prev) => prev.map((o) => (o.id === orderId ? { ...o, status: nextStatus } : o)))
+    if (mode === 'live') {
+      void syncOrderStatus(orderId, nextStatus).then((ok) => {
+        if (!ok) showToast('Could not sync order status with Firestore.')
+      })
+    }
+    if (target) {
+      const label = nextStatus === 'packed' ? 'PACKED' : nextStatus === 'shipped' ? 'SHIPPED' : 'DELIVERED'
+      showToast(`${target.orderNumber} moved to ${label}.`)
+    }
+  }
+
+  const handleUpdateStock = (
+    id: string,
+    nextStock: number,
+    explicitSizeStock?: Partial<Record<AdminSize, number>>,
+  ) => {
+    const safeStock = Math.max(0, Math.floor(nextStock))
+    setProducts((prev) =>
+      prev.map((p) => {
+        if (p.id !== id) return p
+        const sizeStock = explicitSizeStock ?? distributeSizeStock(safeStock, p.sizes)
+        return { ...p, stock: safeStock, sizeStock }
+      }),
+    )
+    if (mode === 'live') {
+      void syncProductUpdate(id, { stock: safeStock, sizeStock: explicitSizeStock })
+    }
+  }
+
+  const handleUpdatePrice = (id: string, nextPrice: number) => {
+    setProducts((prev) => prev.map((p) => (p.id === id ? { ...p, price: nextPrice } : p)))
+    if (mode === 'live') {
+      void syncProductUpdate(id, { price: nextPrice })
+    }
+  }
+
+  const handleRemoveProduct = (id: string) => {
+    const index = products.findIndex((p) => p.id === id)
+    if (index === -1) return
+    const removed = products[index]
+    setProducts((prev) => prev.filter((p) => p.id !== id))
+    if (mode === 'live') {
+      void syncRemoveProduct(id)
+    }
+    showToast(`Removed ${removed.name}.`, () => {
+      setProducts((prev) => {
+        if (prev.some((p) => p.id === removed.id)) return prev
+        const next = [...prev]
+        next.splice(Math.min(index, next.length), 0, removed)
+        return next
+      })
+    })
+  }
+
+  const handleCreateProduct = async (input: {
+    name: string
+    price: number
+    stock: number
+    category: string
+    sizes: AdminSize[]
+    description: string
+    images: string[]
+  }) => {
+    setSubmitting(true)
+    try {
+      let created: AdminProduct | null = null
+      if (mode === 'live') {
+        created = await syncCreateProduct(input)
+      }
+      if (!created) {
+        const slug =
+          input.name
+            .toLowerCase()
+            .trim()
+            .replace(/[^a-z0-9]+/g, '-')
+            .replace(/^-+|-+$/g, '') || `item-${Date.now()}`
+        created = {
+          id: `${slug}-${Date.now().toString(36).slice(-4)}`,
+          name: input.name,
+          price: input.price,
+          stock: input.stock,
+          bought: 0,
+          category: input.category,
+          sizes: input.sizes,
+          sizeStock: distributeSizeStock(input.stock, input.sizes),
+          description: input.description,
+          images: input.images,
+          createdAt: new Date().toISOString(),
+          isCustom: true,
+        }
+      }
+      setProducts((prev) => [created, ...prev])
+      setLowStockOnly(false)
+      setTab('stock')
+      showToast(`${created.name} added to the Stock Rail.`)
+    } finally {
+      setSubmitting(false)
+    }
   }
 
   return (
-    <div className="min-h-screen bg-[#fcfaec] text-[#0a0d0b]">
-      <Sidebar open={navOpen} onClose={() => setNavOpen(false)} onNav={(l) => { setNavOpen(false); setToast(`${l} — MODULE OFFLINE IN THIS DESIGN PREVIEW.`) }} />
-      <div className="lg:pl-[288px] min-w-0">
-        <TopHeader onMenu={() => setNavOpen(true)} onAction={setToast} />
-        <CoordinateBar />
+    <div className="min-h-screen bg-[#141414] text-[#e6e2d6] font-sans">
+      {/* Crimson Header + Folder Tabs */}
+      <header className="bg-[#b92632] pt-4">
+        <div className="mx-auto max-w-[1160px] px-4 sm:px-6">
+          <div className="flex items-center justify-between gap-4 pb-4">
+            <button
+              type="button"
+              onClick={() => setTab('today')}
+              className="flex items-baseline gap-2.5 text-left"
+            >
+              <span className="font-condensed text-[28px] sm:text-[32px] leading-none tracking-[0.02em] text-white uppercase">
+                VOXNARO
+              </span>
+              <span className="font-mono text-[10px] sm:text-[11px] font-semibold tracking-[0.18em] text-white/90 uppercase">
+                STOCKROOM
+              </span>
+            </button>
 
-        <main className="px-[16px] md:px-[32px] pb-[64px]">
-          {/* 1:3846 executive header */}
-          <div className="pt-[24px] pb-[16px] flex flex-col xl:flex-row xl:items-end xl:justify-between gap-[20px]">
-            <div className="max-w-[460px]">
-              <p className={`${mono10} md:text-[11px] text-[#444845]`}>
-                ARCHIVE DIRECTIVE 01 / SYSTEM MATRIX / <b className="text-[#0a0d0b]">LIVE TELEMETRY</b>
-              </p>
-              <h1 className="mt-[4px] font-display font-bold text-[26px] leading-[32px] md:text-[32px] md:leading-[40px] tracking-[-0.025em] uppercase">
-                INVENTORY MATRIX // STOCK VELOCITY
-              </h1>
-              <p className="mt-[8px] font-sans text-[13px] md:text-[14px] leading-[20px] text-[#444845]">
-                Drop 01: Urban Current Allocations, Regional Warehouse Depletion, and Real-Time Replenishment Triggers.
-              </p>
-            </div>
-            <div className="flex flex-col items-start xl:items-end gap-[8px] xl:w-[437px]">
-              <div className="flex flex-wrap gap-[4px]">
-                <button type="button" onClick={exportCsv} className={`${mono10} md:text-[11px] h-[36px] px-[16px] flex items-center gap-[8px] bg-[#f0eee1] hover:bg-[#ebe8db]`}>
-                  <Ico name="download" size={16} /> EXPORT MANIFEST (CSV)
-                </button>
+            {mode === 'live' && (
+              <span className="rounded-[4px] border border-dashed border-[#d2e9ce] px-3 py-1.5 font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-[#d2e9ce]">
+                LIVE DATA
+              </span>
+            )}
+          </div>
+
+          <nav aria-label="Stockroom sections" className="grid grid-cols-4 gap-1.5">
+            {TABS.map((item) => {
+              const active = tab === item.key
+              return (
                 <button
+                  key={item.key}
                   type="button"
-                  onClick={() => {
-                    log('Triggered restock batch for all SKUs under 15% buffer.', 'SYSTEM AUTOMATION')
-                    setToast(`RESTOCK BATCH QUEUED FOR ${critical.length} CRITICAL SPECIMENS.`)
-                  }}
-                  className={`${mono10} md:text-[11px] h-[36px] px-[16px] flex items-center gap-[8px] bg-[#f0eee1] hover:bg-[#ebe8db]`}
+                  aria-current={active ? 'page' : undefined}
+                  onClick={() => setTab(item.key)}
+                  className={`rounded-t-[10px] py-2.5 sm:py-3 font-condensed text-[17px] sm:text-[21px] leading-none tracking-[0.03em] uppercase transition-colors ${
+                    active
+                      ? 'bg-[#141414] text-[#e6e2d6]'
+                      : 'bg-[#8d1d27] text-white/90 hover:bg-[#9c212c] hover:text-white'
+                  }`}
                 >
-                  <Ico name="bolt" size={16} /> TRIGGER RESTOCK BATCH
+                  {item.label}
                 </button>
-              </div>
-              <button
-                type="button"
-                onClick={() => setToast('SPECIMEN REGISTRATION FORM IS NOT PART OF THIS DESIGN PREVIEW.')}
-                className={`${mono10} md:text-[11px] font-bold h-[38px] px-[24px] flex items-center gap-[8px] bg-[#0a0d0b] text-[#fcfaec] hover:bg-[#202321] xl:self-start`}
-              >
-                <Ico name="plus" size={16} /> + REGISTER NEW SPECIMEN
-              </button>
-            </div>
-          </div>
+              )
+            })}
+          </nav>
+        </div>
+      </header>
 
-          {/* 1:3881 telemetry badges */}
-          <div className={`${mono9} flex flex-wrap gap-[4px] pb-[24px] text-[#0a0d0b]`}>
-            <span className="h-[20px] px-[8px] flex items-center gap-[6px] bg-[#ebe8db]">
-              <span className="size-[6px] rounded-full bg-[#4f644f]" /> <b>LIVE ARCHIVE SYNC:</b> ACTIVE ({syncAgo}S AGO)
-            </span>
-            <span className="h-[22px] px-[8px] flex items-center gap-[6px] bg-[#ebe8db]">
-              <Ico name="hub" size={12} /> <b>GLOBAL NODES:</b> 3 SYNCHRONIZED
-            </span>
-            <span className="h-[22px] px-[8px] flex items-center gap-[6px] bg-[#ebe8db]">
-              <Ico name="sku" size={12} /> <b>TOTAL SKU COUNT:</b> 48 ARCHETYPES
-            </span>
-            <span className="h-[22px] px-[8px] flex items-center gap-[6px] bg-[#411400] text-[#ffb596] font-bold">
-              <Ico name="flame" size={12} /> DEPLETION SURGE: URBAN CURRENT VELOCITY ACTIVE
-            </span>
-          </div>
+      {/* Main Content */}
+      <main className="mx-auto max-w-[1160px] px-4 sm:px-6 pt-8 pb-20">
+        {tab === 'today' && (
+          <TodayView
+            products={products}
+            orders={orders}
+            onOpenOrders={() => setTab('orders')}
+            onOpenLowStock={() => {
+              setLowStockOnly(true)
+              setTab('stock')
+            }}
+          />
+        )}
 
-          <div className="flex flex-col gap-[24px]">
-            <KpiCards critical={critical} />
-            <div className="grid grid-cols-1 lg:grid-cols-[613fr_299fr] gap-[16px]">
-              <DepletionChart />
-              <RegionalHubs onSync={() => log('Rebalanced cross-node allocation — APAC corridor reinforced from Berlin.', 'SYSTEM AUTOMATION')} />
-            </div>
-            <InventoryTable
-              rows={rows}
-              onRestock={restock}
-              onTransfer={(id) => {
-                setTarget(id)
-                dockRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' })
-              }}
-              onBulk={(l, ids) => {
-                log(`${l === 'REALLOCATE HUB' ? 'Queued hub re-allocation' : 'Opened price/tier adjustment'} for ${ids.length} specimen${ids.length > 1 ? 's' : ''}.`)
-                setToast(`${l}: ${ids.length} SPECIMEN${ids.length > 1 ? 'S' : ''} QUEUED.`)
-              }}
-              onMore={(s) => setToast(`${s.sku} — ${s.onHand}/${s.capacity} ON HAND · ${s.held} HELD · ${s.burn.rate}`)}
-            />
-            <div ref={dockRef} className="grid grid-cols-1 lg:grid-cols-[535fr_377fr] gap-[16px]">
-              <QuickBatch
-                target={target}
-                setTarget={setTarget}
-                onShift={(msg) => {
-                  log(msg)
-                  setToast('BATCH DISPATCHED — SEE AUDIT TRAIL.')
-                }}
-              />
-              <AuditTrail entries={audit} expanded={auditOpen} onToggle={() => setAuditOpen((v) => !v)} />
-            </div>
-          </div>
-        </main>
-      </div>
+        {tab === 'orders' && <OrdersView orders={orders} onAdvance={handleAdvanceOrder} />}
 
+        {tab === 'stock' && (
+          <StockView
+            products={products}
+            lowStockOnly={lowStockOnly}
+            onToggleLowStock={() => setLowStockOnly((v) => !v)}
+            onUpdateStock={handleUpdateStock}
+            onUpdatePrice={handleUpdatePrice}
+            onRemoveProduct={handleRemoveProduct}
+          />
+        )}
+
+        {tab === 'add' && <AddProductView submitting={submitting} onCreate={handleCreateProduct} />}
+      </main>
+
+      {/* Toast Notification */}
       {toast && (
-        <div role="status" className={`${mono9} font-bold fixed z-[60] bottom-[16px] left-1/2 -translate-x-1/2 lg:left-[calc(50%+144px)] max-w-[calc(100vw-32px)] px-[16px] py-[10px] bg-[#0a0d0b] text-[#fcfaec] shadow-[3px_3px_0_0_#c47653] flex items-center gap-[12px]`}>
-          {toast}
-          <button type="button" aria-label="Dismiss" onClick={() => setToast(null)} className="text-[14px] leading-none">×</button>
+        <div
+          role="status"
+          className="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 flex items-center gap-3 rounded-[8px] border border-[#3a3a37] bg-[#222220] px-4 py-2.5 text-[13px] font-medium text-[#e6e2d6] shadow-[0_10px_28px_rgba(0,0,0,0.5)] max-w-[calc(100vw-32px)]"
+        >
+          <span>{toast.message}</span>
+          {toast.undo && (
+            <button
+              type="button"
+              onClick={() => {
+                toast.undo?.()
+                setToast(null)
+              }}
+              className="font-bold text-[#dc5863] hover:text-[#ff7883] underline underline-offset-2 shrink-0"
+            >
+              Undo
+            </button>
+          )}
+          <button
+            type="button"
+            aria-label="Dismiss notification"
+            onClick={() => setToast(null)}
+            className="text-[#9f9c92] hover:text-white leading-none text-base pl-1"
+          >
+            ×
+          </button>
         </div>
       )}
     </div>
