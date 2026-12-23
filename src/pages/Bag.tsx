@@ -49,7 +49,7 @@ const svg = (d: ReactNode, size = 16) => (
 export default function Bag() {
   const cart = useCart()
   const navigate = useNavigate()
-  const { user, loading, sendVerification } = useAuth()
+  const { user, loading } = useAuth()
   const [route, setRoute] = useState<ShippingId>(() => {
     const saved = sessionStorage.getItem(DELIVERY_KEY)
     return isShippingId(saved) ? saved : 'standard'
@@ -134,15 +134,6 @@ export default function Bag() {
     } catch (e) {
       setPaying(false)
       setNotice({ text: (e instanceof Error ? e.message : 'Checkout failed.').toUpperCase(), tone: 'error' })
-    }
-  }
-
-  const verifyEmail = async () => {
-    try {
-      await sendVerification()
-      setNotice({ text: 'Check your inbox for a verification link, then return here and continue to payment.', tone: 'ok' })
-    } catch {
-      setNotice({ text: 'Could not send a verification link. Wait a moment and try again.', tone: 'error' })
     }
   }
 
@@ -368,11 +359,6 @@ export default function Bag() {
                 >
                   {paying ? 'OPENING SECURE PAYMENT…' : <>{user ? 'PROCEED TO SECURE PAYMENT' : 'SIGN IN TO CHECK OUT'} <IconArrowRight size={18} /></>}
                 </button>
-                {user && !user.emailVerified && (
-                  <button type="button" className="self-center underline text-sm" onClick={verifyEmail}>
-                    Send email verification link
-                  </button>
-                )}
                 {discounts.length === 0 && <p className="text-sm text-center">Enter any eligible promo code on the Stripe payment page.</p>}
                 <p className={`${mono8} text-center text-[#444845]`}>
                   BY PAYING YOU AGREE TO OUR <Link to={ROUTES.terms} className="underline">TERMS OF SALE</Link>. SEE{' '}

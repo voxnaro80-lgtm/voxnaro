@@ -9,6 +9,7 @@ import { describe, it } from 'node:test'
 import Stripe from 'stripe'
 import { getApps, initializeApp } from 'firebase-admin/app'
 import { getFirestore } from 'firebase-admin/firestore'
+import { getAuth } from 'firebase-admin/auth'
 import { CartError, inventoryId, priceCart, productVariants, resolveProductId } from '../catalog.js'
 import { attachCheckoutSession, listCustomerOrders, orderStore, releaseExpiredHolds, releaseReservation, reserveCheckout } from '../runtime.js'
 import {
@@ -459,4 +460,35 @@ describe('Stripe test mode (live API)', { skip: !liveKey?.startsWith('sk_test_')
     await stripe.checkout.sessions.expire(sessionId)
   })
 
+  const emulated = process.env.VITE_FIREBASE_PROJECT_ID?.startsWith('demo-') &&
+    process.env.FIREBASE_AUTH_EMULATOR_HOST?.startsWith('127.0.0.1:') &&
+    process.env.SITE_ORIGINS?.split(',').includes(shopOrigin)
+  it('lets a customer with an unverified email check out; Stripe collects the email', { skip: !emulated && 'needs emulators and SITE_ORIGINS=' + shopOrigin }, async () => {
+    const app = getApps()[0] ?? initializeApp({ projectId: process.env.VITE_FIREBASE_PROJECT_ID })
+    const auth = getAuth(app)
+    const email = 'unverified-buyer@example.com', password = 'unverified-pass-1'
+    const user = await auth.getUserByEmail(email).catch(() => auth.createUser({ email, password }))
+    await auth.updateUser(user.uid, { password, emailVerified: false })
+    const signIn = await fetch(`http://${process.env.FIREBASE_AUTH_EMULATOR_HOST}/identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=fake`, {
+      method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email, password, returnSecureToken: true }),
+    })
+    const { idToken } = await signIn.json() as { idToken: string }
+    assert.ok(idToken)
+    const db = getFirestore(app)
+    await db.collection('inventory').doc('voxnaro-og-tracksuit--m').set({ available: 3 })
+    const response = await checkoutPost(new Request(shopOrigin + '/api/checkout', {
+      method: 'POST',
+      headers: { ...storefrontHeaders, origin: shopOrigin, authorization: 'Bearer ' + idToken, 'idempotency-key': randomUUID(), 'content-type': 'application/json' },
+      body: JSON.stringify({ items: [{ productId: OG, variant: 'M', qty: 1 }], shipping: 'standard', address }),
+    }))
+    const body = await response.json() as { url?: string; sessionId?: string; error?: string }
+    assert.equal(response.status, 200, body.error)
+    assert.match(body.url!, /^https:\/\/checkout\.stripe\.com\//)
+    const session = await new Stripe(liveKey!).checkout.sessions.retrieve(body.sessionId!)
+    assert.equal(session.customer_email, null)
+    await new Stripe(liveKey!).checkout.sessions.expire(session.id)
+    const held = await db.collection('checkoutReservations').where('uid', '==', user.uid).get()
+    for (const doc of held.docs) await releaseReservation(doc.id)
+    await auth.deleteUser(user.uid)
+  })
 })

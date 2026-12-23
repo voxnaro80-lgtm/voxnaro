@@ -16,7 +16,6 @@ export async function POST(request: Request): Promise<Response> {
   try {
     const customer = await customerFromToken(request)
     if (!customer) return json(401, { error: 'Sign in to continue to checkout.' })
-    if (!customer.email) return json(403, { error: 'Verify your account email before checking out.' })
     const attempt = request.headers.get('idempotency-key')
     if (!attempt || !/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(attempt)) {
       return json(400, { error: 'Please restart checkout from your bag.' })
