@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ROUTES } from '../lib/routes'
-import { STORE_PRODUCTS } from '../lib/products'
+import { useLaunchProducts, type StoreProduct } from '../lib/products'
 
 // Desktop footer — Figma 1:595 (containers 1:597, 1:664, 1:695).
 // Mobile footer — Figma "Global Footer" 1:1293.
@@ -9,14 +9,15 @@ import { STORE_PRODUCTS } from '../lib/products'
 type FooterLink = { label: string; to: string }
 type Column = { title: string; links: FooterLink[] }
 
-const COLUMNS: Column[] = [
-  {
-    title: 'SHOP',
-    links: [
-      { label: 'Shop All', to: ROUTES.shop },
-      ...STORE_PRODUCTS.map((p) => ({ label: p.name.replace('VOXNARO ', ''), to: ROUTES.product(p.id) })),
-    ],
-  },
+const shopColumn = (products: StoreProduct[]): Column => ({
+  title: 'SHOP',
+  links: [
+    { label: 'Shop All', to: ROUTES.shop },
+    ...products.map((p) => ({ label: p.name.replace('VOXNARO ', ''), to: ROUTES.product(p.id) })),
+  ],
+})
+
+const SERVICE_COLUMNS: Column[] = [
   {
     title: 'CUSTOMER SERVICE',
     links: [
@@ -39,6 +40,7 @@ const BARS: [number, string][] = [
 const mono9 = 'font-mono font-medium text-[9px] tracking-[0.66px] uppercase leading-[12px]'
 
 function DesktopFooter() {
+  const COLUMNS = [shopColumn(useLaunchProducts()), ...SERVICE_COLUMNS]
   return (
     <footer className="hidden lg:block bg-[#202321] text-[#dcdacd]">
       <div className="max-w-[1280px] mx-auto px-[32px] pt-[64px] pb-[41px]">
@@ -117,14 +119,14 @@ function DesktopFooter() {
   )
 }
 
-const ACCORDIONS: Column[] = [
-  { title: 'CLIENT EXPEDITIONS & DISPATCH', links: COLUMNS[1].links },
-  { title: 'VOX VAULT & MEMBERSHIP', links: COLUMNS[0].links },
-]
 
 // Mobile "Global Footer" — Figma 1:1293, matched to the exported mobile homepage.
 function MobileFooter() {
   const [openIdx, setOpenIdx] = useState<number | null>(null)
+  const ACCORDIONS: Column[] = [
+    { title: 'CLIENT EXPEDITIONS & DISPATCH', links: SERVICE_COLUMNS[0].links },
+    { title: 'VOX VAULT & MEMBERSHIP', links: shopColumn(useLaunchProducts()).links },
+  ]
   const m9 = 'font-mono text-[9px] leading-[12px] tracking-[0.72px] uppercase'
   return (
     <footer className="lg:hidden bg-[#f0eee1] text-[#0a0d0b] px-[16px] pt-[24px] pb-[24px]">

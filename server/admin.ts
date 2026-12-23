@@ -1,11 +1,25 @@
-// Shared types and Firestore helpers for the VOXNARO Stockroom admin API.
-import { cert, getApps, initializeApp } from 'firebase-admin/app'
-import { getAuth } from 'firebase-admin/auth'
-import { FieldValue, getFirestore, type Firestore } from 'firebase-admin/firestore'
-import { availableUnits, inventoryId } from './catalog.js'
-
-export const ADMIN_SIZES = ['XS', 'S', 'M', 'L', 'XL', 'XXL'] as const
-export type AdminSize = (typeof ADMIN_SIZES)[number]
+// Firestore reads and writes for the VOXNARO Stockroom (/api/admin).
+//
+// The Stockroom edits the same data the shop reads, so a change is live for shoppers on their next
+// stock refresh (within ~45 s: 15 s server cache + 30 s browser refresh):
+//   products/{id}                  name, price (pence), sizes, category, colour, description, images, active
+//   inventory/{id}--{size}         available (units on sale; checkout reserves from it in a transaction)
+//   productImages/{sha1}           uploaded photos, served by /api/image
+//   orders/{sessionId}             written by the Stripe webhook; the Stockroom sets fulfillmentStatus
+import { createHash, randomBytes } from 'node:crypto'
+import { FieldValue, type Firestore } from 'firebase-admin/firestore'
+import { availableUnits, BASE_PRODUCTS, inventoryId } from './catalog.js'
+import { firebaseAuth } from './runtime.js'
+import {
+  isProductImage,
+  loadProducts,
+  MAX_PRICE_PENCE,
+  mergeProducts,
+  PRODUCT_CATEGORIES,
+  PRODUCT_SIZES,
+  PRODUCTS_COLLECTION,
+  type CatalogProduct,
+} from './products.js'
 
 export type FulfillmentStatus = 'new' | 'packed' | 'shipped' | 'delivered'
 export const FULFILLMENT_FLOW: readonly FulfillmentStatus[] = ['new', 'packed', 'shipped', 'delivered']
@@ -13,16 +27,17 @@ export const FULFILLMENT_FLOW: readonly FulfillmentStatus[] = ['new', 'packed', 
 export type AdminProduct = {
   id: string
   name: string
-  price: number // GBP pounds
+  price: number // pounds
   stock: number
   bought: number
   category: string
-  sizes: AdminSize[]
-  sizeStock?: Partial<Record<AdminSize, number>>
+  colour: string
+  sizes: string[]
+  sizeStock: Record<string, number>
   description: string
   images: string[]
   createdAt: string
-  isCustom?: boolean
+  builtIn: boolean
 }
 
 export type AdminOrder = {
@@ -31,238 +46,271 @@ export type AdminOrder = {
   customer: string
   productId: string
   productName: string
-  size: AdminSize | string
-  price: number // GBP pounds
+  size: string
+  items: number
+  price: number // pounds
   status: FulfillmentStatus
   createdAt: string
 }
 
-export class AdminConfigError extends Error {}
 export class AdminAuthError extends Error {}
+export class AdminForbiddenError extends Error {}
 export class AdminInputError extends Error {}
+export class AdminNotFoundError extends Error {}
 
-export function isAdminBackendConfigured(): boolean {
-  const projectId = process.env.VITE_FIREBASE_PROJECT_ID?.trim()
-  if (!projectId) return false
-  if (!process.env.VERCEL && process.env.FIREBASE_AUTH_EMULATOR_HOST && process.env.FIRESTORE_EMULATOR_HOST) {
-    return true
-  }
-  return Boolean(process.env.FIREBASE_SERVICE_ACCOUNT?.trim())
-}
+export const MAX_STOCK_PER_SIZE = 9_999
+export const MAX_IMAGE_BYTES = 700 * 1024
+const ORDERS_SHOWN = 200
 
-function getAdminApp() {
-  const existing = getApps()[0]
-  if (existing) return existing
-  const projectId = process.env.VITE_FIREBASE_PROJECT_ID?.trim()
-  if (!projectId) throw new AdminConfigError('VITE_FIREBASE_PROJECT_ID is not set')
-  if (!process.env.VERCEL && process.env.FIREBASE_AUTH_EMULATOR_HOST && process.env.FIRESTORE_EMULATOR_HOST) {
-    return initializeApp({ projectId })
-  }
-  const raw = process.env.FIREBASE_SERVICE_ACCOUNT?.trim()
-  if (!raw) throw new AdminConfigError('FIREBASE_SERVICE_ACCOUNT is not set')
-  try {
-    const account = JSON.parse(raw)
-    if (account.project_id !== projectId) throw new Error('Firebase project mismatch')
-    return initializeApp({ credential: cert(account), projectId })
-  } catch {
-    throw new AdminConfigError('FIREBASE_SERVICE_ACCOUNT is invalid or belongs to a different Firebase project')
-  }
-}
-
-export function getAdminDb(): Firestore {
-  return getFirestore(getAdminApp())
-}
-
+/**
+ * Admins are accounts with the custom claim admin: true (set by scripts/create-admin.mjs), or a
+ * verified email listed in ADMIN_EMAILS. The token is checked for revocation, so disabling the
+ * account or revoking its sessions locks it out immediately.
+ */
 export async function requireAdminUser(request: Request): Promise<{ uid: string; email?: string }> {
   const token = request.headers.get('authorization')?.match(/^Bearer (.+)$/)?.[1]
-  if (!token) throw new AdminAuthError('Sign in with an admin account to manage live data.')
-  const auth = getAuth(getAdminApp())
+  if (!token) throw new AdminAuthError('Sign in with the admin account.')
   let decoded
   try {
-    decoded = await auth.verifyIdToken(token, true)
+    decoded = await firebaseAuth().verifyIdToken(token, true)
   } catch {
     throw new AdminAuthError('Your session expired. Sign in again.')
   }
-  const allowlist = (process.env.ADMIN_EMAILS ?? '')
-    .split(',')
-    .map((e) => e.trim().toLowerCase())
-    .filter(Boolean)
+  const allowlist = (process.env.ADMIN_EMAILS ?? '').split(',').map((e) => e.trim().toLowerCase()).filter(Boolean)
   const email = decoded.email_verified ? decoded.email?.toLowerCase() : undefined
-  const isClaimAdmin = decoded.admin === true
-  const isAllowlisted = Boolean(email && allowlist.includes(email))
-  if (!isClaimAdmin && !isAllowlisted) {
-    throw new AdminAuthError('This account does not have stockroom admin access.')
+  if (decoded.admin !== true && !(email && allowlist.includes(email))) {
+    throw new AdminForbiddenError('This account does not have Stockroom access.')
   }
   return { uid: decoded.uid, email }
 }
 
-const slugify = (name: string) =>
-  name
-    .toLowerCase()
-    .trim()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '')
-    .slice(0, 64) || `product-${Date.now()}`
+const pounds = (pence: number) => Math.round(pence) / 100
 
+function penceFromPounds(value: unknown): number {
+  const n = typeof value === 'number' ? value : typeof value === 'string' && value.trim() ? Number(value) : NaN
+  const pence = Math.round(n * 100)
+  if (!Number.isFinite(n) || pence < 50 || pence > MAX_PRICE_PENCE) throw new AdminInputError('Enter a price between £0.50 and £10,000.')
+  return pence
+}
+
+function text(value: unknown, max: number, label: string, required = false): string | undefined {
+  if (value === undefined) return undefined
+  if (typeof value !== 'string') throw new AdminInputError(`Invalid ${label}.`)
+  const t = value.trim()
+  if (required && !t) throw new AdminInputError(`Enter a ${label}.`)
+  if (t.length > max) throw new AdminInputError(`The ${label} can be at most ${max} characters.`)
+  return t
+}
+
+function sizesFrom(value: unknown): string[] {
+  const sizes = Array.isArray(value) ? PRODUCT_SIZES.filter((s) => value.includes(s)) : []
+  if (sizes.length === 0) throw new AdminInputError('Select at least one size (XS–XXL).')
+  return sizes
+}
+
+function categoryFrom(value: unknown): string {
+  const c = text(value, 60, 'category') || PRODUCT_CATEGORIES[0]
+  if (!(PRODUCT_CATEGORIES as readonly string[]).includes(c)) throw new AdminInputError('Choose a category from the list.')
+  return c
+}
+
+const stockCount = (value: unknown) => {
+  const n = Number(value ?? 0)
+  if (!Number.isInteger(n) || n < 0 || n > MAX_STOCK_PER_SIZE * PRODUCT_SIZES.length) throw new AdminInputError('Enter a whole number of pieces.')
+  return n
+}
+
+/** Spreads a total over the sizes, earlier sizes taking the remainder. */
+export function distribute(total: number, sizes: readonly string[]): Record<string, number> {
+  const base = Math.floor(total / sizes.length)
+  const extra = total % sizes.length
+  return Object.fromEntries(sizes.map((s, i) => [s, base + (i < extra ? 1 : 0)]))
+}
+
+const slug = (name: string) =>
+  name.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 48) || 'product'
+
+/**
+ * Everything the Stockroom shows, in four reads: the products query, one batched read of their
+ * stock, and the most recent orders. "Bought" counts paid units in those orders.
+ */
 export async function readAdminSnapshot(db: Firestore): Promise<{ products: AdminProduct[]; orders: AdminOrder[] }> {
-  const [productsSnap, ordersSnap, inventorySnap] = await Promise.all([
-    db.collection('adminProducts').orderBy('createdAt', 'desc').get(),
-    db.collection('orders').orderBy('createdAt', 'desc').limit(100).get(),
-    db.collection('inventory').get(),
+  const [catalog, ordersSnap] = await Promise.all([
+    loadProducts(db),
+    db.collection('orders').orderBy('createdAt', 'desc').limit(ORDERS_SHOWN).get(),
   ])
+  const live = catalog.filter((p) => p.active)
+  const refs = live.flatMap((p) => p.sizes.map((s) => db.collection('inventory').doc(inventoryId(p.id, s))))
+  const stockDocs = refs.length ? await db.getAll(...refs, { fieldMask: ['available'] }) : []
+  const stockById = new Map(stockDocs.map((d) => [d.id, availableUnits(d.get('available'))]))
 
-  const stockByProduct = new Map<string, number>()
-  const sizeStockByProduct = new Map<string, Partial<Record<AdminSize, number>>>()
-  for (const doc of inventorySnap.docs) {
-    const qty = availableUnits(doc.get('available'))
-    const [prodId, rawSize] = doc.id.split('--')
-    if (!prodId) continue
-    stockByProduct.set(prodId, (stockByProduct.get(prodId) ?? 0) + qty)
-    const upper = rawSize?.toUpperCase() as AdminSize | undefined
-    if (upper && (ADMIN_SIZES as readonly string[]).includes(upper)) {
-      const current = sizeStockByProduct.get(prodId) ?? {}
-      current[upper] = qty
-      sizeStockByProduct.set(prodId, current)
-    }
-  }
-
-  const boughtByProduct = new Map<string, number>()
+  const bought = new Map<string, number>()
   const orders: AdminOrder[] = []
-  let seq = 1000
   for (const doc of ordersSnap.docs) {
     const d = doc.data()
     if (d.status !== 'paid') continue
-    const items = Array.isArray(d.items) ? d.items : []
+    const items = (Array.isArray(d.items) ? d.items : []) as { productId?: unknown; name?: unknown; variant?: unknown; qty?: unknown }[]
+    let units = 0
     for (const item of items) {
-      const pid = typeof item?.productId === 'string' ? item.productId : ''
-      const qty = typeof item?.qty === 'number' && Number.isFinite(item.qty) ? item.qty : 1
-      if (pid) boughtByProduct.set(pid, (boughtByProduct.get(pid) ?? 0) + qty)
+      const qty = Number.isInteger(item.qty) ? (item.qty as number) : 1
+      units += qty
+      if (typeof item.productId === 'string') bought.set(item.productId, (bought.get(item.productId) ?? 0) + qty)
     }
     const first = items[0] ?? {}
-    const rawFulfillment = d.fulfillmentStatus
-    const status: FulfillmentStatus = FULFILLMENT_FLOW.includes(rawFulfillment) ? rawFulfillment : 'new'
-    const amountTotal = typeof d.amountTotal === 'number' ? Math.round(d.amountTotal / 100) : Math.round((first.amount ?? 0) / 100)
+    const firstName = typeof first.name === 'string' ? first.name : 'Order item'
     orders.push({
       id: doc.id,
-      orderNumber: typeof d.orderNumber === 'string' ? d.orderNumber : `#${doc.id.slice(-4).toUpperCase() || String(++seq)}`,
+      orderNumber: `#${doc.id.slice(-6).toUpperCase()}`,
       customer: d.shipping?.name || d.customer?.name || d.customer?.email || 'Customer',
       productId: typeof first.productId === 'string' ? first.productId : '',
-      productName: typeof first.name === 'string' ? first.name : 'Order item',
-      size: typeof first.variant === 'string' && first.variant ? first.variant : 'M',
-      price: amountTotal,
-      status,
-      createdAt: typeof d.createdAt === 'string' ? d.createdAt : new Date().toISOString(),
+      productName: items.length > 1 ? `${firstName} + ${items.length - 1} more` : firstName,
+      size: typeof first.variant === 'string' ? first.variant : '',
+      items: units,
+      price: typeof d.amountTotal === 'number' ? pounds(d.amountTotal) : 0,
+      status: FULFILLMENT_FLOW.includes(d.fulfillmentStatus) ? d.fulfillmentStatus : 'new',
+      createdAt: typeof d.createdAt === 'string' ? d.createdAt : '',
     })
   }
 
-  const products: AdminProduct[] = productsSnap.docs
-    .filter((doc) => doc.get('removed') !== true)
-    .map((doc) => {
-      const d = doc.data()
-      const sizes = Array.isArray(d.sizes)
-        ? (d.sizes.filter((s: unknown): s is AdminSize => typeof s === 'string' && (ADMIN_SIZES as readonly string[]).includes(s)))
-        : [...ADMIN_SIZES]
-      const computedStock = stockByProduct.get(doc.id)
-      return {
-        id: doc.id,
-        name: String(d.name ?? doc.id),
-        price: typeof d.price === 'number' ? d.price : 0,
-        stock: typeof computedStock === 'number' ? computedStock : typeof d.stock === 'number' ? d.stock : 0,
-        bought: boughtByProduct.get(doc.id) ?? (typeof d.bought === 'number' ? d.bought : 0),
-        category: String(d.category ?? 'Hoodies and sweats'),
-        sizes: sizes.length > 0 ? sizes : [...ADMIN_SIZES],
-        sizeStock: sizeStockByProduct.get(doc.id),
-        description: String(d.description ?? ''),
-        images: Array.isArray(d.images) ? d.images.filter((u: unknown): u is string => typeof u === 'string') : [],
-        createdAt: typeof d.createdAt === 'string' ? d.createdAt : new Date().toISOString(),
-        isCustom: Boolean(d.isCustom),
-      }
-    })
-
+  const products = live.map((p): AdminProduct => {
+    const sizeStock = Object.fromEntries(p.sizes.map((s) => [s, stockById.get(inventoryId(p.id, s)) ?? 0]))
+    return {
+      id: p.id,
+      name: p.name,
+      price: pounds(p.price),
+      stock: Object.values(sizeStock).reduce((a, b) => a + b, 0),
+      bought: bought.get(p.id) ?? 0,
+      category: p.category,
+      colour: p.colour,
+      sizes: p.sizes,
+      sizeStock,
+      description: p.description,
+      images: p.images.length ? p.images : [`/assets/products/${p.id}/1-thumb.jpg`],
+      createdAt: p.createdAt,
+      builtIn: p.builtIn,
+    }
+  })
   return { products, orders }
 }
 
-export function validateNewProduct(raw: unknown): Omit<AdminProduct, 'id' | 'bought' | 'createdAt' | 'isCustom'> & { id: string } {
-  if (!raw || typeof raw !== 'object') throw new AdminInputError('Invalid product payload.')
+/** Adds a product and its starting stock in one atomic batch. */
+export async function createProduct(db: Firestore, raw: unknown): Promise<CatalogProduct> {
+  if (!raw || typeof raw !== 'object') throw new AdminInputError('Invalid product.')
   const d = raw as Record<string, unknown>
-  const name = typeof d.name === 'string' ? d.name.trim() : ''
-  if (!name || name.length > 100) throw new AdminInputError('Enter a product name (max 100 characters).')
-  const price = Number(d.price)
-  if (!Number.isFinite(price) || price <= 0 || price > 100_000) throw new AdminInputError('Enter a valid price in £.')
-  const stock = Math.max(0, Math.floor(Number(d.stock) || 0))
-  const category = typeof d.category === 'string' && d.category.trim() ? d.category.trim().slice(0, 60) : 'Hoodies and sweats'
-  const rawSizes = Array.isArray(d.sizes) ? d.sizes : [...ADMIN_SIZES]
-  const sizes = rawSizes.filter((s): s is AdminSize => typeof s === 'string' && (ADMIN_SIZES as readonly string[]).includes(s))
-  if (sizes.length === 0) throw new AdminInputError('Select at least one size (XS–XXL).')
-  const description = typeof d.description === 'string' ? d.description.trim().slice(0, 1000) : ''
-  const images = Array.isArray(d.images)
-    ? d.images.filter((img): img is string => typeof img === 'string' && img.length > 0 && img.length < 2_500_000).slice(0, 6)
-    : []
-  return {
-    id: `${slugify(name)}-${Date.now().toString(36).slice(-4)}`,
-    name,
-    price: Math.round(price * 100) / 100,
-    stock,
-    category,
-    sizes,
-    description,
-    images,
-  }
-}
+  const name = text(d.name, 100, 'product name', true)!
+  const price = penceFromPounds(d.price)
+  const sizes = sizesFrom(d.sizes)
+  const category = categoryFrom(d.category)
+  const colour = (text(d.colour, 30, 'colour') ?? '').toUpperCase()
+  const description = text(d.description, 1000, 'description') ?? ''
+  const images = Array.isArray(d.images) ? d.images : []
+  if (images.length === 0) throw new AdminInputError('Add at least one photo.')
+  if (images.length > 6 || !images.every(isProductImage)) throw new AdminInputError('Upload the photos again (up to 6).')
+  const total = stockCount(d.stock)
 
-export async function createAdminProduct(db: Firestore, raw: unknown): Promise<AdminProduct> {
-  const input = validateNewProduct(raw)
+  const id = `${slug(name)}-${randomBytes(3).toString('hex')}`
+  if (Object.hasOwn(BASE_PRODUCTS, id)) throw new AdminInputError('Choose a different product name.')
   const createdAt = new Date().toISOString()
-  const product: AdminProduct = { ...input, bought: 0, createdAt, isCustom: true }
+  const product: CatalogProduct = {
+    id, name, price, sizes, category, colour, description, images: images as string[], builtIn: false, active: true, createdAt,
+  }
   const batch = db.batch()
-  batch.set(db.collection('adminProducts').doc(product.id), { ...product, removed: false, updatedAt: FieldValue.serverTimestamp() })
-  const perSize = Math.floor(product.stock / product.sizes.length)
-  let remainder = product.stock % product.sizes.length
-  const sizeStock: Partial<Record<AdminSize, number>> = {}
-  for (const size of product.sizes) {
-    const qty = perSize + (remainder > 0 ? 1 : 0)
-    if (remainder > 0) remainder -= 1
-    sizeStock[size] = qty
-    batch.set(db.collection('inventory').doc(inventoryId(product.id, size)), { available: qty }, { merge: true })
+  const { id: _id, builtIn: _builtIn, ...doc } = product
+  batch.create(db.collection(PRODUCTS_COLLECTION).doc(id), { ...doc, updatedAt: FieldValue.serverTimestamp() })
+  for (const [size, qty] of Object.entries(distribute(total, sizes))) {
+    batch.set(db.collection('inventory').doc(inventoryId(id, size)), { available: qty })
   }
   await batch.commit()
-  return { ...product, sizeStock }
+  return product
 }
 
-export async function updateAdminOrderStatus(db: Firestore, id: string, status: unknown) {
-  if (!id || typeof id !== 'string') throw new AdminInputError('Missing order id.')
+async function findProduct(db: Firestore, id: unknown): Promise<CatalogProduct> {
+  if (typeof id !== 'string' || !/^[a-z0-9-]{1,80}$/.test(id)) throw new AdminInputError('Missing product id.')
+  if (Object.hasOwn(BASE_PRODUCTS, id)) {
+    return (await loadProducts(db)).find((p) => p.id === id)!
+  }
+  const doc = await db.collection(PRODUCTS_COLLECTION).doc(id).get()
+  if (!doc.exists) throw new AdminNotFoundError('That product no longer exists.')
+  // Same merge rules as the shop, so a product reads exactly as shoppers see it.
+  const product = mergeProducts([{ id, data: doc.data() ?? {} }]).find((p) => p.id === id)
+  if (!product) throw new AdminNotFoundError('That product no longer exists.')
+  return product
+}
+
+/** Edits a product's details. Launch products get an override document holding only what changed. */
+export async function updateProduct(db: Firestore, body: Record<string, unknown>): Promise<void> {
+  const { id } = await findProduct(db, body.id)
+  const updates: Record<string, unknown> = {}
+  if (body.name !== undefined) updates.name = text(body.name, 100, 'product name', true)
+  if (body.price !== undefined) updates.price = penceFromPounds(body.price)
+  if (body.description !== undefined) updates.description = text(body.description, 1000, 'description')
+  if (body.category !== undefined) updates.category = categoryFrom(body.category)
+  if (body.colour !== undefined) updates.colour = (text(body.colour, 30, 'colour') ?? '').toUpperCase()
+  if (body.active !== undefined) {
+    if (typeof body.active !== 'boolean') throw new AdminInputError('Invalid product state.')
+    updates.active = body.active
+  }
+  if (Object.keys(updates).length === 0) throw new AdminInputError('Nothing to update.')
+  await db.collection(PRODUCTS_COLLECTION).doc(id).set({ ...updates, updatedAt: FieldValue.serverTimestamp() }, { merge: true })
+}
+
+/**
+ * Changes one size's stock by `delta` and returns the new count. Both ways are atomic alongside
+ * checkouts reserving the same size:
+ *   - adding is a single server-side increment (no read, never conflicts, however fast the taps);
+ *   - taking away runs in a transaction so the count never goes below zero.
+ */
+export async function adjustStock(db: Firestore, body: Record<string, unknown>): Promise<number> {
+  const product = await findProduct(db, body.id)
+  const size = String(body.size ?? '')
+  if (!product.sizes.includes(size)) throw new AdminInputError('That size is not sold for this product.')
+  const delta = typeof body.delta === 'number' ? body.delta : NaN
+  if (!Number.isInteger(delta) || delta === 0 || Math.abs(delta) > MAX_STOCK_PER_SIZE) throw new AdminInputError('Invalid stock change.')
+  const ref = db.collection('inventory').doc(inventoryId(product.id, size))
+  if (delta > 0) {
+    await ref.set({ available: FieldValue.increment(delta) }, { merge: true })
+    return availableUnits((await ref.get()).get('available'))
+  }
+  return db.runTransaction(async (t) => {
+    const current = availableUnits((await t.get(ref)).get('available'))
+    const next = Math.max(0, current + delta)
+    if (next !== current) t.set(ref, { available: next }, { merge: true })
+    return next
+  })
+}
+
+/** Moves a paid order along the packing flow. One write; fails cleanly if the order does not exist. */
+export async function updateOrderStatus(db: Firestore, id: unknown, status: unknown): Promise<void> {
+  if (typeof id !== 'string' || !/^[A-Za-z0-9_]{1,255}$/.test(id)) throw new AdminInputError('Missing order id.')
   if (typeof status !== 'string' || !FULFILLMENT_FLOW.includes(status as FulfillmentStatus)) {
-    throw new AdminInputError('Invalid fulfillment status.')
+    throw new AdminInputError('Invalid fulfilment status.')
   }
-  const ref = db.collection('orders').doc(id)
-  if (!(await ref.get()).exists) throw new AdminInputError('Order not found.')
-  await ref.update({ fulfillmentStatus: status, updatedAt: FieldValue.serverTimestamp() })
+  try {
+    await db.collection('orders').doc(id).update({ fulfillmentStatus: status, updatedAt: FieldValue.serverTimestamp() })
+  } catch (e) {
+    if ((e as { code?: number }).code === 5) throw new AdminNotFoundError('Order not found.')
+    throw e
+  }
 }
 
-export async function updateAdminProduct(db: Firestore, body: Record<string, unknown>) {
-  const id = typeof body.id === 'string' ? body.id : ''
-  if (!id) throw new AdminInputError('Missing product id.')
-  const ref = db.collection('adminProducts').doc(id)
-  const updates: Record<string, unknown> = { updatedAt: FieldValue.serverTimestamp() }
-  if (body.price !== undefined) {
-    const price = Number(body.price)
-    if (!Number.isFinite(price) || price < 0 || price > 100_000) throw new AdminInputError('Invalid price.')
-    updates.price = Math.round(price * 100) / 100
-  }
-  if (body.stock !== undefined) {
-    const stock = Math.max(0, Math.floor(Number(body.stock)))
-    if (!Number.isFinite(stock)) throw new AdminInputError('Invalid stock count.')
-    updates.stock = stock
-  }
-  await ref.set(updates, { merge: true })
+const IMAGE_TYPES: Record<string, (b: Buffer) => boolean> = {
+  'image/webp': (b) => b.subarray(0, 4).toString('latin1') === 'RIFF' && b.subarray(8, 12).toString('latin1') === 'WEBP',
+  'image/jpeg': (b) => b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff,
+  'image/png': (b) => b.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])),
 }
 
-export async function removeAdminProduct(db: Firestore, id: string) {
-  if (!id) throw new AdminInputError('Missing product id.')
-  const batch = db.batch()
-  batch.set(db.collection('adminProducts').doc(id), { removed: true, updatedAt: FieldValue.serverTimestamp() }, { merge: true })
-  for (const size of ADMIN_SIZES) {
-    batch.set(db.collection('inventory').doc(inventoryId(id, size)), { available: 0 }, { merge: true })
-  }
-  await batch.commit()
+/**
+ * Stores an uploaded photo (already resized in the browser) and returns its URL. The id is the
+ * content hash, so the same photo is stored once and its URL can be cached forever.
+ */
+export async function saveImage(db: Firestore, body: Record<string, unknown>): Promise<string> {
+  const type = String(body.contentType ?? '')
+  const check = IMAGE_TYPES[type]
+  if (!check || typeof body.data !== 'string') throw new AdminInputError('Upload a JPG, PNG or WebP photo.')
+  const bytes = Buffer.from(body.data, 'base64')
+  if (bytes.length === 0 || !check(bytes)) throw new AdminInputError('That file is not a valid photo.')
+  if (bytes.length > MAX_IMAGE_BYTES) throw new AdminInputError('That photo is too large. Use one under 700 KB.')
+  const id = createHash('sha1').update(bytes).digest('hex')
+  await db.collection('productImages').doc(id).set({ data: bytes, contentType: type, size: bytes.length, createdAt: new Date().toISOString() })
+  return `/api/image?id=${id}`
 }

@@ -4,7 +4,7 @@ import { APPAREL_SIZES, MAX_QTY_PER_LINE, resolveProductId } from '../../server/
 import StockOverlay from '../components/StockOverlay'
 import { useCart } from '../lib/cart'
 import { isSoldOut, lowStockLabel, productStock, useInventory, variantStock } from '../lib/inventory'
-import { storeProduct, type StoreProduct } from '../lib/products'
+import { useStoreProducts, type StoreProduct } from '../lib/products'
 import { ROUTES } from '../lib/routes'
 import BuyBox, { type Size } from './product/BuyBox'
 import Gallery from './product/Gallery'
@@ -19,8 +19,12 @@ const sep = 'font-mono font-medium text-[#747875] text-[9px] tracking-[0.45px] l
 
 export default function Product() {
   const { slug } = useParams()
+  const products = useStoreProducts()
+  const inventory = useInventory()
   const id = resolveProductId(slug ?? '')
-  const product = id ? storeProduct(id) : undefined
+  const product = id ? products.find((p) => p.id === id) : undefined
+  // A product added in the Stockroom is known once the product list has loaded.
+  if (!product && inventory.status === 'loading') return <div className="min-h-[100vh]" aria-busy="true" />
   if (!product) return <NotFound />
   return <ProductPage key={product.id} product={product} />
 }
@@ -36,7 +40,7 @@ function ProductPage({ product }: { product: StoreProduct }) {
   const [view, setView] = useState(0)
 
   const id = product.id
-  const shownVariants = size ? [size] : [...APPAREL_SIZES]
+  const shownVariants = size ? [size] : product.sizes
   const stock = size ? variantStock(inventory, id, size) : null
   const low = size ? lowStockLabel(stock) : lowStockLabel(productStock(inventory, id))
   const stockNote = low && size ? `${low} IN SIZE ${size}` : low
@@ -92,7 +96,7 @@ function ProductPage({ product }: { product: StoreProduct }) {
                 }}
                 qty={qty}
                 maxQty={Math.max(1, stock ?? MAX_QTY_PER_LINE)}
-                soldOutSizes={APPAREL_SIZES.filter((s) => variantStock(inventory, id, s) === 0)}
+                soldOutSizes={APPAREL_SIZES.filter((s) => !product.sizes.includes(s) || variantStock(inventory, id, s) === 0)}
                 onQty={(next) => { setQty(next); setProblem(undefined) }}
                 onAdd={addToBag}
                 wished={wished}

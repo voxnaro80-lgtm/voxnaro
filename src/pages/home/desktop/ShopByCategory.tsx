@@ -1,11 +1,11 @@
 import { Link } from 'react-router-dom'
 import { ROUTES } from '../../../lib/routes'
-import { MATERIAL, STORE_PRODUCTS } from '../../../lib/products'
+import { MATERIAL, useLaunchProducts } from '../../../lib/products'
 
 const imgArrow = "/assets/4d006f290a1d55be.svg";
 
 // The three launch products, each linking to its own product page.
-const categories = STORE_PRODUCTS.map((p) => ({
+const toCategory = (p: ReturnType<typeof useLaunchProducts>[number]) => ({
   id: p.id,
   title: p.shortName,
   styles: `£${p.price.toFixed(2)}`,
@@ -13,9 +13,10 @@ const categories = STORE_PRODUCTS.map((p) => ({
   kicker: `TRACKSUIT // ${p.colour}`,
   spec: MATERIAL,
   image: p.images[0].src,
-}))
+})
 
 export default function ShopByCategory() {
+  const categories = useLaunchProducts().map(toCategory)
   return (
     <section id="categories" className="bg-[#fcfaec] border-b border-[#dcdacd] pb-[65px] pt-[64px]">
       <div className="mx-auto max-w-[1440px] px-[32px] flex flex-col gap-[16px]">

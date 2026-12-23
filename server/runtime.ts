@@ -4,7 +4,7 @@ import { createHash } from 'node:crypto'
 import { cert, getApps, initializeApp } from 'firebase-admin/app'
 import { getAuth } from 'firebase-admin/auth'
 import { FieldValue, getFirestore } from 'firebase-admin/firestore'
-import { availableUnits, inventoryId, MAX_QTY_PER_LINE, PRODUCTS, productVariants, type PricedCart } from './catalog.js'
+import { availableUnits, inventoryId, MAX_QTY_PER_LINE, productVariants, type Catalog, type PricedCart } from './catalog.js'
 import { CheckoutInputError, type OrderRecord, type OrderStore } from './stripe-checkout.js'
 import type { ShippingAddress } from './address.js'
 
@@ -78,6 +78,10 @@ function admin() {
   }
 }
 
+/** The Firestore database (Admin SDK; bypasses the security rules, which deny all browser access). */
+export const firestore = () => getFirestore(admin())
+export const firebaseAuth = () => getAuth(admin())
+
 export async function customerFromToken(request: Request): Promise<{ uid: string; email?: string } | null> {
   const token = request.headers.get('authorization')?.match(/^Bearer (.+)$/)?.[1]
   if (!token) return null
@@ -93,10 +97,12 @@ export async function customerFromToken(request: Request): Promise<{ uid: string
   }
 }
 
-export async function storefrontInventory(): Promise<Record<string, number>> {
+/** Units on sale for every size of every product in the catalog (one batched read). */
+export async function storefrontInventory(catalog: Catalog): Promise<Record<string, number>> {
   const db = getFirestore(admin())
   const inventory = db.collection('inventory')
-  const refs = Object.keys(PRODUCTS).flatMap((id) => productVariants(id).map((variant) => inventory.doc(inventoryId(id, variant))))
+  const refs = Object.keys(catalog).flatMap((id) => productVariants(id, catalog).map((variant) => inventory.doc(inventoryId(id, variant))))
+  if (refs.length === 0) return {}
   const stock = await db.getAll(...refs, { fieldMask: ['available'] })
   return Object.fromEntries(stock.flatMap((doc) => {
     const qty = Math.min(MAX_QTY_PER_LINE, availableUnits(doc.get('available')))

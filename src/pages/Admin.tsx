@@ -1,25 +1,11 @@
-import { useEffect, useRef, useState } from 'react'
-import {
-  distributeSizeStock,
-  loadSampleState,
-  saveSampleState,
-  type AdminOrder,
-  type AdminProduct,
-  type AdminSize,
-  type FulfillmentStatus,
-} from './admin/stockroomData'
-import {
-  fetchStockroomSnapshot,
-  syncCreateProduct,
-  syncOrderStatus,
-  syncProductUpdate,
-  syncRemoveProduct,
-  type DataMode,
-} from './admin/api'
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
+import { formatAuthError, useAuth } from '../lib/auth'
+import { totalStock, type AdminOrder, type AdminProduct, type AdminSize, type FulfillmentStatus } from './admin/stockroomData'
+import * as api from './admin/api'
 import TodayView from './admin/TodayView'
 import OrdersView from './admin/OrdersView'
 import StockView from './admin/StockView'
-import AddProductView from './admin/AddProductView'
+import AddProductView, { type PreparedProduct } from './admin/AddProductView'
 
 type Tab = 'today' | 'orders' | 'stock' | 'add'
 
@@ -30,171 +16,267 @@ const TABS: readonly { key: Tab; label: string }[] = [
   { key: 'add', label: '+ ADD' },
 ]
 
+// The Stockroom's display font, loaded only here so it never slows the shop down.
+function useAntonFont() {
+  useEffect(() => {
+    if (document.getElementById('anton-font')) return
+    const link = document.createElement('link')
+    link.id = 'anton-font'
+    link.rel = 'stylesheet'
+    link.href = 'https://fonts.googleapis.com/css2?family=Anton&display=swap'
+    document.head.appendChild(link)
+  }, [])
+}
+
 export default function Admin() {
-  const [tab, setTab] = useState<Tab>('today')
-  const [mode, setMode] = useState<DataMode>('sample')
-  const [products, setProducts] = useState<AdminProduct[]>(() => loadSampleState().products)
-  const [orders, setOrders] = useState<AdminOrder[]>(() => loadSampleState().orders)
-  const [lowStockOnly, setLowStockOnly] = useState(false)
-  const [submitting, setSubmitting] = useState(false)
-  const [toast, setToast] = useState<{ message: string; undo?: () => void } | null>(null)
-  const toastTimer = useRef<number | undefined>(undefined)
-
-  const showToast = (message: string, undo?: () => void) => {
-    window.clearTimeout(toastTimer.current)
-    setToast({ message, undo })
-    toastTimer.current = window.setTimeout(() => setToast(null), undo ? 6000 : 3200)
-  }
-
+  useAntonFont()
+  const { user, loading } = useAuth()
   useEffect(() => {
     document.title = 'VOXNARO — Stockroom'
-    let cancelled = false
-    fetchStockroomSnapshot().then((res) => {
-      if (cancelled) return
-      if (res.mode === 'live') {
-        setMode('live')
-        setProducts(res.products)
-        setOrders(res.orders)
-      }
-    })
-    return () => {
-      cancelled = true
-      window.clearTimeout(toastTimer.current)
+  }, [])
+  if (loading) return <div className="min-h-screen bg-[#141414]" aria-busy="true" />
+  if (!user) return <AdminSignIn />
+  return <Stockroom key={user.uid} email={user.email ?? ''} />
+}
+
+function Shell({ children, right }: { children: React.ReactNode; right?: React.ReactNode }) {
+  return (
+    <div className="min-h-screen bg-[#141414] text-[#e6e2d6] font-sans">
+      <header className="bg-[#b92632] pt-4">
+        <div className="mx-auto max-w-[1160px] px-4 sm:px-6 flex items-center justify-between gap-4 pb-4">
+          <span className="flex items-baseline gap-2.5">
+            <span className="font-condensed text-[28px] sm:text-[32px] leading-none tracking-[0.02em] text-white uppercase">VOXNARO</span>
+            <span className="font-mono text-[10px] sm:text-[11px] font-semibold tracking-[0.18em] text-white/90 uppercase">STOCKROOM</span>
+          </span>
+          {right}
+        </div>
+      </header>
+      {children}
+    </div>
+  )
+}
+
+function AdminSignIn() {
+  const { signInWithEmail } = useAuth()
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
+  const [error, setError] = useState<string | null>(null)
+  const [busy, setBusy] = useState(false)
+
+  const submit = async (e: FormEvent) => {
+    e.preventDefault()
+    setBusy(true)
+    setError(null)
+    try {
+      await signInWithEmail(email, password)
+    } catch (err) {
+      setError(formatAuthError(err))
+      setBusy(false)
+    }
+  }
+
+  const field = 'w-full bg-[#1b1b1a] border border-[#3a3a37] rounded-[6px] px-4 py-3 text-[15px] text-[#e6e2d6] placeholder-[#7c7970] focus:outline-none focus:border-[#e6e2d6]'
+  return (
+    <Shell>
+      <main className="mx-auto max-w-[420px] px-4 pt-16 pb-20">
+        <h1 className="font-condensed text-[42px] leading-none uppercase">Sign in</h1>
+        <p className="mt-2 text-[14px] text-[#9f9c92]">Stockroom access is for VOXNARO admins only.</p>
+        <form onSubmit={submit} className="mt-8 flex flex-col gap-4">
+          <label className="flex flex-col gap-1.5 text-[12px] font-medium text-[#b5b2a8]">
+            Email
+            <input type="email" autoComplete="username" required value={email} onChange={(e) => setEmail(e.target.value)} className={field} />
+          </label>
+          <label className="flex flex-col gap-1.5 text-[12px] font-medium text-[#b5b2a8]">
+            Password
+            <input type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} className={field} />
+          </label>
+          {error && <p role="alert" className="text-[13px] text-[#ff8a93]">{error}</p>}
+          <button type="submit" disabled={busy} className="mt-2 bg-[#b92632] hover:bg-[#a01f2a] disabled:opacity-60 text-white font-condensed text-[22px] uppercase tracking-[0.03em] py-3 rounded-[6px]">
+            {busy ? 'Signing in…' : 'Open the Stockroom'}
+          </button>
+        </form>
+      </main>
+    </Shell>
+  )
+}
+
+type Load = { state: 'loading' } | { state: 'ready' } | { state: 'denied' | 'error'; message: string }
+
+const withSize = (p: AdminProduct, size: AdminSize, qty: number): AdminProduct => {
+  const sizeStock = { ...p.sizeStock, [size]: qty }
+  return { ...p, sizeStock, stock: totalStock(sizeStock) }
+}
+
+function Stockroom({ email }: { email: string }) {
+  const { logout } = useAuth()
+  const [tab, setTab] = useState<Tab>('today')
+  const [load, setLoad] = useState<Load>({ state: 'loading' })
+  const [products, setProducts] = useState<AdminProduct[]>([])
+  const [orders, setOrders] = useState<AdminOrder[]>([])
+  const [lowStockOnly, setLowStockOnly] = useState(false)
+  const [submitting, setSubmitting] = useState(false)
+  const [toast, setToast] = useState<{ message: string; undo?: () => void; error?: boolean } | null>(null)
+  const toastTimer = useRef<number | undefined>(undefined)
+
+  const showToast = useCallback((message: string, opts: { undo?: () => void; error?: boolean } = {}) => {
+    window.clearTimeout(toastTimer.current)
+    setToast({ message, ...opts })
+    toastTimer.current = window.setTimeout(() => setToast(null), opts.undo || opts.error ? 6000 : 3200)
+  }, [])
+
+  const reload = useCallback(async () => {
+    try {
+      const snap = await api.fetchSnapshot()
+      setProducts(snap.products)
+      setOrders(snap.orders)
+      setLoad({ state: 'ready' })
+    } catch (e) {
+      const err = e as api.AdminApiError
+      setLoad({ state: err.status === 403 || err.status === 401 ? 'denied' : 'error', message: err.message })
     }
   }, [])
 
-  // Persist sample changes so refreshing preview keeps edits intact
+  // A save failed: say why, then show what the database actually holds.
+  const failed = useCallback((e: unknown) => {
+    showToast((e as Error).message || 'Could not save. Please try again.', { error: true })
+    void reload()
+  }, [reload, showToast])
+
   useEffect(() => {
-    if (mode === 'sample') saveSampleState(products, orders)
-  }, [mode, products, orders])
+    void reload()
+    // New orders arrive while the Stockroom is open: refresh when the tab comes back into view.
+    const onVisible = () => { if (document.visibilityState === 'visible') void reload() }
+    document.addEventListener('visibilitychange', onVisible)
+    return () => {
+      document.removeEventListener('visibilitychange', onVisible)
+      window.clearTimeout(toastTimer.current)
+    }
+  }, [reload])
+
+  // Stock clicks are shown at once and sent together: quick taps on + become one database change.
+  const pending = useRef(new Map<string, { delta: number; timer?: number; chain: Promise<void> }>())
+  const changeStock = (id: string, size: AdminSize, delta: number) => {
+    setProducts((prev) => prev.map((p) => (p.id === id ? withSize(p, size, Math.max(0, (p.sizeStock[size] ?? 0) + delta)) : p)))
+    const key = `${id}|${size}`
+    const entry = pending.current.get(key) ?? { delta: 0, chain: Promise.resolve() }
+    entry.delta += delta
+    window.clearTimeout(entry.timer)
+    entry.timer = window.setTimeout(() => {
+      entry.chain = entry.chain.then(async () => {
+        const sending = entry.delta
+        entry.delta = 0
+        if (sending === 0) return
+        try {
+          const saved = await api.adjustStock(id, size, sending)
+          setProducts((prev) => prev.map((p) => (p.id === id ? withSize(p, size, Math.max(0, saved + entry.delta)) : p)))
+        } catch (e) {
+          entry.delta = 0
+          failed(e)
+        }
+      })
+    }, 450)
+    pending.current.set(key, entry)
+  }
 
   const handleAdvanceOrder = (orderId: string, nextStatus: FulfillmentStatus) => {
     const target = orders.find((o) => o.id === orderId)
+    if (!target) return
     setOrders((prev) => prev.map((o) => (o.id === orderId ? { ...o, status: nextStatus } : o)))
-    if (mode === 'live') {
-      void syncOrderStatus(orderId, nextStatus).then((ok) => {
-        if (!ok) showToast('Could not sync order status with Firestore.')
-      })
-    }
-    if (target) {
-      const label = nextStatus === 'packed' ? 'PACKED' : nextStatus === 'shipped' ? 'SHIPPED' : 'DELIVERED'
-      showToast(`${target.orderNumber} moved to ${label}.`)
-    }
-  }
-
-  const handleUpdateStock = (
-    id: string,
-    nextStock: number,
-    explicitSizeStock?: Partial<Record<AdminSize, number>>,
-  ) => {
-    const safeStock = Math.max(0, Math.floor(nextStock))
-    setProducts((prev) =>
-      prev.map((p) => {
-        if (p.id !== id) return p
-        const sizeStock = explicitSizeStock ?? distributeSizeStock(safeStock, p.sizes)
-        return { ...p, stock: safeStock, sizeStock }
-      }),
+    api.setOrderStatus(orderId, nextStatus).then(
+      () => showToast(`${target.orderNumber} moved to ${nextStatus.toUpperCase()}.`),
+      failed,
     )
-    if (mode === 'live') {
-      void syncProductUpdate(id, { stock: safeStock, sizeStock: explicitSizeStock })
-    }
   }
 
-  const handleUpdatePrice = (id: string, nextPrice: number) => {
-    setProducts((prev) => prev.map((p) => (p.id === id ? { ...p, price: nextPrice } : p)))
-    if (mode === 'live') {
-      void syncProductUpdate(id, { price: nextPrice })
-    }
+  const handleUpdatePrice = (id: string, price: number) => {
+    const product = products.find((p) => p.id === id)
+    if (!product || product.price === price) return
+    setProducts((prev) => prev.map((p) => (p.id === id ? { ...p, price } : p)))
+    api.updateProduct(id, { price }).then(() => showToast(`${product.name} is now £${price.toFixed(2)} in the shop.`), failed)
   }
 
   const handleRemoveProduct = (id: string) => {
-    const index = products.findIndex((p) => p.id === id)
-    if (index === -1) return
-    const removed = products[index]
+    const removed = products.find((p) => p.id === id)
+    if (!removed) return
     setProducts((prev) => prev.filter((p) => p.id !== id))
-    if (mode === 'live') {
-      void syncRemoveProduct(id)
-    }
-    showToast(`Removed ${removed.name}.`, () => {
-      setProducts((prev) => {
-        if (prev.some((p) => p.id === removed.id)) return prev
-        const next = [...prev]
-        next.splice(Math.min(index, next.length), 0, removed)
-        return next
-      })
-    })
+    api.removeProduct(id).then(
+      () => showToast(`${removed.name} is off the shop.`, {
+        undo: () => {
+          api.updateProduct(id, { active: true }).then(() => {
+            showToast(`${removed.name} is back in the shop.`)
+            void reload()
+          }, failed)
+        },
+      }),
+      failed,
+    )
   }
 
-  const handleCreateProduct = async (input: {
-    name: string
-    price: number
-    stock: number
-    category: string
-    sizes: AdminSize[]
-    description: string
-    images: string[]
-  }) => {
+  const handleCreateProduct = async (input: PreparedProduct): Promise<boolean> => {
     setSubmitting(true)
     try {
-      let created: AdminProduct | null = null
-      if (mode === 'live') {
-        created = await syncCreateProduct(input)
-      }
-      if (!created) {
-        const slug =
-          input.name
-            .toLowerCase()
-            .trim()
-            .replace(/[^a-z0-9]+/g, '-')
-            .replace(/^-+|-+$/g, '') || `item-${Date.now()}`
-        created = {
-          id: `${slug}-${Date.now().toString(36).slice(-4)}`,
-          name: input.name,
-          price: input.price,
-          stock: input.stock,
-          bought: 0,
-          category: input.category,
-          sizes: input.sizes,
-          sizeStock: distributeSizeStock(input.stock, input.sizes),
-          description: input.description,
-          images: input.images,
-          createdAt: new Date().toISOString(),
-          isCustom: true,
-        }
-      }
-      setProducts((prev) => [created, ...prev])
+      const images: string[] = []
+      for (const photo of input.photos) images.push(await api.uploadImage(photo))
+      await api.createProduct({ ...input, images })
+      await reload()
       setLowStockOnly(false)
       setTab('stock')
-      showToast(`${created.name} added to the Stock Rail.`)
+      showToast(`${input.name} is live in the shop.`)
+      return true
+    } catch (e) {
+      showToast((e as Error).message || 'Could not add the product.', { error: true })
+      return false
     } finally {
       setSubmitting(false)
     }
   }
 
+  const signOut = (
+    <span className="flex items-center gap-3">
+      <span className="hidden sm:inline font-mono text-[10px] tracking-[0.12em] text-white/80 uppercase">{email}</span>
+      <button type="button" onClick={() => void logout()} className="rounded-[4px] border border-white/60 px-3 py-1.5 font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-white hover:bg-white/10">
+        Sign out
+      </button>
+    </span>
+  )
+
+  if (load.state !== 'ready') {
+    return (
+      <Shell right={signOut}>
+        <main className="mx-auto max-w-[640px] px-4 pt-16 pb-20 text-center" aria-busy={load.state === 'loading'}>
+          {load.state === 'loading' ? (
+            <p className="font-mono text-[12px] uppercase tracking-[0.14em] text-[#9f9c92]">Loading stock and orders…</p>
+          ) : (
+            <>
+              <h1 className="font-condensed text-[36px] uppercase">{load.state === 'denied' ? 'No Stockroom access' : 'Could not load the Stockroom'}</h1>
+              <p className="mt-3 text-[14px] text-[#b5b2a8]">{load.message}</p>
+              {load.state === 'error' && (
+                <button type="button" onClick={() => { setLoad({ state: 'loading' }); void reload() }} className="mt-6 bg-[#e6e2d6] text-[#141414] font-bold px-5 py-2.5 rounded-[6px]">
+                  Try again
+                </button>
+              )}
+            </>
+          )}
+        </main>
+      </Shell>
+    )
+  }
+
   return (
     <div className="min-h-screen bg-[#141414] text-[#e6e2d6] font-sans">
-      {/* Crimson Header + Folder Tabs */}
       <header className="bg-[#b92632] pt-4">
         <div className="mx-auto max-w-[1160px] px-4 sm:px-6">
           <div className="flex items-center justify-between gap-4 pb-4">
-            <button
-              type="button"
-              onClick={() => setTab('today')}
-              className="flex items-baseline gap-2.5 text-left"
-            >
-              <span className="font-condensed text-[28px] sm:text-[32px] leading-none tracking-[0.02em] text-white uppercase">
-                VOXNARO
-              </span>
-              <span className="font-mono text-[10px] sm:text-[11px] font-semibold tracking-[0.18em] text-white/90 uppercase">
-                STOCKROOM
-              </span>
+            <button type="button" onClick={() => setTab('today')} className="flex items-baseline gap-2.5 text-left">
+              <span className="font-condensed text-[28px] sm:text-[32px] leading-none tracking-[0.02em] text-white uppercase">VOXNARO</span>
+              <span className="font-mono text-[10px] sm:text-[11px] font-semibold tracking-[0.18em] text-white/90 uppercase">STOCKROOM</span>
             </button>
-
-            {mode === 'live' && (
+            <span className="flex items-center gap-3">
               <span className="rounded-[4px] border border-dashed border-[#d2e9ce] px-3 py-1.5 font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-[#d2e9ce]">
                 LIVE DATA
               </span>
-            )}
+              {signOut}
+            </span>
           </div>
 
           <nav aria-label="Stockroom sections" className="grid grid-cols-4 gap-1.5">
@@ -207,9 +289,7 @@ export default function Admin() {
                   aria-current={active ? 'page' : undefined}
                   onClick={() => setTab(item.key)}
                   className={`rounded-t-[10px] py-2.5 sm:py-3 font-condensed text-[17px] sm:text-[21px] leading-none tracking-[0.03em] uppercase transition-colors ${
-                    active
-                      ? 'bg-[#141414] text-[#e6e2d6]'
-                      : 'bg-[#8d1d27] text-white/90 hover:bg-[#9c212c] hover:text-white'
+                    active ? 'bg-[#141414] text-[#e6e2d6]' : 'bg-[#8d1d27] text-white/90 hover:bg-[#9c212c] hover:text-white'
                   }`}
                 >
                   {item.label}
@@ -220,7 +300,6 @@ export default function Admin() {
         </div>
       </header>
 
-      {/* Main Content */}
       <main className="mx-auto max-w-[1160px] px-4 sm:px-6 pt-8 pb-20">
         {tab === 'today' && (
           <TodayView
@@ -241,7 +320,7 @@ export default function Admin() {
             products={products}
             lowStockOnly={lowStockOnly}
             onToggleLowStock={() => setLowStockOnly((v) => !v)}
-            onUpdateStock={handleUpdateStock}
+            onChangeStock={changeStock}
             onUpdatePrice={handleUpdatePrice}
             onRemoveProduct={handleRemoveProduct}
           />
@@ -250,11 +329,12 @@ export default function Admin() {
         {tab === 'add' && <AddProductView submitting={submitting} onCreate={handleCreateProduct} />}
       </main>
 
-      {/* Toast Notification */}
       {toast && (
         <div
-          role="status"
-          className="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 flex items-center gap-3 rounded-[8px] border border-[#3a3a37] bg-[#222220] px-4 py-2.5 text-[13px] font-medium text-[#e6e2d6] shadow-[0_10px_28px_rgba(0,0,0,0.5)] max-w-[calc(100vw-32px)]"
+          role={toast.error ? 'alert' : 'status'}
+          className={`fixed bottom-5 left-1/2 -translate-x-1/2 z-50 flex items-center gap-3 rounded-[8px] border px-4 py-2.5 text-[13px] font-medium shadow-[0_10px_28px_rgba(0,0,0,0.5)] max-w-[calc(100vw-32px)] ${
+            toast.error ? 'border-[#b92632] bg-[#3a1418] text-white' : 'border-[#3a3a37] bg-[#222220] text-[#e6e2d6]'
+          }`}
         >
           <span>{toast.message}</span>
           {toast.undo && (
@@ -269,12 +349,7 @@ export default function Admin() {
               Undo
             </button>
           )}
-          <button
-            type="button"
-            aria-label="Dismiss notification"
-            onClick={() => setToast(null)}
-            className="text-[#9f9c92] hover:text-white leading-none text-base pl-1"
-          >
+          <button type="button" aria-label="Dismiss notification" onClick={() => setToast(null)} className="text-[#9f9c92] hover:text-white leading-none text-base pl-1">
             ×
           </button>
         </div>

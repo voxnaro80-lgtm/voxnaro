@@ -3,14 +3,13 @@ import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../lib/auth'
 import { useCart, money } from '../lib/cart'
 import { ROUTES } from '../lib/routes'
-import { STORE_PRODUCTS } from '../lib/products'
+import { useStoreProducts } from '../lib/products'
 
 // Mobile slide-out menu — Figma screen 1:1389: menu-state header 1:1555, backdrop 1:1395,
 // drawer panel 1:1396 (343 wide). Structure follows the Figma layer tree.
 const imgSearch = '/assets/77d0a82a442d23e5.svg'
 const imgBag = '/assets/2a436b56d6800ec7.svg'
 
-const LINKS = STORE_PRODUCTS.map((p) => ({ label: p.shortName, count: `£${p.price.toFixed(0)}`, to: ROUTES.product(p.id) }))
 
 const COLLECTIONS = [{ name: 'COLLECTION 01', tag: 'LIVE', dot: 'bg-[#ffb596]' }]
 
@@ -23,6 +22,7 @@ export default function MobileMenu({ open, onClose }: { open: boolean; onClose: 
   const navigate = useNavigate()
   const { user } = useAuth()
   const { subtotal, count, open: openBag } = useCart()
+  const LINKS = useStoreProducts().map((p) => ({ label: p.shortName, count: `£${p.price.toFixed(0)}`, to: ROUTES.product(p.id) }))
   const [collectionsOpen, setCollectionsOpen] = useState(true)
   const [q, setQ] = useState('')
 

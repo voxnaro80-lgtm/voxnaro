@@ -5,19 +5,20 @@ type Props = {
   products: AdminProduct[]
   lowStockOnly: boolean
   onToggleLowStock: () => void
-  onUpdateStock: (id: string, nextStock: number, sizeStock?: Partial<Record<AdminSize, number>>) => void
+  /** Changes one size's stock by delta (saved to the database). */
+  onChangeStock: (id: string, size: AdminSize, delta: number) => void
   onUpdatePrice: (id: string, nextPrice: number) => void
   onRemoveProduct: (id: string) => void
 }
 
 function StockCard({
   product,
-  onUpdateStock,
+  onChangeStock,
   onUpdatePrice,
   onRemoveProduct,
 }: {
   product: AdminProduct
-  onUpdateStock: Props['onUpdateStock']
+  onChangeStock: Props['onChangeStock']
   onUpdatePrice: Props['onUpdatePrice']
   onRemoveProduct: Props['onRemoveProduct']
 }) {
@@ -33,47 +34,38 @@ function StockCard({
 
   const activeSizes = product.sizes.length > 0 ? product.sizes : [...ADMIN_SIZES]
 
-  const commitPrice = (raw: string) => {
-    setPriceDraft(raw)
-    const num = Number(raw)
-    if (Number.isFinite(num) && num >= 0 && num <= 100_000 && raw.trim() !== '') {
+  // Saved when the field is left or Enter is pressed, not on every keystroke.
+  const commitPrice = () => {
+    const num = Number(priceDraft)
+    if (priceDraft.trim() !== '' && Number.isFinite(num) && num >= 0.5 && num <= 10_000) {
       onUpdatePrice(product.id, Math.round(num * 100) / 100)
+    } else {
+      setPriceDraft(String(product.price))
     }
   }
 
   const sizeQty = (size: AdminSize) => Math.max(0, product.sizeStock?.[size] ?? 0)
 
   const adjustSizeStock = (size: AdminSize, delta: number) => {
-    const currentMap: Partial<Record<AdminSize, number>> = {}
-    for (const s of activeSizes) currentMap[s] = sizeQty(s)
-    currentMap[size] = Math.max(0, (currentMap[size] ?? 0) + delta)
-    const nextTotal = activeSizes.reduce((sum, s) => sum + (currentMap[s] ?? 0), 0)
-    onUpdateStock(product.id, nextTotal, currentMap)
+    if (delta < 0 && sizeQty(size) <= 0) return
+    onChangeStock(product.id, size, delta)
   }
 
+  // The big + adds to the size with the fewest pieces; − takes from the size with the most.
   const adjustTotalBy = (delta: number) => {
-    const currentMap: Partial<Record<AdminSize, number>> = {}
-    for (const s of activeSizes) currentMap[s] = sizeQty(s)
-    if (delta > 0) {
-      let left = delta
-      let i = 0
-      while (left > 0) {
-        const s = activeSizes[i % activeSizes.length]
-        currentMap[s] = (currentMap[s] ?? 0) + 1
-        left -= 1
-        i += 1
-      }
-    } else if (delta < 0) {
-      let left = Math.abs(delta)
-      for (let i = activeSizes.length - 1; i >= 0 && left > 0; i -= 1) {
-        const s = activeSizes[i]
-        const take = Math.min(currentMap[s] ?? 0, left)
-        currentMap[s] = (currentMap[s] ?? 0) - take
-        left -= take
-      }
+    const counts = new Map(activeSizes.map((s) => [s, sizeQty(s)]))
+    const changes = new Map<AdminSize, number>()
+    for (let i = 0; i < Math.abs(delta); i += 1) {
+      const pick = activeSizes.reduce((best, s) => {
+        const c = counts.get(s)!
+        const b = counts.get(best)!
+        return delta > 0 ? (c < b ? s : best) : (c >= b ? s : best)
+      }, activeSizes[0])
+      if (delta < 0 && counts.get(pick)! <= 0) break
+      counts.set(pick, counts.get(pick)! + Math.sign(delta))
+      changes.set(pick, (changes.get(pick) ?? 0) + Math.sign(delta))
     }
-    const nextTotal = activeSizes.reduce((sum, s) => sum + (currentMap[s] ?? 0), 0)
-    onUpdateStock(product.id, nextTotal, currentMap)
+    for (const [size, change] of changes) onChangeStock(product.id, size, change)
   }
 
   return (
@@ -208,10 +200,12 @@ function StockCard({
           <input
             id={`price-${product.id}`}
             type="number"
-            min={0}
-            step="1"
+            min={0.5}
+            step="0.01"
             value={priceDraft}
-            onChange={(e) => commitPrice(e.target.value)}
+            onChange={(e) => setPriceDraft(e.target.value)}
+            onBlur={commitPrice}
+            onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur() }}
             className="w-full bg-white border border-[#141414]/20 rounded-[6px] px-3 py-2 text-[14px] font-medium text-[#141414] focus:outline-none focus:ring-2 focus:ring-[#b92632]"
           />
         </div>
@@ -232,7 +226,7 @@ export default function StockView({
   products,
   lowStockOnly,
   onToggleLowStock,
-  onUpdateStock,
+  onChangeStock,
   onUpdatePrice,
   onRemoveProduct,
 }: Props) {
@@ -288,9 +282,10 @@ export default function StockView({
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 items-start">
           {visible.map((product) => (
             <StockCard
-              key={product.id}
+              // A new saved price (after a save or refresh) resets the card's price field.
+              key={`${product.id}:${product.price}`}
               product={product}
-              onUpdateStock={onUpdateStock}
+              onChangeStock={onChangeStock}
               onUpdatePrice={onUpdatePrice}
               onRemoveProduct={onRemoveProduct}
             />

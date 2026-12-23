@@ -2,7 +2,7 @@ import StockOverlay from '../../components/StockOverlay'
 import { Link, useNavigate } from 'react-router-dom'
 import { ROUTES } from '../../lib/routes'
 import { PILLARS } from '../../lib/pillars'
-import { FEATURED, STORE_PRODUCTS } from '../../lib/products'
+import { useFeatured, useLaunchProducts, type StoreProduct } from '../../lib/products'
 import {
   IconArrowRight,
   IconBag,
@@ -66,15 +66,16 @@ function Hero() {
 }
 
 /* ───────────────────────── 1:907 Collections ───────────────────────── */
-const collections = STORE_PRODUCTS.map((p) => ({
+const toCollection = (p: StoreProduct) => ({
   id: p.id,
   name: p.shortName,
   sub: `${p.colour} // £${p.price.toFixed(2)}`,
   styles: 'TRACKSUIT',
   img: p.images[0].thumb,
-}))
+})
 
 function Collections() {
+  const collections = useLaunchProducts().map(toCollection)
   return (
     <section id="collections" className="bg-[#f6f4e6] pt-[16px] pb-[16px]">
       <div className="flex items-center justify-between px-[16px] h-[24px]">
@@ -314,7 +315,7 @@ function EditorialManifest() {
 
 /* ───────────────────────── 1:1188 Trending essentials ───────────────────────── */
 // Product 1 is the trending piece.
-const reviews = [
+const toReviews = (FEATURED: StoreProduct) => [
   {
     id: FEATURED.id,
     name: FEATURED.name,
@@ -327,6 +328,9 @@ const reviews = [
 
 function TrendingEssentials() {
   const navigate = useNavigate()
+  const featured = useFeatured()
+  if (!featured) return null
+  const reviews = toReviews(featured)
   return (
     <section id="trending" className="bg-[#fcfaec] pt-[24px] pb-[24px]">
       <div className="px-[16px] flex flex-wrap items-end justify-between gap-x-[8px] gap-y-[8px]">

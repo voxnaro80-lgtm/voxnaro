@@ -1,22 +1,52 @@
-// Single source of truth for what VOXNARO sells and what it costs.
+// What VOXNARO sells and what it costs: pricing rules shared by the server and the storefront.
 //
 // This file is used twice:
-//   - by the Cloud Functions, which build the Stripe Checkout Session from it, so the
-//     amount a customer is charged never comes from the browser;
-//   - by the storefront (imported from ../functions/src/catalog), so the bag shows
-//     exactly the total the customer will be charged.
+//   - by the /api functions, which price the Stripe Checkout Session with the catalog they read
+//     from Firestore, so the amount a customer is charged never comes from the browser;
+//   - by the storefront, which prices the bag with the catalog from /api/inventory, so the bag
+//     shows exactly the total the customer will be charged.
 //
 // It must stay dependency-free and use only erasable TypeScript (no enums, no imports).
 // All amounts are in the smallest currency unit (cents).
 
 export const CURRENCY = 'gbp'
 
-export type Product = { name: string; price: number }
+export const APPAREL_SIZES = ['XS', 'S', 'M', 'L', 'XL', 'XXL'] as const
 
-export const PRODUCTS: Record<string, Product> = {
-  'voxnaro-og-tracksuit': { name: 'VOXNARO OG TRACKSUIT', price: 8999 },
-  'crowned-by-chaos-black': { name: 'VOXNARO CROWNED BY CHAOS - BLACK', price: 10999 },
-  'crowned-by-chaos-grey': { name: 'VOXNARO CROWNED BY CHAOS - GREY', price: 10999 },
+export type Product = { name: string; price: number; sizes: readonly string[] }
+/** A product as the shop shows it (from /api/inventory). Prices in pence. */
+export type PublicProduct = {
+  id: string
+  name: string
+  price: number
+  sizes: string[]
+  category: string
+  colour: string
+  description: string
+  images: string[]
+  builtIn: boolean
+  createdAt: string
+}
+
+/** Products that can be bought right now, by id. */
+export type Catalog = Readonly<Record<string, Product>>
+
+/**
+ * The launch range. The admin Stockroom can rename, reprice or hide these and add new products;
+ * those changes live in Firestore "products" and are merged over this list by server/products.ts.
+ */
+export const BASE_PRODUCTS: Catalog = {
+  'voxnaro-og-tracksuit': { name: 'VOXNARO OG TRACKSUIT', price: 8999, sizes: APPAREL_SIZES },
+  'crowned-by-chaos-black': { name: 'VOXNARO CROWNED BY CHAOS - BLACK', price: 10999, sizes: APPAREL_SIZES },
+  'crowned-by-chaos-grey': { name: 'VOXNARO CROWNED BY CHAOS - GREY', price: 10999, sizes: APPAREL_SIZES },
+}
+
+// The browser keeps the catalog it last loaded from /api/inventory here, so every page and the bag
+// price from the same list. Server code always passes the catalog it read from Firestore explicitly.
+let activeCatalog: Catalog = BASE_PRODUCTS
+export const getActiveCatalog = (): Catalog => activeCatalog
+export function setActiveCatalog(catalog: Catalog) {
+  activeCatalog = catalog
 }
 
 // Other ids that may appear in links for the same products.
@@ -25,9 +55,9 @@ const ALIASES: Record<string, string> = {
 }
 
 /** Canonical product id for any id used on the site, or null when it is not for sale. */
-export function resolveProductId(id: string): string | null {
+export function resolveProductId(id: string, catalog: Catalog = activeCatalog): string | null {
   const key = ALIASES[id] ?? id
-  return Object.prototype.hasOwnProperty.call(PRODUCTS, key) ? key : null
+  return Object.hasOwn(catalog, key) ? key : null
 }
 
 export type ShippingId = 'standard' | 'express'
@@ -73,11 +103,9 @@ export type PricedCart = {
 
 export class CartError extends Error {}
 
-export const APPAREL_SIZES = ['XS', 'S', 'M', 'L', 'XL', 'XXL'] as const
-
-/** Sizes a product is sold in. Every launch product is a tracksuit sold in XS–XXL. */
-export function productVariants(id: string): readonly string[] {
-  return Object.hasOwn(PRODUCTS, id) ? APPAREL_SIZES : []
+/** Sizes a product is sold in. */
+export function productVariants(id: string, catalog: Catalog = activeCatalog): readonly string[] {
+  return Object.hasOwn(catalog, id) ? catalog[id].sizes : []
 }
 
 export const inventoryId = (productId: string, variant: string) =>
@@ -91,23 +119,23 @@ export function availableUnits(value: unknown): number {
  * Prices a bag. Throws CartError for anything that cannot be sold as asked
  * (unknown product, bad quantity, empty bag, unknown shipping method).
  */
-export function priceCart(input: readonly CartLineInput[], shippingId: ShippingId): PricedCart {
+export function priceCart(input: readonly CartLineInput[], shippingId: ShippingId, catalog: Catalog = activeCatalog): PricedCart {
   if (!Array.isArray(input) || input.length === 0) throw new CartError('Your bag is empty.')
   if (input.length > MAX_LINES) throw new CartError('Too many different items in one order.')
   if (!isShippingId(shippingId)) throw new CartError('Unknown delivery method.')
 
   const byVariant = new Map<string, PricedLine>()
   for (const raw of input) {
-    const productId = typeof raw?.productId === 'string' ? resolveProductId(raw.productId) : null
+    const productId = typeof raw?.productId === 'string' ? resolveProductId(raw.productId, catalog) : null
     if (!productId) throw new CartError('An item in your bag is no longer available.')
     const variant = raw.variant ?? ''
-    if (!productVariants(productId).includes(variant)) throw new CartError(`Choose a valid size and color for ${PRODUCTS[productId].name}.`)
+    if (!productVariants(productId, catalog).includes(variant)) throw new CartError(`Choose a valid size and color for ${catalog[productId].name}.`)
     const key = inventoryId(productId, variant)
     const qty = raw.qty + (byVariant.get(key)?.qty ?? 0)
     if (!Number.isInteger(raw.qty) || raw.qty < 1 || qty > MAX_QTY_PER_LINE) {
       throw new CartError(`Quantity must be between 1 and ${MAX_QTY_PER_LINE}.`)
     }
-    const product = PRODUCTS[productId]
+    const product = catalog[productId]
     byVariant.set(key, { productId, name: product.name, variant, qty, unitAmount: product.price, amount: product.price * qty })
   }
   const lines = [...byVariant.values()].sort((a, b) => inventoryId(a.productId, a.variant).localeCompare(inventoryId(b.productId, b.variant)))

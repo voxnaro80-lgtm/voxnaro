@@ -1,5 +1,6 @@
 // POST /api/checkout — creates a Stripe Checkout Session for the bag and returns its payment page URL.
-import { allowedOrigins, attachCheckoutSession, CheckoutEndedError, customerFromToken, errorResponse, json, stripe, reserveCheckout, webhookSecret } from '../server/runtime.js'
+import { allowedOrigins, attachCheckoutSession, CheckoutEndedError, customerFromToken, errorResponse, firestore, json, stripe, reserveCheckout, webhookSecret } from '../server/runtime.js'
+import { loadProducts, toCatalog } from '../server/products.js'
 import { checkOrigin, createCheckoutSession, prepareCheckout } from '../server/stripe-checkout.js'
 import { storefrontDenial } from '../server/storefront-request.js'
 
@@ -28,7 +29,8 @@ export async function POST(request: Request): Promise<Response> {
     } catch {
       return json(400, { error: 'Invalid checkout request.' })
     }
-    const prepared = prepareCheckout(body)
+    // Prices come from the products as they are in the database right now, never from the browser.
+    const prepared = prepareCheckout(body, toCatalog(await loadProducts(firestore())))
     const payments = stripe()
     webhookSecret()
     const reservation = await reserveCheckout(customer.uid, attempt, origin, prepared.priced, prepared.address)

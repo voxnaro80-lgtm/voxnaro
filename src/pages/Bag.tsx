@@ -7,7 +7,7 @@ import { deliveryDays, deliveryPrice } from '../lib/delivery'
 import { useInventory } from '../lib/inventory'
 import { useAuth } from '../lib/auth'
 import { ROUTES } from '../lib/routes'
-import { STORE_PRODUCTS } from '../lib/products'
+import { storeProduct, useStoreProducts } from '../lib/products'
 import { IconArrowRight, IconLock } from './home/mobile/icons'
 import BagStockNote from '../components/BagStockNote'
 import AddressForm, { loadSavedAddress, saveAddress } from '../components/AddressForm'
@@ -18,18 +18,14 @@ const mono9 = 'font-mono text-[9px] leading-[12px] tracking-[0.72px] uppercase'
 const mono8 = 'font-mono text-[8px] leading-[12px] tracking-[0.64px] uppercase'
 const imgTrash = '/assets/55574707435c0fa3.svg'
 
-// Per-garment details shown on this screen (keyed by catalog product id).
-const DETAILS: Record<string, { sku: string; tag: string; tagTone: string; image: string }> = Object.fromEntries(
-  STORE_PRODUCTS.map((p) => [p.id, { sku: p.sku, tag: p.colour, tagTone: 'bg-[#0a0d0b]', image: p.images[0].thumb }]),
-)
-
+// Per-garment details shown on this screen, from the current catalog.
 const details = (i: CartItem) => {
-  const known = DETAILS[i.productId]
+  const known = storeProduct(i.productId)
   return {
     sku: known?.sku ?? i.productId.toUpperCase().slice(0, 14),
-    tag: known?.tag ?? 'NEW',
-    tagTone: known?.tagTone ?? 'bg-[#0a0d0b]',
-    image: known?.image ?? i.image,
+    tag: known?.colour || 'NEW',
+    tagTone: 'bg-[#0a0d0b]',
+    image: known?.images[0]?.thumb ?? i.image,
     chips: i.variant
       .replace(/COLOR:\s*/i, '')
       .split(/[•/]/)
@@ -76,7 +72,8 @@ export default function Bag() {
   const [address, setAddress] = useState<ShippingAddress>(() => ({ ...EMPTY_ADDRESS, ...loadSavedAddress() }))
   const [checkAddress, setCheckAddress] = useState(false)
   const shownAddressErrors: AddressErrors = checkAddress ? addressErrors(normaliseAddress(address)) : {}
-  const suggestion = STORE_PRODUCTS.find((p) => !cart.items.some((i) => i.productId === p.id))
+  const products = useStoreProducts()
+  const suggestion = products.find((p) => !cart.items.some((i) => i.productId === p.id))
 
   // Drop ?checkout=cancelled from the address bar once the notice is showing.
   useEffect(() => {

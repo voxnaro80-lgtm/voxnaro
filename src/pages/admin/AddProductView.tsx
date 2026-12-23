@@ -1,40 +1,36 @@
 import { useRef, useState, type DragEvent, type FormEvent } from 'react'
-import { ADMIN_SIZES, CATEGORIES, type AdminSize } from './stockroomData'
+import { preparePhoto } from './api'
+import { ADMIN_SIZES, CATEGORIES, COLOURS, type AdminSize } from './stockroomData'
 
-type NewProductInput = {
+type Photo = Awaited<ReturnType<typeof preparePhoto>>
+
+/** A new product with its photos resized and ready to upload. */
+export type PreparedProduct = {
   name: string
   price: number
   stock: number
   category: string
+  colour: string
   sizes: AdminSize[]
   description: string
-  images: string[]
+  photos: Photo[]
 }
 
 type Props = {
   submitting: boolean
-  onCreate: (input: NewProductInput) => Promise<void>
-}
-
-function fileToDataUrl(file: File): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader()
-    reader.onload = () => {
-      if (typeof reader.result === 'string') resolve(reader.result)
-      else reject(new Error('Failed to read image'))
-    }
-    reader.onerror = () => reject(new Error('Failed to read image'))
-    reader.readAsDataURL(file)
-  })
+  /** Resolves true once the product is saved; the form is cleared only then. */
+  onCreate: (input: PreparedProduct) => Promise<boolean>
 }
 
 export default function AddProductView({ submitting, onCreate }: Props) {
   const inputRef = useRef<HTMLInputElement>(null)
-  const [images, setImages] = useState<string[]>([])
+  const [images, setImages] = useState<Photo[]>([])
   const [name, setName] = useState('')
   const [price, setPrice] = useState('')
   const [stock, setStock] = useState('')
   const [category, setCategory] = useState<string>(CATEGORIES[0])
+  const [colour, setColour] = useState<string>(COLOURS[0])
+  const [preparing, setPreparing] = useState(false)
   const [sizes, setSizes] = useState<AdminSize[]>([...ADMIN_SIZES])
   const [description, setDescription] = useState('')
   const [dragging, setDragging] = useState(false)
@@ -49,10 +45,13 @@ export default function AddProductView({ submitting, onCreate }: Props) {
     }
     setError(null)
     try {
-      const urls = await Promise.all(accepted.map(fileToDataUrl))
-      setImages((prev) => [...prev, ...urls].slice(0, 6))
+      setPreparing(true)
+      const photos = await Promise.all(accepted.map(preparePhoto))
+      setImages((prev) => [...prev, ...photos].slice(0, 6))
     } catch {
-      setError('Could not read one of the selected photos.')
+      setError('Could not read one of the selected photos. Try a JPG or PNG.')
+    } finally {
+      setPreparing(false)
     }
   }
 
@@ -97,21 +96,28 @@ export default function AddProductView({ submitting, onCreate }: Props) {
       setError('Select at least one size (XS–XXL).')
       return
     }
+    if (images.length === 0) {
+      setError('Add at least one photo.')
+      return
+    }
     setError(null)
-    await onCreate({
+    const saved = await onCreate({
       name: trimmedName,
       price: Math.round(parsedPrice * 100) / 100,
       stock: parsedStock,
       category,
+      colour,
       sizes,
       description: description.trim(),
-      images,
+      photos: images,
     })
+    if (!saved) return
     setImages([])
     setName('')
     setPrice('')
     setStock('')
     setCategory(CATEGORIES[0])
+    setColour(COLOURS[0])
     setSizes([...ADMIN_SIZES])
     setDescription('')
     if (inputRef.current) inputRef.current.value = ''
@@ -164,8 +170,8 @@ export default function AddProductView({ submitting, onCreate }: Props) {
 
             {images.length > 0 && (
               <div className="mt-4 grid grid-cols-3 sm:grid-cols-6 gap-2.5">
-                {images.map((src, index) => (
-                  <div key={`${index}-${src.slice(-16)}`} className="relative group aspect-square rounded-[6px] overflow-hidden bg-white border border-[#3a3a37]">
+                {images.map(({ preview: src }, index) => (
+                  <div key={src} className="relative group aspect-square rounded-[6px] overflow-hidden bg-white border border-[#3a3a37]">
                     <img src={src} alt={`Upload ${index + 1}`} className="size-full object-cover object-top" />
                     {index === 0 ? (
                       <span className="absolute bottom-1 left-1 rounded-[3px] bg-[#141414]/85 px-1.5 py-0.5 text-[9px] font-mono font-bold uppercase text-white">
@@ -262,6 +268,24 @@ export default function AddProductView({ submitting, onCreate }: Props) {
                 ))}
               </select>
             </div>
+
+            <div>
+              <label htmlFor="np-colour" className="block text-[12px] font-medium text-[#b5b2a8] mb-1.5">
+                Colour
+              </label>
+              <select
+                id="np-colour"
+                value={colour}
+                onChange={(e) => setColour(e.target.value)}
+                className="w-full bg-[#171716] border border-[#3d3d39] rounded-[6px] px-3.5 py-2.5 text-[14px] text-[#e6e2d6] focus:outline-none focus:border-[#e6e2d6]"
+              >
+                {COLOURS.map((c) => (
+                  <option key={c} value={c}>
+                    {c}
+                  </option>
+                ))}
+              </select>
+            </div>
           </section>
 
           {/* Step 3: Sizes and Details */}
@@ -328,7 +352,7 @@ export default function AddProductView({ submitting, onCreate }: Props) {
 
             <div className="aspect-[4/4.35] bg-[#cfcabe] overflow-hidden flex items-center justify-center">
               {images[0] ? (
-                <img src={images[0]} alt={previewName} className="size-full object-cover object-top" />
+                <img src={images[0].preview} alt={previewName} className="size-full object-cover object-top" />
               ) : (
                 <span className="text-[13px] font-medium text-[#524f47]">Your photo</span>
               )}
@@ -349,7 +373,7 @@ export default function AddProductView({ submitting, onCreate }: Props) {
 
           <button
             type="submit"
-            disabled={submitting}
+            disabled={submitting || preparing}
             className="mt-6 w-full bg-[#b92632] hover:bg-[#9f1f2a] disabled:opacity-60 text-white font-condensed text-[24px] leading-none uppercase tracking-[0.03em] py-4 rounded-[8px] shadow-[0_6px_16px_rgba(185,38,50,0.35)] transition-colors"
           >
             {submitting ? 'SAVING…' : 'PUT IT ON THE RAIL'}

@@ -1,9 +1,11 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
-import { MAX_LINES, MAX_QTY_PER_LINE, PRODUCTS, productVariants, resolveProductId } from '../../server/catalog'
+import { MAX_LINES, MAX_QTY_PER_LINE, getActiveCatalog, productVariants, resolveProductId } from '../../server/catalog'
+import { isCatalogFresh, useCatalogVersion } from './catalog-store'
 import { useInventory, variantStock } from './inventory'
 
-// Prices always come from the shared catalog (server/catalog.ts), the same list
-// the payment server charges from, so the bag can never show a different amount.
+// The bag stores only what the shopper chose (product, size, quantity). Names and prices are looked
+// up in the current catalog, the same list the payment server charges from, so after a price change
+// in the Stockroom the bag shows the new amount instead of the one from when the item was added.
 
 export type CartItem = {
   id: string // line id: product + variant
@@ -35,15 +37,17 @@ const MAX_QTY = MAX_QTY_PER_LINE
 
 const Ctx = createContext<CartCtx | null>(null)
 
+type SavedLine = { productId: string; variant: string; image: string; qty: number }
+
 function makeLine(productId: string, variant: string, image: string, qty: number): CartItem | null {
   const id = resolveProductId(productId)
   if (!id) return null
-  const p = PRODUCTS[id]
+  const p = getActiveCatalog()[id]
   const v = variant.trim()
   return { id: `${id}|${v}`, productId: id, name: p.name, variant: v, price: p.price / 100, qty, image }
 }
 
-function load(): CartItem[] {
+function load(): SavedLine[] {
   try {
     const raw = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '[]') as unknown
     if (!Array.isArray(raw)) return []
@@ -51,9 +55,9 @@ function load(): CartItem[] {
       .map((r) => {
         const o = (r ?? {}) as Record<string, unknown>
         const qty = Math.min(MAX_QTY, Math.max(1, Math.floor(Number(o.qty) || 1)))
-        return makeLine(String(o.productId ?? ''), String(o.variant ?? ''), String(o.image ?? ''), qty)
+        return { productId: String(o.productId ?? ''), variant: String(o.variant ?? '').trim(), image: String(o.image ?? ''), qty }
       })
-      .filter((i): i is CartItem => i !== null)
+      .filter((i) => i.productId !== '')
   } catch {
     return []
   }
@@ -61,25 +65,42 @@ function load(): CartItem[] {
 
 export function CartProvider({ children }: { children: ReactNode }) {
   const inventory = useInventory()
-  const [items, setItems] = useState<CartItem[]>(load)
+  const [saved, setSaved] = useState<SavedLine[]>(load)
   const [isOpen, setIsOpen] = useState(false)
+  const catalogVersion = useCatalogVersion()
+  // Lines for products not (yet) in the catalog are kept until the server's list arrives, so a
+  // product added in the Stockroom is not dropped while the page is still loading.
+  const items = useMemo(
+    () => saved.flatMap((l) => makeLine(l.productId, l.variant, l.image, l.qty) ?? []),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [saved, catalogVersion],
+  )
+  useEffect(() => {
+    if (isCatalogFresh()) setSaved((prev) => (prev.every((l) => resolveProductId(l.productId)) ? prev : prev.filter((l) => resolveProductId(l.productId))))
+  }, [catalogVersion])
+  const setItems = (update: (prev: CartItem[]) => CartItem[]) =>
+    setSaved((prev) => {
+      const current = prev.flatMap((l) => makeLine(l.productId, l.variant, l.image, l.qty) ?? [])
+      const pending = prev.filter((l) => !resolveProductId(l.productId))
+      return [...update(current).map(({ productId, variant, image, qty }) => ({ productId, variant, image, qty })), ...pending]
+    })
 
   // Keep the bag across reloads and the round trip to the payment page.
   useEffect(() => {
     try {
       localStorage.setItem(
         STORAGE_KEY,
-        JSON.stringify(items.map(({ productId, variant, image, qty }) => ({ productId, variant, image, qty }))),
+        JSON.stringify(saved),
       )
     } catch {
       /* storage unavailable (private mode): the bag still works for this visit */
     }
-  }, [items])
+  }, [saved])
 
   // Sync the bag between open tabs.
   useEffect(() => {
     const onStorage = (e: StorageEvent) => {
-      if (e.key === STORAGE_KEY) setItems(load())
+      if (e.key === STORAGE_KEY) setSaved(load())
     }
     window.addEventListener('storage', onStorage)
     return () => window.removeEventListener('storage', onStorage)
@@ -133,8 +154,9 @@ export function CartProvider({ children }: { children: ReactNode }) {
         )
       },
       remove: (id) => setItems((prev) => prev.filter((p) => p.id !== id)),
-      clear: () => setItems([]),
+      clear: () => setSaved([]),
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [items, isOpen, inventory])
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>

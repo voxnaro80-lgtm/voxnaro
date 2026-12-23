@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom'
 import { ROUTES } from '../../../lib/routes'
-import { FEATURED } from '../../../lib/products'
+import { useFeatured } from '../../../lib/products'
 
 const imgHero = "/assets/hero/graffiti.jpg";
 const imgPlus = "/assets/995237a83f575df0.svg";
@@ -15,6 +15,7 @@ const specs = [
 ]
 
 export default function Hero() {
+  const FEATURED = useFeatured()
   return (
     <section id="hero" className="bg-[#f6f4e6] border-b border-[#dcdacd] pb-[25px] pt-[24px] px-[32px]">
       <div className="mx-auto max-w-[1440px] grid grid-cols-12 gap-[24px]">
@@ -80,7 +81,7 @@ export default function Hero() {
             className="absolute inset-0 size-full object-cover object-[center_62%]"
             src={imgHero}
           />
-          <Link
+          {FEATURED && <Link
             to={ROUTES.product(FEATURED.id)}
             className="absolute left-[8%] top-[64%] backdrop-blur-[12px] bg-[#fcfaecf2] flex gap-[4px] items-center px-[8px] py-[6px] shadow-[0px_10px_15px_-3px_#0000001a,0px_4px_6px_-4px_#0000001a] hover:bg-white transition-colors"
           >
@@ -89,7 +90,7 @@ export default function Hero() {
               {FEATURED.name} • £{FEATURED.price.toFixed(2)}
             </span>
             <img loading="lazy" decoding="async" alt="" className="block h-[14px] w-[14.02px]" src={imgPlus} />
-          </Link>
+          </Link>}
         </div>
       </div>
     </section>

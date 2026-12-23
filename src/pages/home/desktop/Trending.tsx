@@ -2,25 +2,27 @@ import StockOverlay from '../../../components/StockOverlay'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ROUTES } from '../../../lib/routes'
-import { FEATURED } from '../../../lib/products'
+import { useFeatured, type StoreProduct } from '../../../lib/products'
 
 // Figma 1:330 — Section E: Trending piece. One featured piece for now (no sort or filters).
 const imgHeart = '/assets/62ba24381c5f2fd4.svg'
 
 // Product 1 is the trending piece.
-const PIECE = {
+const piece = (FEATURED: StoreProduct) => ({
   ...FEATURED,
   category: `COLLECTION 01 // TRACKSUIT // ${FEATURED.colour}`,
   sub: FEATURED.description,
   image: FEATURED.images[0].src,
   specs: ['350 GSM', '80% COTTON, 20% POLYESTER', 'LIMITED RUN 50 UNITS'],
-}
+})
 
 const mono9 = 'font-mono text-[9px] leading-[12px] tracking-[0.72px] uppercase'
 
 export default function Trending() {
   const [liked, setLiked] = useState(false)
-  const p = PIECE
+  const featured = useFeatured()
+  if (!featured) return null
+  const p = piece(featured)
 
   return (
     <section id="trending-pieces" className="bg-[#fcfaec] pt-[64px] pb-[65px]">

@@ -1,15 +1,27 @@
-import { json, releaseExpiredHolds, storefrontInventory } from '../server/runtime.js'
+// GET /api/inventory — what the shop shows: the products on sale and the units left in each size.
+// One response per page load; each server instance reuses it for 15 seconds, so a busy shop costs
+// a handful of Firestore reads per instance per 15 s however many shoppers there are.
+import { firestore, json, releaseExpiredHolds, storefrontInventory } from '../server/runtime.js'
+import { loadProducts, toCatalog, toPublic, type PublicProduct } from '../server/products.js'
 import { storefrontDenial } from '../server/storefront-request.js'
 
-let cached: { stock: Record<string, number>; expiresAt: number } | undefined
-let pending: Promise<Record<string, number>> | undefined
+type Storefront = { products: PublicProduct[]; stock: Record<string, number> }
 
-async function readStock() {
-  if (cached && cached.expiresAt > Date.now()) return cached.stock
-  pending ??= sweepHolds().then(storefrontInventory).then((stock) => {
-    cached = { stock, expiresAt: Date.now() + 15_000 }
-    return stock
-  }).finally(() => { pending = undefined })
+// STOREFRONT_CACHE_MS lets the tests read straight through; production uses 15 s.
+const TTL_MS = Number(process.env.STOREFRONT_CACHE_MS ?? 15_000)
+let cached: { data: Storefront; expiresAt: number } | undefined
+let pending: Promise<Storefront> | undefined
+
+async function readStorefront(): Promise<Storefront> {
+  if (cached && cached.expiresAt > Date.now()) return cached.data
+  pending ??= (async () => {
+    await sweepHolds()
+    const products = await loadProducts(firestore())
+    const stock = await storefrontInventory(toCatalog(products))
+    const data = { products: toPublic(products), stock }
+    cached = { data, expiresAt: Date.now() + TTL_MS }
+    return data
+  })().finally(() => { pending = undefined })
   return pending
 }
 
@@ -28,7 +40,7 @@ export async function GET(request: Request): Promise<Response> {
   if (denial) return denial
   try {
     // Cache data inside the function so every HTTP request still passes the guard.
-    return json(200, { stock: await readStock() })
+    return json(200, await readStorefront())
   } catch (error) {
     console.error('Inventory lookup failed', error instanceof Error ? error.name : 'Unknown error')
     return json(503, { error: 'Stock is temporarily unavailable.' })

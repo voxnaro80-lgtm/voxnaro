@@ -1,5 +1,5 @@
 import type Stripe from 'stripe'
-import { CURRENCY, CartError, MAX_LINES, SHIPPING, isShippingId, priceCart, type CartLineInput, type PricedCart, type ShippingId } from './catalog.js'
+import { CURRENCY, CartError, MAX_LINES, SHIPPING, isShippingId, priceCart, type CartLineInput, type Catalog, type PricedCart, type ShippingId } from './catalog.js'
 import { addressErrors, normaliseAddress, type ShippingAddress } from './address.js'
 
 export { SHIP_TO_COUNTRIES } from './address.js'
@@ -134,12 +134,12 @@ export function buildSessionParams(
   }
 }
 
-/** Creates the Checkout Session and returns its hosted payment page URL. */
-export function prepareCheckout(rawInput: unknown) {
+/** Validates the request and prices the bag from the catalog (read from Firestore by /api/checkout). */
+export function prepareCheckout(rawInput: unknown, catalog?: Catalog) {
   const input = parseCheckoutInput(rawInput)
   let priced: PricedCart
   try {
-    priced = priceCart(input.items, input.shipping)
+    priced = priceCart(input.items, input.shipping, catalog)
   } catch (e) {
     if (e instanceof CartError) throw new CheckoutInputError(e.message)
     throw e

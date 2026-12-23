@@ -4,8 +4,8 @@ import { productVariants, resolveProductId } from '../../server/catalog'
 import StockOverlay from '../components/StockOverlay'
 import { ROUTES } from '../lib/routes'
 import {
-  CATALOG,
   CATEGORIES,
+  useShopCatalog,
   PIGMENTS,
   SIZES,
   type Category,
@@ -51,6 +51,7 @@ export default function Shop() {
   const [page, setPage] = useState(1)
   const [liked, setLiked] = useState<Record<string, boolean>>({})
   const [filtersOpen, setFiltersOpen] = useState(false)
+  const CATALOG = useShopCatalog()
 
   const edit = (patch: Partial<Criteria>) => {
     setDraft((d) => ({ ...d, ...patch }))
@@ -58,7 +59,7 @@ export default function Shop() {
 
   const items = useMemo(() => {
     return CATALOG.filter((i) => matches(i, category, applied) && searchable(i).includes(query))
-  }, [category, applied, query])
+  }, [CATALOG, category, applied, query])
 
   const pageCount = Math.max(1, Math.ceil(items.length / PAGE_SIZE))
   const currentPage = Math.min(page, pageCount)
@@ -327,6 +328,7 @@ function Sidebar({
   applyCount: number
 }) {
   const label = `${mono9} text-[#444845]`
+  const CATALOG = useShopCatalog()
   return (
     <div className="bg-[#f6f4e6] p-[24px] flex flex-col gap-[24px]">
       <div className="h-[26px] flex items-start justify-between">

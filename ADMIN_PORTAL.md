@@ -1,91 +1,49 @@
-# VOXNARO Stockroom — Admin Portal
+# VOXNARO Stockroom — Admin Portal (`/admin`)
 
-Documentation of what has been built in the **`admin-portal`** branch and the next steps to take it live in production.
+The Stockroom edits the same Firestore data the shop reads. Anything saved there is what shoppers
+see and what Stripe charges, within about 45 seconds (15 s server cache + 30 s browser refresh).
 
----
+## What the admin can do
 
-## 1. What Has Been Done
+| Tab | Action | Saved to |
+| --- | --- | --- |
+| TODAY | New / packed / low-stock counts, sales, best sellers | read only |
+| ORDERS | Move a paid order: new → packed → shipped → delivered | `orders/{sessionId}.fulfillmentStatus` |
+| STOCK | − / + per size, "Add 10 more", edit price, remove product (with Undo) | `inventory/{id}--{size}.available`, `products/{id}` |
+| + ADD | New product: photos, name, price, stock, category, colour, sizes, description | `products/{id}`, `inventory/…`, `productImages/{sha1}` |
 
-### Admin Portal UI (`/admin`)
-Replaced the unused legacy Figma admin files with the new standalone **VOXNARO Stockroom** portal matching the approved 4-tab design:
+## Data model
 
-- **Routing & Styling**
-  - Added lazy-loaded standalone `/admin` route (with `<Suspense>`) in `src/App.tsx`.
-  - Loaded `Anton` condensed display font in `index.html` and added `--font-condensed` in `src/index.css`.
-  - Built full-bleed crimson header (`VOXNARO STOCKROOM`) with 4 folder-style tabs (`TODAY`, `ORDERS`, `STOCK`, `+ ADD`).
-  - Removed the `SAMPLE DATA` badge from the UI/UX (`LIVE DATA` badge shows only when connected to a live Firestore backend).
-  - Added toast notifications with **Undo** support when removing products.
+- `products/{id}`: `name`, `price` (pence), `sizes`, `category`, `colour`, `description`, `images`,
+  `active`, `createdAt`. The three launch tracksuits (in `server/catalog.ts`) need no document; when
+  edited, their document holds only the changed fields. Removing sets `active: false` (orders keep
+  their history; Undo sets it back).
+- `inventory/{id}--{size}`: `available`. Checkout reserves from it in a transaction. Adding stock is an
+  atomic increment; taking stock away is a transaction that never goes below zero.
+- `productImages/{sha1}`: photos uploaded from the Stockroom (resized in the browser to ≤1600 px WebP,
+  ≤650 KB), served by `/api/image?id=…` with a one-year cache.
+- Firestore security rules deny all browser access; every read and write goes through `/api/*`
+  with the Admin SDK.
 
-- **`TODAY` Tab (`src/pages/admin/TodayView.tsx`)**
-  - 3 KPI action cards: **new orders to pack**, **packed, ready to ship**, and **products low or sold out** (threshold `<= 10`), each linking directly to the relevant tab/filter.
-  - Dynamic summary metrics: **Total sales (`£`)**, **Items bought**, and **Delivered orders**.
-  - **Best Sellers** ranked list with product thumbnails, bought counts, and proportional horizontal bars.
+## Who can sign in
 
-- **`ORDERS` Tab (`src/pages/admin/OrdersView.tsx`)**
-  - 4-column fulfillment board: `NEW` → `PACKED` → `SHIPPED` → `DELIVERED`.
-  - Order tickets display order number, customer, product name, size, price (`£`), and 1-click advance buttons (`Packed it` → `Sent it` → `It arrived`).
+`/api/admin` accepts a Firebase ID token whose account has the custom claim `admin: true`, or a
+verified email listed in `ADMIN_EMAILS`. Create or reset the admin login (password is never stored in
+the repository):
 
-- **`STOCK` Tab (`src/pages/admin/StockView.tsx`)**
-  - Search bar (`Search by product name`) and **`Running low only`** toggle button.
-  - Hang-tag cream product cards with centered top hole, product photo, status badge (`In stock` / `Running low` / `Sold out`), `{n} bought` count, `−` / count / `+` total stepper, **`Add 10 more`** button, editable inline **`Price £`**, and **`Remove product`** link (with Undo toast).
-  - **Always-visible per-size stock chart (`XS`, `S`, `M`, `L`, `XL`, `XXL`):**
-    - Out-of-stock sizes (`0`) highlight solid **red** (`#b92632`).
-    - In-stock sizes (`> 0`) stay light cream with their exact count.
-    - Clicking any size chip opens an inline **`−` / `+`** editor for that exact size and automatically recalculates total stock.
-    - Main `−` / `+` and `Add 10 more` keep per-size stock synchronized without overwriting single-size stock distributions.
+```bash
+ADMIN_EMAIL=you@example.com ADMIN_PASSWORD='…' node --env-file=.env scripts/create-admin.mjs
+# remove access:
+ADMIN_EMAIL=you@example.com node --env-file=.env scripts/create-admin.mjs --revoke
+```
 
-- **`+ ADD` Tab (`src/pages/admin/AddProductView.tsx`)**
-  - 3-step form:
-    1. **Add Photos** — multi-image upload + drag-and-drop (up to 6 images), thumbnail strip, remove button, and **Set main** control.
-    2. **Name and Price** — product name, price (`£`), stock count, and category dropdown.
-    3. **Sizes and Details** — toggle pills for **`XS`, `S`, `M`, `L`, `XL`, `XXL`** and optional description textarea.
-  - Sticky tilted **Shop Preview** polaroid card (with masking tape strip) updating live as fields/images/sizes change.
-  - **`PUT IT ON THE RAIL`** submits the product to the backend (when live) or local state and navigates to `STOCK`.
+This needs `FIREBASE_SERVICE_ACCOUNT` and `VITE_FIREBASE_PROJECT_ID` in `.env`.
 
-### Sizing Alignment
-- Standardized admin portal and backend sizes to **`XS, S, M, L, XL, XXL`**, matching the customer storefront (`server/catalog.ts`).
+## Tests
 
-### Basic Backend API & Firestore Layer
-- **`api/admin.ts`** — Vercel Serverless Function endpoint protected by `storefrontDenial` and admin token verification.
-- **`server/admin.ts`** — Firestore helpers using `firebase-admin/firestore`:
-  - `GET /api/admin` — reads `adminProducts`, paid `orders`, and per-size `inventory` docs.
-  - `POST /api/admin` — validates and creates new products in `adminProducts` and initializes `inventory` docs (`product-id--xs` … `product-id--xxl`).
-  - `PATCH /api/admin` — updates order `fulfillmentStatus` (`new` → `packed` → `shipped` → `delivered`) or product stock/price.
-  - `DELETE /api/admin?id=...` — soft-removes a product (`removed: true`) and sets its variant stock to `0`.
-  - Gracefully returns `503` `{ mode: 'sample' }` when Firebase credentials are not configured locally so `/admin` remains fully interactive via `localStorage` (`voxnaro_stockroom_sample_v3`).
-- **`src/pages/admin/api.ts`** — frontend client using `storefrontFetch` + Firebase ID Bearer token.
-
-### Verification Completed
-- `npm run lint` — **0 errors** (2 pre-existing warnings in `src/components/AddressForm.tsx`).
-- `npm run typecheck:server` — **passed**.
-- `npm run build` — **passed**.
-- `npm run test:server` — **21 passed, 0 failed** (3 skipped without emulator/Stripe key).
-- Visually verified all 4 tabs, `SAMPLE DATA` removal, `XS–XXL` size pills, red out-of-stock size chips, inline per-size restocking, order advancing, low-stock filter, and live product preview in browser.
-
----
-
-## 2. Files Changed
-
-- **Modified:** `index.html`, `src/App.tsx`, `src/index.css`, `src/pages/Admin.tsx`
-- **Added:** `ADMIN_PORTAL.md`, `api/admin.ts`, `server/admin.ts`, `src/pages/admin/AddProductView.tsx`, `src/pages/admin/OrdersView.tsx`, `src/pages/admin/StockView.tsx`, `src/pages/admin/TodayView.tsx`, `src/pages/admin/api.ts`, `src/pages/admin/stockroomData.ts`
-- **Removed (unused legacy Figma files):** `src/pages/admin/Chrome.tsx`, `src/pages/admin/InventoryTable.tsx`, `src/pages/admin/Panels.tsx`, `src/pages/admin/data.ts`, `src/pages/admin/ui.tsx`
-
----
-
-## 3. Next Steps To Do
-
-1. **Connect Live Firebase Environment Variables**
-   - In `.env.local` (for local testing) and Vercel Project Settings (for deployed preview/prod), set:
-     - `VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_AUTH_DOMAIN`, `VITE_FIREBASE_PROJECT_ID`, `VITE_FIREBASE_APP_ID`
-     - `FIREBASE_SERVICE_ACCOUNT` (service account JSON for the same project)
-     - `ADMIN_EMAILS` (comma-separated allowed admin emails, or assign `admin: true` Firebase custom claims)
-2. **Add Admin Sign-In Gate UI**
-   - On `/admin`, show a clean sign-in screen when running in live mode and the visitor is not signed in as an admin (reusing Firebase Auth).
-3. **Sync Per-Size Stock Updates to Firestore `inventory` Docs**
-   - Extend `PATCH /api/admin` (`updateAdminProduct`) to write individual `inventory` documents (`product-id--xs` … `product-id--xxl`) when `sizeStock` is passed from the Stock Rail size editor.
-4. **Move Image Uploads to Cloud Storage**
-   - Replace base64 data URLs with Firebase Storage or Vercel Blob uploads before adding large/high-resolution product photos in production.
-5. **Reflect Newly Added Products on the Public Storefront**
-   - Currently the storefront reads the static launch range from `server/catalog.ts` / `src/lib/products.ts`. To make products created via **`+ ADD`** appear live on `/shop` and checkout with Stripe, fetch `adminProducts` dynamically on the storefront and checkout pricing path.
-6. **Review & Merge**
-   - Open a Pull Request from `admin-portal` into `main` on GitHub once verified with live credentials and preview deployment.
+```bash
+npm run test:server          # pure tests + Stripe test mode
+# database tests: start the emulators (firebase emulators:start --only auth,firestore --project demo-voxnaro), then
+VITE_FIREBASE_PROJECT_ID=demo-voxnaro FIRESTORE_EMULATOR_HOST=127.0.0.1:8080 \
+FIREBASE_AUTH_EMULATOR_HOST=127.0.0.1:9099 STOREFRONT_CACHE_MS=0 npm run test:server
+```

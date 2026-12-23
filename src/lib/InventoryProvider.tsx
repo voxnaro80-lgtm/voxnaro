@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { applyCatalog } from './catalog-store'
 import { InventoryContext, type InventoryState } from './inventory'
 import { storefrontFetch } from './storefront-fetch'
 
@@ -11,8 +12,10 @@ export function InventoryProvider({ children }: { children: ReactNode }) {
       try {
         const res = await storefrontFetch('/api/inventory', { signal: AbortSignal.timeout(8000) })
         if (!res.ok) throw new Error('Inventory request failed')
-        const { stock } = await res.json()
+        const { stock, products } = await res.json()
         if (!stock || typeof stock !== 'object' || Array.isArray(stock)) throw new Error('Invalid inventory response')
+        // Products first, so stock is never shown against a stale product list.
+        applyCatalog(products)
         setState({ status: 'ready', stock })
       } catch {
         setState({ status: 'unavailable' })

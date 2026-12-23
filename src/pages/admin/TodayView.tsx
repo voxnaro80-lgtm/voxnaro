@@ -14,7 +14,7 @@ export default function TodayView({ products, orders, onOpenOrders, onOpenLowSto
   const lowOrSoldOutCount = products.filter((p) => p.stock <= LOW_STOCK_THRESHOLD).length
 
   const totalBought = products.reduce((sum, p) => sum + p.bought, 0)
-  const totalSales = products.reduce((sum, p) => sum + p.price * p.bought, 0)
+  const totalSales = orders.reduce((sum, o) => sum + o.price, 0)
 
   const bestSellers = [...products].sort((a, b) => b.bought - a.bought).slice(0, 4)
   const maxBought = Math.max(1, bestSellers[0]?.bought ?? 1)

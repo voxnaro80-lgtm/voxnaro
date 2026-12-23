@@ -3,7 +3,7 @@ import StockOverlay from '../../components/StockOverlay'
 import { useState, type ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { ROUTES } from '../../lib/routes'
-import { STORE_PRODUCTS, type StoreProduct } from '../../lib/products'
+import { useStoreProducts, type StoreProduct } from '../../lib/products'
 
 // Product page lower sections — Figma 1:2449 (dossier), paired ensemble, core-principle band.
 // Built from the Figma export Input/Main.png.
@@ -115,7 +115,7 @@ export function Dossier({ product }: { product: StoreProduct }) {
 
 export function PairedEnsemble({ product }: { product: StoreProduct }) {
   const navigate = useNavigate()
-  const others = STORE_PRODUCTS.filter((p) => p.id !== product.id)
+  const others = useStoreProducts().filter((p) => p.id !== product.id).slice(0, 2)
   return (
     <section className="px-5 md:px-8 pt-[48px] lg:pt-[64px] pb-[48px] lg:pb-[64px]">
       <div className="mx-auto max-w-[1216px]">
