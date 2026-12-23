@@ -99,6 +99,10 @@ export function buildSessionParams(
           type: 'fixed_amount',
           display_name: ship.label,
           fixed_amount: { amount: priced.shipping.amount, currency: CURRENCY },
+          delivery_estimate: {
+            minimum: { unit: 'day', value: ship.days[0] },
+            maximum: { unit: 'day', value: ship.days[1] },
+          },
         },
       },
     ],

@@ -30,12 +30,14 @@ export function resolveProductId(id: string): string | null {
   return Object.prototype.hasOwnProperty.call(PRODUCTS, key) ? key : null
 }
 
-export type ShippingId = 'standard'
-export type ShippingOption = { label: string; amount: number; collectAddress: boolean }
+export type ShippingId = 'standard' | 'express'
+/** `days` is the delivery estimate: [fewest, most]. */
+export type ShippingOption = { label: string; amount: number; days: readonly [number, number]; collectAddress: boolean }
 
 export const SHIPPING: Record<ShippingId, ShippingOption> = {
-  // One delivery option at launch: free tracked delivery anywhere in the UK.
-  standard: { label: 'FREE UK DELIVERY', amount: 0, collectAddress: true },
+  // Tracked delivery anywhere in the UK, charged on every order.
+  standard: { label: 'STANDARD DELIVERY', amount: 329, days: [3, 5], collectAddress: true },
+  express: { label: 'EXPRESS DELIVERY', amount: 429, days: [2, 3], collectAddress: true },
 }
 
 export const isShippingId =(v: unknown): v is ShippingId => typeof v === 'string' && Object.prototype.hasOwnProperty.call(SHIPPING, v)

@@ -179,6 +179,12 @@ export default function CartDrawer() {
                 <span>{discount.label}</span><span>−{money(discount.amount / 100)}</span>
               </div>
             ))}
+            {priced && (
+              <div className="flex justify-between">
+                <span className="text-[#444845]">STANDARD DELIVERY</span>
+                <span className="text-[#0a0d0b] font-medium">{money(priced.shipping.amount / 100)}</span>
+              </div>
+            )}
             <div className="flex justify-between items-center border-t border-[#c4c7c3] pt-[9px] mt-[4px]">
               <span className="font-display font-bold text-[#0a0d0b] text-[16px] tracking-[-0.32px] leading-[24px]">
                 TOTAL WITH STANDARD DELIVERY

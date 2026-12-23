@@ -21,4 +21,4 @@ export const COMPANY = {
   returnsAddress: '',
 }
 
-export const LEGAL_UPDATED = '20 December 2026'
+export const LEGAL_UPDATED = '23 December 2026'

@@ -133,7 +133,7 @@ function Summary({ order }: { order: OrderSummary }) {
         )}
         <div className="flex justify-between">
           <dt>DELIVERY</dt>
-          <dd>{order.amountShipping ? fmt(order.amountShipping, order.currency) : 'FREE'}</dd>
+          <dd>{fmt(order.amountShipping, order.currency)}</dd>
         </div>
         <div className="flex justify-between pt-[8px] text-[#0a0d0b] font-bold text-[14px]">
           <dt>{paid ? 'TOTAL PAID' : 'TOTAL'}</dt>

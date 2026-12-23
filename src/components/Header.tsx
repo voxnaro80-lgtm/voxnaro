@@ -107,7 +107,7 @@ export default function Header({ onOpenMenu }: { onOpenMenu: () => void }) {
           <div className="flex gap-[8px] items-center min-w-0">
             <span className="bg-[#ffb596] rounded-[9999px] shrink-0 size-[6px]" />
             <p className="font-mono font-medium text-[#e5e3d6] text-[9px] tracking-[0.9px] uppercase leading-[12px] whitespace-nowrap truncate">
-              {'NEW DROP: COLLECTION 01 // FREE SHIPPING ACROSS THE UK // BORN FROM CHAOS.'}
+              {'NEW DROP: COLLECTION 01 // SHIPPING ACROSS THE UK // BORN FROM CHAOS.'}
             </p>
           </div>
           <div className="flex gap-[16px] items-center shrink-0 font-mono font-medium text-[9px] tracking-[0.9px] uppercase leading-[12px] whitespace-nowrap">

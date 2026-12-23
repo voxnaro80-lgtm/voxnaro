@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
-import { CartError, priceCart, productVariants, type PricedCart } from '../../server/catalog'
+import { CartError, SHIPPING, isShippingId, priceCart, productVariants, type PricedCart, type ShippingId } from '../../server/catalog'
 import { money, useCart, type CartItem } from '../lib/cart'
 import { releaseHeldStock, startCheckout } from '../lib/checkout'
+import { deliveryDays, deliveryPrice } from '../lib/delivery'
 import { useInventory } from '../lib/inventory'
 import { useAuth } from '../lib/auth'
 import { ROUTES } from '../lib/routes'
@@ -38,6 +39,9 @@ const details = (i: CartItem) => {
 }
 
 
+const DELIVERY_OPTIONS = Object.keys(SHIPPING) as ShippingId[]
+const DELIVERY_KEY = 'voxnaro.shipping'
+
 const STEPS = ['01 DISPATCH BAG', '02 EXPEDITION DETAILS', '03 SECURE PAYMENT', '04 CONFIRMATION']
 
 const svg = (d: ReactNode, size = 16) => (
@@ -50,7 +54,11 @@ export default function Bag() {
   const cart = useCart()
   const navigate = useNavigate()
   const { user, loading, sendVerification } = useAuth()
-  const route = 'standard'
+  const [route, setRoute] = useState<ShippingId>(() => {
+    const saved = sessionStorage.getItem(DELIVERY_KEY)
+    return isShippingId(saved) ? saved : 'standard'
+  })
+  useEffect(() => { sessionStorage.setItem(DELIVERY_KEY, route) }, [route])
   const [params, setParams] = useSearchParams()
   const [notice, setNotice] = useState<{ text: string; tone: 'ok' | 'error' } | null>(() =>
     params.get('checkout') === 'cancelled' ? { text: 'YOU LEFT THE PAYMENT PAGE. YOUR BAG IS SAVED.', tone: 'ok' } : null,
@@ -96,7 +104,6 @@ export default function Bag() {
 
   const subtotal = priced ? priced.subtotal / 100 : cart.subtotal
   const discounts = priced?.discounts ?? []
-  const freight = (priced?.shipping.amount ?? 0) / 100
   const total = priced ? priced.total / 100 : null
   const weight = cart.items.reduce((n, i) => n + i.qty * 0.95, 0)
 
@@ -284,6 +291,33 @@ export default function Bag() {
               </div>
             </div>
 
+            {/* 1:2974 delivery options */}
+            <fieldset className="bg-white p-[16px] lg:p-[24px] shadow-[0_1px_2px_rgba(0,0,0,0.05)]">
+              <legend className="contents">
+                <span className="font-display font-bold text-[16px] lg:text-[18px] leading-[24px] tracking-[-0.025em] text-[#0a0d0b] uppercase">DELIVERY METHOD</span>
+              </legend>
+              <div className="mt-[16px] grid grid-cols-1 sm:grid-cols-2 gap-[12px] lg:gap-[16px]">
+                {DELIVERY_OPTIONS.map((id) => {
+                  const on = route === id
+                  return (
+                    <label key={id} className={`cursor-pointer p-[16px] flex flex-col gap-[8px] border has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-[#0a0d0b] ${on ? 'bg-[#fcfaec] border-[#0a0d0b]' : 'bg-[#f6f4e6] border-transparent hover:bg-[#f0eee1]'}`}>
+                      <input type="radio" name="delivery" value={id} className="sr-only" checked={on} disabled={paying} onChange={() => setRoute(id)} />
+                      <span className="flex items-center justify-between gap-[8px] font-mono font-bold text-[11px] leading-[16px] tracking-[0.66px] text-[#0a0d0b]">
+                        <span className="flex items-center gap-[8px]">
+                          <span className={`size-[16px] shrink-0 flex items-center justify-center ${on ? 'bg-[#0a0d0b]' : 'bg-[#c4c7c3]'}`}>
+                            {on && <span className="size-[6px] bg-[#fcfaec]" />}
+                          </span>
+                          {SHIPPING[id].label}
+                        </span>
+                        <span>{deliveryPrice(id)}</span>
+                      </span>
+                      <span className="font-sans text-[12px] leading-[18px] text-[#444845]">Tracked UK delivery in {deliveryDays(id)}.</span>
+                    </label>
+                  )
+                })}
+              </div>
+            </fieldset>
+
             <AddressForm value={address} onChange={setAddress} errors={shownAddressErrors} />
           </div>
 
@@ -306,11 +340,14 @@ export default function Bag() {
                   <Row key={d.label} label={d.label} value={`-${money(d.amount / 100)}`} tone="text-[#4f644f]" />
                 ))}
                 <Row
-                  label="UK delivery"
-                  value={freight ? money(freight) : 'FREE (£0.00)'}
-                  tone={freight ? 'text-[#0a0d0b]' : 'text-[#4f644f]'}
+                  label={route === 'express' ? 'Express delivery' : 'Standard delivery'}
+                  value={deliveryPrice(route)}
                   valueClass="font-medium"
                 />
+                <div className={`${mono8} flex justify-between text-[#444845] pt-[2px]`}>
+                  <span>ESTIMATED DELIVERY</span>
+                  <span>{deliveryDays(route)}</span>
+                </div>
                 <div className={`${mono8} flex justify-between text-[#444845] pt-[2px]`}>
                   <span>DELIVERY AREA</span>
                   <span>UNITED KINGDOM ONLY</span>

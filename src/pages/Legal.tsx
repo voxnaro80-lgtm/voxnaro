@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
+import { deliveryDays, deliveryPrice } from '../lib/delivery'
 import { COMPANY, LEGAL_UPDATED } from '../lib/company'
 import { ROUTES } from '../lib/routes'
 
@@ -48,11 +49,12 @@ const PAGES: Record<LegalPageId, { title: string; kicker: string; body: () => Re
     kicker: 'CUSTOMER SERVICE',
     body: () => (
       <>
-        <P>All orders are dispatched by {COMPANY.legalName} from the United Kingdom. We deliver within the United Kingdom only, and delivery is free on every order.</P>
+        <P>All orders are dispatched by {COMPANY.legalName} from the United Kingdom. We deliver within the United Kingdom only. You choose standard or express delivery in your bag, and the delivery cost is shown before you pay.</P>
         <H>Delivery options</H>
         <UL
           items={[
-            <><b>Free UK delivery.</b> Tracked delivery, usually 3–5 business days after dispatch, anywhere in England, Scotland, Wales and Northern Ireland.</>,
+            <><b>Standard delivery — {deliveryPrice('standard')}.</b> Tracked delivery, usually {deliveryDays('standard')} after dispatch.</>,
+            <><b>Express delivery — {deliveryPrice('express')}.</b> Tracked delivery, usually {deliveryDays('express')} after dispatch.</>,
           ]}
         />
         <H>Dispatch times</H>
